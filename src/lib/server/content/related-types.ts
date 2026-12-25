@@ -1,0 +1,43 @@
+import type { SectionChoice } from '../templates/templates-types.ts';
+
+/** An entry that a field refers to or can refer to. */
+export interface EntryName {
+	/** `blog/first`. */
+	id: string;
+	/** Undefined for an entry that the person may not see. */
+	title: string | undefined;
+	/** Title of the collection. */
+	collection: string;
+}
+
+export interface PersonName {
+	id: string;
+	/** Undefined when the account is gone. Never an email: a role may not open the list of users. */
+	name: string | undefined;
+}
+
+export interface FormName {
+	id: string;
+	title: string;
+}
+
+/** `GET entries/choices`: what a field finds by typing or asks about by `id`. */
+export interface EntryChoices {
+	entries: EntryName[];
+	/** There are more than these. */
+	more: boolean;
+}
+
+/** What the fields of a form can refer to. */
+export interface RelatedChoices {
+	/** The first entries of the collections that the fields choose from, which the person may see. */
+	entryChoices: EntryName[];
+	/** Undefined without the right to Users: such a person can choose only themselves. */
+	peopleChoices: PersonName[] | undefined;
+	/** Only for a form with a menu to choose. Empty without the right to Navigation. */
+	menuChoices: { handle: string; title: string }[];
+	/** Only for a form with a public form to choose. Undefined without the right to Forms. */
+	formChoices: FormName[] | undefined;
+	/** Published shared sections, for a form with elements. */
+	sectionChoices: SectionChoice[];
+}

@@ -1,0 +1,138 @@
+import { tick, untrack } from 'svelte';
+import { bindingsOf } from '../../bindings.ts';
+import { SHARED } from '../../composition.ts';
+import { statesOf } from '../../conditions.ts';
+import { isEmpty } from '../../is-empty.ts';
+import { WRITING_MARK, type FromPage, type ToPage } from '../../preview/messages.ts';
+import { isRichText, richTextToHtml, textOf } from '../../rich-text.ts';
+import type { Field } from '../../server/blueprints/blueprint-schema.ts';
+import { elementOf } from './elements.ts';
+import type { PageForm } from '../templates/template-form.svelte.ts';
+
+export interface TextPlace {
+	path: string;
+	field: Field;
+	value: unknown;
+}
+
+interface Of {
+	readonly form: PageForm;
+	readonly isCanvas: boolean;
+	/** The chosen element, or else the chosen field. */
+	readonly chosen: string | undefined;
+	tell: (message: ToPage) => void;
+	find: (selector: string) => HTMLElement | undefined;
+}
+
+const wordsOf = (value: unknown) =>
+	(isRichText(value) ? textOf(value) : String(value)).replace(/\s+/g, '');
+
+/** Text that is typed in its place on the page. Made while the canvas starts. */
+export class PageWriting {
+	readonly #of: Of;
+	/** `mount`: where the editor of a formatted text stands on the page. */
+	place = $state.raw<TextPlace & { mount?: HTMLElement }>();
+
+	constructor(of: Of) {
+		this.#of = of;
+		// The text leaves the page when the typing starts, so the editor has to be there by then.
+		$effect(() => {
+			if (of.isCanvas) import('../content/RichTextEditor.svelte').catch(() => {});
+		});
+		$effect(() => {
+			const path = of.chosen;
+			untrack(() => {
+				if (this.place && !(path && `${this.place.path}.`.startsWith(`${path}.`))) {
+					void this.close();
+				}
+			});
+		});
+	}
+
+	/** The text that the person has clicked, when it can be edited in its place. */
+	#textAt(path: string, clicked: string): TextPlace | undefined {
+		const { form } = this.#of;
+		if (!form.mayEdit || !form.ready) return undefined;
+		const element = elementOf(form, path);
+		if (!element) {
+			const field = form.fieldAt(path);
+			// A formatted text of the entry is edited by several people at once, which needs its field.
+			if (field?.handle !== path || (field.type !== 'text' && field.type !== 'textarea')) {
+				return undefined;
+			}
+			if (form.isLocked(field) || form.states.get(path)?.readonly) return undefined;
+			return { path, field, value: form.shown[path] };
+		}
+		// The texts of a shared section are edited where it is defined.
+		if (element.isInherited || element.node.component === SHARED) return undefined;
+		const { props = {} } = element.node;
+		const fields = element.info?.fields ?? [];
+		const states = statesOf({ fields }, props);
+		const bound = bindingsOf(element.node);
+		const texts = fields
+			.filter(({ type, handle }) => {
+				const state = states.get(handle);
+				return (
+					['text', 'textarea', 'rich_text'].includes(type) &&
+					!state?.hidden &&
+					!state?.readonly &&
+					// Its text belongs to another place.
+					!Object.hasOwn(bound, handle) &&
+					!form.isOriginOnly(`${element.path}.${handle}`) &&
+					!isEmpty(props[handle])
+				);
+			})
+			.map((field): TextPlace => ({
+				path: `${element.path}.${field.handle}`,
+				field,
+				value: props[field.handle],
+			}));
+		const words = wordsOf(clicked);
+		return (
+			texts.find(({ value }) => wordsOf(value) === words) ??
+			texts.find(({ value }) => wordsOf(value).includes(words))
+		);
+	}
+	open(path: string, clicked: string) {
+		const { form, tell } = this.#of;
+		const found = this.#textAt(path, clicked);
+		if (!found) return void form.focusField(path);
+		const { field, value } = found;
+		this.place = found;
+		form.focus(path);
+		tell({
+			type: 'write',
+			path,
+			text: isRichText(value) ? textOf(value) : String(value),
+			isLong: field.type !== 'text',
+			...(field.type === 'rich_text' && {
+				tags: [
+					...new DOMParser().parseFromString(richTextToHtml(value), 'text/html').body.children,
+				].map(({ tagName }) => tagName.toLowerCase()),
+			}),
+		});
+	}
+	close = async () => {
+		if (!this.place) return;
+		this.place = undefined;
+		this.#of.form.focus(undefined);
+		// The editor of a formatted text has to leave the page first.
+		await tick();
+		this.#of.tell({ type: 'stop' });
+	};
+	/** What the page says about the typing. */
+	onevent(message: FromPage) {
+		const { form } = this.#of;
+		if (message.type === 'writing' && this.place) {
+			if (!message.ok) {
+				const { path } = this.place;
+				this.place = undefined;
+				void form.focusField(path);
+			} else if (this.place.field.type === 'rich_text') {
+				const mount = this.#of.find(`[${WRITING_MARK}]`);
+				if (mount) this.place = { ...this.place, mount };
+			}
+		} else if (message.type === 'typed' && this.place) form.set(this.place.path, message.text);
+		else if (message.type === 'written') void this.close();
+	}
+}
