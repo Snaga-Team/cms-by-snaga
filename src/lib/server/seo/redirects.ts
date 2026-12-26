@@ -43,9 +43,9 @@ const redirectSchema = z.strictObject({
 	of: pageRefSchema.optional(),
 });
 export type Redirect = z.infer<typeof redirectSchema>;
-const fileSchema = z.array(redirectSchema);
+export const redirectsSchema = z.array(redirectSchema);
 
-const redirectsPath = (root: string) => join(root, 'seo/redirects.yaml');
+export const redirectsPath = (root: string) => join(root, 'seo/redirects.yaml');
 export const versionOf = (redirect: Redirect) => hashOf(JSON.stringify(redirect));
 const keyOf = (ref: PageRef) =>
 	`${'entry' in ref ? `entry:${ref.entry}` : `term:${ref.term}`}:${ref.locale}`;
@@ -134,7 +134,7 @@ export async function findRedirect(
 	project: Project,
 	url: Pick<URL, 'origin' | 'pathname' | 'search'>,
 ): Promise<RedirectAnswer | undefined> {
-	const redirects = (await readPublic(redirectsPath(project.root), fileSchema))?.data ?? [];
+	const redirects = (await readPublic(redirectsPath(project.root), redirectsSchema))?.data ?? [];
 	const path = addressHere(project.config, withoutSlash(url.pathname));
 	const host = requestHost();
 	// A language can have left this domain while it still leads here.
@@ -154,7 +154,7 @@ export async function findRedirect(
 }
 
 export async function listRedirects(project: Project, origin: string): Promise<RedirectView[]> {
-	const redirects = (await readYaml(redirectsPath(project.root), fileSchema))?.data ?? [];
+	const redirects = (await readYaml(redirectsPath(project.root), redirectsSchema))?.data ?? [];
 	const site = siteOf(project, origin, await listLivePages(project), redirects);
 	return redirects.map((redirect) => {
 		const { from, to: target, disabled } = redirect;
@@ -248,7 +248,7 @@ export function saveRedirect(
 ): Promise<Redirect> {
 	return inWriteQueue(async () => {
 		const { root } = project;
-		const all = (await readYaml(redirectsPath(root), fileSchema))?.data ?? [];
+		const all = (await readYaml(redirectsPath(root), redirectsSchema))?.data ?? [];
 		const current = was && requireSeen(all, was);
 		const others = all.filter((redirect) => redirect !== current);
 		const from =
@@ -320,7 +320,7 @@ export function deleteRedirect(
 	was: { from: string; seen: string },
 ): Promise<void> {
 	return inWriteQueue(async () => {
-		const all = (await readYaml(redirectsPath(root), fileSchema))?.data ?? [];
+		const all = (await readYaml(redirectsPath(root), redirectsSchema))?.data ?? [];
 		const found = requireSeen(all, was);
 		await write(
 			root,
@@ -386,7 +386,7 @@ async function record(
 	const after = await listLivePages(project);
 	const now = new Map(after.map((page) => [keyOf(page.ref), page]));
 	const taken = new Set(after.map(({ address }) => address));
-	const all = (await readYaml(redirectsPath(root), fileSchema))?.data ?? [];
+	const all = (await readYaml(redirectsPath(root), redirectsSchema))?.data ?? [];
 	// A page is back at its address, so what led away from it is over.
 	const kept = all.filter(({ from, source }) => source === 'manual' || !taken.has(from));
 	const next = new Map(kept.map((redirect) => [redirect.from, redirect]));

@@ -1,0 +1,51 @@
+title: Cards
+slug: example-card
+intro: Two cards of the component, and one from built-in elements.
+template: page
+editor:
+  - id: cards
+    component: grid
+    styles:
+      root:
+        mobile:
+          default:
+            grid-template-columns: minmax(0, 1fr)
+    slots:
+      children:
+        - id: card-about
+          component: card
+          props:
+            title: About the workshop
+            text: Four people, two dogs and a lot of oak.
+            image:
+              - asset: e8a1c04d7b21
+            link:
+              - entry: pages/about
+            level: '2'
+        - id: card-post
+          component: card
+          props:
+            title: From the blog
+            text: Our first post, about posts.
+            image:
+              - asset: e8a1c04d7b22
+                alt: A white boat, the drawing from the first post
+            link:
+              - entry: blog/first-post
+            level: '2'
+  - id: simple
+    component: link_block
+    props:
+      link:
+        - entry: blog/second-post
+    slots:
+      children:
+        - id: simple-title
+          component: heading
+          props:
+            text: A card without code
+            level: '2'
+        - id: simple-text
+          component: paragraph
+          props:
+            text: A Link Block with a heading and a paragraph inside.

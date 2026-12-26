@@ -160,7 +160,7 @@ export const timeSchema = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Use HH:
 export const dateTimeSchema = z.iso.datetime({ local: true, offset: false, precision: -1 });
 
 /** Unknown settings are kept in the file and reported in the builder. */
-const fieldSchemas = {
+export const fieldSchemas = {
 	text: z
 		.object({
 			...common,

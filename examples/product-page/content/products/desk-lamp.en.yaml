@@ -1,0 +1,39 @@
+title: Desk lamp
+slug: desk-lamp
+intro: A steel lamp with a shade that turns all the way round.
+price: 129
+image:
+  - asset: e8a1c04d7b31
+details:
+  type: doc
+  content:
+    - type: bulletList
+      content:
+        - type: listItem
+          content:
+            - type: paragraph
+              content:
+                - type: text
+                  text: Height 48 cm
+        - type: listItem
+          content:
+            - type: paragraph
+              content:
+                - type: text
+                  text: E27 bulb up to 40 W
+        - type: listItem
+          content:
+            - type: paragraph
+              content:
+                - type: text
+                  text: Two metres of cable
+editor:
+  - id: care-title
+    component: heading
+    props:
+      text: Care
+      level: '2'
+  - id: care-text
+    component: paragraph
+    props:
+      text: Wipe it with a dry cloth. The shade comes off with one screw.

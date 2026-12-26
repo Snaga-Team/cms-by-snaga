@@ -1,0 +1,51 @@
+title: Buttons
+slug: example-button
+intro: Three buttons made of the built-in element.
+template: page
+editor:
+  - id: buttons
+    component: row
+    styles:
+      root:
+        desktop:
+          default:
+            flex-wrap: wrap
+    slots:
+      children:
+        - id: button-page
+          component: button
+          props:
+            label: About us
+            link:
+              - entry: pages/about
+            variant: primary
+        - id: button-site
+          component: button
+          props:
+            label: Svelte documentation
+            link:
+              - url: https://svelte.dev/docs
+                new_tab: true
+            variant: secondary
+          slots:
+            trailing_icon:
+              - id: button-site-icon
+                component: icon
+                props:
+                  svg: <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M5 3h8v8h-2V6.4L4.4 13 3 11.6 9.6 5H5z"/></svg>
+                  alt: Opens in a new tab
+        - id: button-mail
+          component: button
+          props:
+            label: Write to us
+            link:
+              - url: mailto:hello@example.com
+            variant: secondary
+          styles:
+            root:
+              desktop:
+                default:
+                  border-top-style: dashed
+                  border-right-style: dashed
+                  border-bottom-style: dashed
+                  border-left-style: dashed

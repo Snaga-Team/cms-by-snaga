@@ -1,0 +1,9 @@
+title: Product
+fields:
+  - { handle: title, type: text, required: true }
+  - { handle: slug, type: text, required: true }
+  - { handle: intro, type: textarea, required: true }
+  - { handle: price, type: number, min: 0, precision: 2, required: true, localizable: false }
+  - { handle: image, type: assets, container: images, max: 1, required: true, localizable: false }
+  - { handle: details, type: rich_text, allow: [bold, link, bullet_list] }
+  - { handle: editor, type: visual_editor }

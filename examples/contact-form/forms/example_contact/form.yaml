@@ -1,0 +1,44 @@
+id: e7a2c94f10b6
+title: Contact
+fields:
+  - id: e7a2c94f10c1
+    type: text
+    handle: name
+    label: Name
+    required: true
+    width: 50
+    max_length: 100
+  - id: e7a2c94f10c2
+    type: email
+    handle: email
+    label: Email
+    required: true
+    width: 50
+    error: Enter an address that we can answer to.
+  - id: e7a2c94f10c3
+    type: select
+    handle: subject
+    label: Subject
+    required: true
+    options:
+      - value: order
+        label: An order
+      - value: repair
+        label: A repair
+      - value: other
+        label: Something else
+  - id: e7a2c94f10c4
+    type: textarea
+    handle: message
+    label: Message
+    required: true
+    max_length: 5000
+  - id: e7a2c94f10c5
+    type: consent
+    handle: consent
+    label: You may use my address to answer me
+    required: true
+settings:
+  notifications:
+    enabled: false
+    recipients: []

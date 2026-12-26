@@ -1,0 +1,49 @@
+title: Containers
+slug: example-container
+intro: A narrow column from built-in elements, and a panel from a component.
+template: page
+editor:
+  - id: delivery
+    component: section
+    styles:
+      root:
+        desktop:
+          default:
+            padding-top: var(--snaga-gap)
+            padding-bottom: var(--snaga-gap)
+    slots:
+      children:
+        - id: delivery-container
+          component: container
+          styles:
+            root:
+              desktop:
+                default:
+                  max-width: 32rem
+          slots:
+            children:
+              - id: delivery-title
+                component: heading
+                props:
+                  text: Delivery
+                  level: '2'
+              - id: delivery-text
+                component: paragraph
+                props:
+                  text: We deliver on weekdays between 9 and 17. The driver calls half an hour before.
+  - id: hours
+    component: panel
+    props:
+      label: Holiday hours
+      tone: strong
+    slots:
+      children:
+        - id: hours-title
+          component: heading
+          props:
+            text: Closed from 24 December to 1 January
+            level: '2'
+        - id: hours-text
+          component: paragraph
+          props:
+            text: Orders from these days leave the workshop on 2 January.

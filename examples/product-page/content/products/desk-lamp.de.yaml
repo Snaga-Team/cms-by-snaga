@@ -1,0 +1,34 @@
+title: Schreibtischlampe
+slug: schreibtischlampe
+intro: Eine Lampe aus Stahl, deren Schirm sich ganz drehen lässt.
+details:
+  type: doc
+  content:
+    - type: bulletList
+      content:
+        - type: listItem
+          content:
+            - type: paragraph
+              content:
+                - type: text
+                  text: Höhe 48 cm
+        - type: listItem
+          content:
+            - type: paragraph
+              content:
+                - type: text
+                  text: E27-Leuchtmittel bis 40 W
+        - type: listItem
+          content:
+            - type: paragraph
+              content:
+                - type: text
+                  text: Zwei Meter Kabel
+editor:
+  by-element:
+    care-title:
+      props:
+        text: Pflege
+    care-text:
+      props:
+        text: Mit einem trockenen Tuch abwischen. Der Schirm ist mit einer Schraube befestigt.

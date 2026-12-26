@@ -114,7 +114,7 @@ export const fieldsSchema = z
 	.array(z.looseObject({ id: z.string(), type: z.string(), handle: z.string() }))
 	.max(100, 'Use up to 100 fields') as z.ZodType<FormField[]>;
 
-const formSchema = z
+export const formSchema = z
 	.strictObject({
 		id: z.string().regex(formIdPattern),
 		title: z.string().min(1),

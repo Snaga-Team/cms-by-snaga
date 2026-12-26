@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.3.0
+
+Coding agents can work on a site on their own.
+
+- The package has documents for its own version: start with `AGENTS.md`. Working examples are in `examples`.
+- `pnpm cms validate` checks every file of the site as the CMS does before it publishes. `inspect`, `routes`, `components`, `fields`, `schema` and `doctor` answer questions about the site. All take `--json`.
+- Fixed: the site search stopped taking in changes after a while. The index catches up by itself after the update.
+
+When you update:
+
+- Add the script `"cms": "node node_modules/@snaga/cms/bin/cms.mjs"` to `package.json`.
+- For `.env` in development, use `"dev": "node --env-file-if-exists=.env node_modules/vite/bin/vite.js dev"`. Vite alone does not pass it to the CMS.
+
 ## 0.2.0
 
 Lists of entries, search for visitors, and the look of the site in one place.

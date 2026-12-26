@@ -24,7 +24,7 @@ export const logoSchema = z
 	.max(1, 'Choose one file');
 
 /** Loose: a file of a newer version keeps what this one does not know. */
-const settingsSchema = z.looseObject({
+export const settingsSchema = z.looseObject({
 	/** In the admin and in emails. The site has a name of its own, see SEO. */
 	name: nameSchema.optional(),
 	time_zone: zoneSchema.optional(),

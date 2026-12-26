@@ -1,0 +1,100 @@
+title: Grids
+slug: example-grid
+intro: The built-in grid, and a component with a fixed choice of columns.
+template: page
+editor:
+  - id: steps-title
+    component: heading
+    props:
+      text: How an order goes
+      level: '2'
+  - id: steps
+    component: grid
+    styles:
+      root:
+        desktop:
+          default:
+            grid-template-columns: repeat(3, minmax(0, 1fr))
+            column-gap: var(--snaga-gap)
+            row-gap: var(--snaga-gap)
+        mobile:
+          default:
+            grid-template-columns: minmax(0, 1fr)
+    slots:
+      children:
+        - id: step-measure
+          component: div
+          slots:
+            children:
+              - id: step-measure-title
+                component: heading
+                props:
+                  text: Measure
+                  level: '3'
+              - id: step-measure-text
+                component: paragraph
+                props:
+                  text: We come to you and measure the room.
+        - id: step-build
+          component: div
+          slots:
+            children:
+              - id: step-build-title
+                component: heading
+                props:
+                  text: Build
+                  level: '3'
+              - id: step-build-text
+                component: paragraph
+                props:
+                  text: The workshop needs about six weeks.
+        - id: step-deliver
+          component: div
+          slots:
+            children:
+              - id: step-deliver-title
+                component: heading
+                props:
+                  text: Deliver
+                  level: '3'
+              - id: step-deliver-text
+                component: paragraph
+                props:
+                  text: We bring the furniture and set it up.
+  - id: contacts-title
+    component: heading
+    props:
+      text: Who to ask
+      level: '2'
+  - id: contacts
+    component: columns
+    props:
+      count: '2'
+    slots:
+      children:
+        - id: contact-orders
+          component: div
+          slots:
+            children:
+              - id: contact-orders-title
+                component: heading
+                props:
+                  text: Orders
+                  level: '3'
+              - id: contact-orders-text
+                component: paragraph
+                props:
+                  text: Questions about prices and dates.
+        - id: contact-repairs
+          component: div
+          slots:
+            children:
+              - id: contact-repairs-title
+                component: heading
+                props:
+                  text: Repairs
+                  level: '3'
+              - id: contact-repairs-text
+                component: paragraph
+                props:
+                  text: Send a photo of what is broken.

@@ -1,0 +1,42 @@
+title: Furniture that is made to be repaired
+slug: example-hero
+template: landing
+editor:
+  - id: hero
+    component: hero
+    props:
+      text: We build tables and chairs from local oak. Every part can be replaced.
+      image:
+        - asset: e8a1c04d7b21
+    bind:
+      title:
+        entry: title
+    slots:
+      actions:
+        - id: hero-about
+          component: button
+          props:
+            label: About the workshop
+            link:
+              - entry: pages/about
+            variant: primary
+        - id: hero-mail
+          component: button
+          props:
+            label: Write to us
+            link:
+              - url: mailto:hello@example.com
+            variant: secondary
+  - id: after
+    component: section
+    slots:
+      children:
+        - id: after-title
+          component: heading
+          props:
+            text: What we repair
+            level: '2'
+        - id: after-text
+          component: paragraph
+          props:
+            text: Loose joints, worn seats and broken legs, also of furniture that we did not make.

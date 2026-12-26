@@ -1,0 +1,29 @@
+title: Reparatur für alte Möbel
+slug: beispiel-landing
+intro: Wir holen sie ab, reparieren sie und bringen sie in drei Wochen zurück.
+editor:
+  by-element:
+    start-button:
+      props:
+        label: Wer wir sind
+    steps-title:
+      props:
+        text: So geht es
+    photo-title:
+      props:
+        text: Foto schicken
+    photo-text:
+      props:
+        text: Den Preis bekommst du am selben Tag.
+    pickup-title:
+      props:
+        text: Wir holen es ab
+    pickup-text:
+      props:
+        text: An einem Werktag, der dir passt.
+    end-title:
+      props:
+        text: Fragen?
+    end-link:
+      props:
+        label: Schreib uns

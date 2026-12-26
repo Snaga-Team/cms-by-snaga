@@ -1,0 +1,13 @@
+title: Drawings
+slug: example-gallery
+intro: Three drawings from our sketchbook.
+template: page
+editor:
+  - id: drawings
+    component: gallery
+    props:
+      images:
+        - asset: e8a1c04d7b21
+        - asset: e8a1c04d7b22
+          alt: A boat with white sails, second page of the sketchbook
+        - asset: e8a1c04d7b23

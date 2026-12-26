@@ -39,7 +39,7 @@ export const seoDefaultsSchema = z.looseObject({
 });
 export type SeoDefaults = z.infer<typeof seoDefaultsSchema>;
 
-const collectionSchema = z.strictObject({
+export const collectionSchema = z.strictObject({
 	title: z.string().min(1),
 	/** File name in `blueprints/collections/<collection>/`. */
 	blueprint: z.string().regex(/^[a-z0-9_-]+$/),

@@ -1,0 +1,4 @@
+title: Default
+editor:
+  - id: body
+    component: body

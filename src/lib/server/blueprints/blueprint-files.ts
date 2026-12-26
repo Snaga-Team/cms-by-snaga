@@ -253,7 +253,7 @@ export const reservedHandles = (area: BlueprintArea): string[] => [
 ];
 
 /** Mistakes that the schema of one field does not see. */
-async function checkBlueprint(
+export async function checkBlueprint(
 	root: string,
 	owner: Owner,
 	before: Blueprint,

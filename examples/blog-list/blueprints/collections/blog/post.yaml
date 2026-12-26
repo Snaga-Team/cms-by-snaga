@@ -1,0 +1,7 @@
+title: Post
+fields:
+  - { handle: title, type: text, required: true }
+  - { handle: slug, type: text, required: true }
+  - { handle: date, type: date, localizable: false }
+  - { handle: intro, type: textarea }
+  - { handle: editor, type: visual_editor }

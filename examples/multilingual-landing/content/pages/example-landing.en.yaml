@@ -1,0 +1,87 @@
+title: Repairs for old furniture
+slug: example-landing
+intro: We collect it, repair it and bring it back within three weeks.
+template: landing
+editor:
+  - id: start
+    component: section
+    slots:
+      children:
+        - id: start-title
+          component: heading
+          props:
+            level: '1'
+          bind:
+            text:
+              entry: title
+        - id: start-text
+          component: paragraph
+          bind:
+            text:
+              entry: intro
+        - id: start-button
+          component: button
+          props:
+            label: Who we are
+            link:
+              - entry: pages/about
+            variant: primary
+  - id: steps
+    component: section
+    slots:
+      children:
+        - id: steps-title
+          component: heading
+          props:
+            text: How it works
+            level: '2'
+        - id: steps-grid
+          component: grid
+          styles:
+            root:
+              mobile:
+                default:
+                  grid-template-columns: minmax(0, 1fr)
+          slots:
+            children:
+              - id: photo
+                component: div
+                slots:
+                  children:
+                    - id: photo-title
+                      component: heading
+                      props:
+                        text: Send a photo
+                        level: '3'
+                    - id: photo-text
+                      component: paragraph
+                      props:
+                        text: You get a price on the same day.
+              - id: pickup
+                component: div
+                slots:
+                  children:
+                    - id: pickup-title
+                      component: heading
+                      props:
+                        text: We pick it up
+                        level: '3'
+                    - id: pickup-text
+                      component: paragraph
+                      props:
+                        text: On a weekday that suits you.
+  - id: end
+    component: section
+    slots:
+      children:
+        - id: end-title
+          component: heading
+          props:
+            text: Questions?
+            level: '2'
+        - id: end-link
+          component: link
+          props:
+            label: Write to us
+            link:
+              - url: mailto:hello@example.com

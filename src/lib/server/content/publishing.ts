@@ -122,7 +122,7 @@ export async function checkValues(
 }
 
 /** Unique texts that another live entry of the collection has in the same locale. */
-async function findRepeats(
+export async function findRepeats(
 	project: Project,
 	{ handle: collection }: Collection,
 	blueprint: Blueprint,

@@ -95,6 +95,9 @@ export function openSearchStore(path: string) {
 		returning id`);
 	const putWords = database.prepare('insert into words (rowid, title, text) values (?, ?, ?)');
 	const dropWords = database.prepare('delete from words where rowid = ?');
+	// After a change of an FTS5 table SQLite reports a row number that JavaScript cannot hold as a number.
+	putWords.setReadBigInts(true);
+	dropWords.setReadBigInts(true);
 	const dropText = database.prepare('delete from texts where name = ? returning id');
 	const count = database.prepare(`
 		select count(*) as total from words join texts on texts.id = words.rowid

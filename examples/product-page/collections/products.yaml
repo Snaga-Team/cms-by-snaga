@@ -1,0 +1,4 @@
+title: Products
+blueprint: product
+route: /products/{slug}
+template: product

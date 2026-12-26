@@ -1,0 +1,38 @@
+title: Questions about delivery
+slug: example-accordion
+intro: The answers that people ask for most.
+template: page
+editor:
+  - id: faq
+    component: accordion
+    props:
+      single: true
+    slots:
+      children:
+        - id: faq-time
+          component: accordion_item
+          props:
+            title: How long does it take?
+            open: true
+          slots:
+            children:
+              - id: faq-time-text
+                component: paragraph
+                props:
+                  text: Six weeks from the day when we measure the room.
+        - id: faq-return
+          component: accordion_item
+          props:
+            title: Can I return a table?
+          slots:
+            children:
+              - id: faq-return-text
+                component: paragraph
+                props:
+                  text: Yes, within 30 days. We collect it for free.
+              - id: faq-return-link
+                component: link
+                props:
+                  label: More about us
+                  link:
+                    - entry: pages/about

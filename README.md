@@ -26,7 +26,7 @@ The site comes from [snaga-site-template](https://github.com/KolpakovK/snaga-sit
 ## Add to an existing site
 
 ```sh
-pnpm add github:KolpakovK/cms-by-snaga#v0.2.0 sharp
+pnpm add github:KolpakovK/cms-by-snaga#v0.3.0 sharp
 ```
 
 SvelteKit takes no routes from a package, so the site has a few thin files.
@@ -116,6 +116,20 @@ The pages of the site ask `cms` for content, for example `cms.findLiveEntry(url.
 After the first start open `/admin`. The form asks for a code: the server prints it in its terminal or log when that page is first opened. Every start gives a new code.
 
 Never commit the `data` folder of the site: it has accounts, sessions and submissions.
+
+In development the CMS sees `.env` only when Node reads it: `"dev": "node --env-file-if-exists=.env node_modules/vite/bin/vite.js dev"`.
+
+## Documents and commands
+
+[docs](docs/architecture.md) explains every part of a site, [examples](examples) has components and pages that work. [AGENTS.md](AGENTS.md) is the place where coding agents start. All of it is in the package too, so a site has the documents of its own version.
+
+Add a script to `package.json` of the site:
+
+```json
+"cms": "node node_modules/@snaga/cms/bin/cms.mjs"
+```
+
+`pnpm cms validate` checks all content, blueprints and templates. [Other commands](docs/cli.md) show addresses, fields and components.
 
 ## Updates
 

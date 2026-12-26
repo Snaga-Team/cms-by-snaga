@@ -1,0 +1,35 @@
+title: All posts
+slug: example-blog
+intro: The newest one is at the top.
+template: page
+editor:
+  - id: posts
+    component: collection_list
+    props:
+      source: collection
+      collection:
+        - entries_of: blog
+      sort: newest
+      limit: 6
+      pages: true
+      previous: Newer posts
+      next: Older posts
+      page_name: Page
+    slots:
+      children:
+        - id: post
+          component: post_card
+          bind:
+            title:
+              item: title
+            link:
+              item: '@address'
+            date:
+              item: date
+            text:
+              item: intro
+      empty:
+        - id: no-posts
+          component: paragraph
+          props:
+            text: There are no posts yet. Come back next week.

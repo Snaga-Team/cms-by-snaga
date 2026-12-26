@@ -1,0 +1,13 @@
+title: Contact
+slug: example-contact
+intro: Write to us. We answer on workdays.
+template: page
+editor:
+  - id: contact
+    component: form
+    props:
+      form:
+        - form: e7a2c94f10b6
+      submit: Send message
+      success: message
+      message: Thank you. We will answer within two workdays.

@@ -28,7 +28,7 @@ export const socialImageSchema = z
 
 const texts = z.record(z.string(), z.string()).optional();
 /** Loose: a file of a newer version keeps what this one does not know. */
-const settingsSchema = z.looseObject({
+export const settingsSchema = z.looseObject({
 	/** Without one the site is called as in Globals, or as in the config. */
 	site_name: texts,
 	/** Templates such as `{title} — {site_name}`. */

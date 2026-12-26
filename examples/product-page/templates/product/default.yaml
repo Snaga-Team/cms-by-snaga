@@ -1,0 +1,36 @@
+title: Default
+editor:
+  - id: title
+    component: heading
+    props:
+      level: '1'
+    bind:
+      text:
+        entry: title
+  - id: intro
+    component: paragraph
+    bind:
+      text:
+        entry: intro
+  - id: image
+    component: image
+    bind:
+      image:
+        entry: image
+  - id: price
+    component: price
+    styles:
+      root:
+        desktop:
+          default:
+            font-size: 1.5rem
+    bind:
+      amount:
+        entry: price
+  - id: details
+    component: rich_text
+    bind:
+      content:
+        entry: details
+  - id: body
+    component: body
