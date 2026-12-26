@@ -43,6 +43,16 @@ export class PageElements {
 		}
 		return undefined;
 	}
+	/** Whether the node stands around all elements of the page, as `<main>` of the site does. */
+	isAroundAll(node: Node): boolean {
+		this.#marks ??= this.#read();
+		const [first] = this.#marks.values();
+		return (
+			node === document.body ||
+			node === document.documentElement ||
+			(first !== undefined && node.contains(first))
+		);
+	}
 	/** Paths of the elements that the node is in, the outermost first. */
 	around(node: Node): string[] {
 		const paths: string[] = [];
@@ -104,6 +114,39 @@ export function levelsAt(elements: PageElements, x: number, y: number): Level[] 
 		const part = axis === 'x' ? (x - box.x) / box.width : (y - box.y) / box.height;
 		return [{ path, box, axis, part: Math.min(1, Math.max(0, part)) }];
 	});
+}
+
+/** The cells of a grid that has nothing in it, from the corner of its content. */
+export function cellsOf(grid: Element): Box[] {
+	const style = getComputedStyle(grid);
+	if (!style.display.endsWith('grid')) return [];
+	const px = (value: string) => parseFloat(value) || 0;
+	// Names of lines stand between the sizes: `[start] 120px 120px [end]`.
+	const along = (tracks: string, gap: string, start: number) => {
+		let next = start;
+		return tracks
+			.split(' ')
+			.filter((track) => /^[\d.]+px$/.test(track))
+			.map((track) => {
+				const at = next;
+				next += px(track) + px(gap);
+				return { at, size: px(track) };
+			});
+	};
+	const { x, y } = grid.getBoundingClientRect();
+	const columns = along(
+		style.gridTemplateColumns,
+		style.columnGap,
+		x + px(style.borderLeftWidth) + px(style.paddingLeft),
+	);
+	const rows = along(
+		style.gridTemplateRows,
+		style.rowGap,
+		y + px(style.borderTopWidth) + px(style.paddingTop),
+	);
+	return rows.flatMap((row) =>
+		columns.map((column) => ({ x: column.at, y: row.at, width: column.size, height: row.size })),
+	);
 }
 
 const bare = (text: string | null) => (text ?? '').replace(/\s+/g, '');

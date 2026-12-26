@@ -26,6 +26,12 @@ interface RowDefinition {
 	options?: readonly StyleOption[];
 	/** The options stand next to each other. */
 	isSegmented?: boolean;
+	/** The property is on several rows, and this one is only about its own options. */
+	isShared?: boolean;
+	/** Common values. Any other can be typed. */
+	presets?: readonly string[];
+	/** Takes half of the line, next to another one like it. */
+	isHalf?: boolean;
 	/** Hidden until the person asks for more. */
 	advanced?: boolean;
 	/** Has an effect only when the element, or the one around it, is laid out like this. */
@@ -59,6 +65,9 @@ const allSides = (label: string, name: (side: string) => string) => ({
 	each: sides.map((side) => ({ label: title(side), property: name(side) })),
 });
 const corners = ['top-left', 'top-right', 'bottom-right', 'bottom-left'];
+const shares = ['100%', '75%', '66.67%', '50%', '33.33%', '25%'];
+const spans = ['auto', 'span 2', 'span 3', 'span 4', '1 / -1'];
+const bySize = ['fit-content', 'max-content', 'min-content'];
 const alignment = named({
 	'flex-start': 'Start',
 	center: 'Center',
@@ -80,14 +89,17 @@ const definitions: { handle: string; label: string; rows: RowDefinition[] }[] = 
 		rows: [
 			one('Display', 'display', {
 				isSegmented: true,
+				isShared: true,
 				options: options('block', 'flex', 'grid', 'none'),
 			}),
 			one('Inline display', 'display', {
 				advanced: true,
+				isShared: true,
 				options: options('inline', 'inline-block', 'inline-flex', 'inline-grid'),
 			}),
 			one('Direction', 'flex-direction', {
 				needs: 'flex',
+				isSegmented: true,
 				options: named({
 					row: 'Horizontal',
 					column: 'Vertical',
@@ -97,52 +109,101 @@ const definitions: { handle: string; label: string; rows: RowDefinition[] }[] = 
 			}),
 			one('Wrap', 'flex-wrap', {
 				needs: 'flex',
-				options: named({ nowrap: 'No wrap', wrap: 'Wrap', 'wrap-reverse': 'Wrap, reversed' }),
+				isSegmented: true,
+				options: named({ nowrap: 'Off', wrap: 'On', 'wrap-reverse': 'Reversed' }),
 			}),
 			one('Columns', 'grid-template-columns', { needs: 'grid' }),
 			one('Rows', 'grid-template-rows', { needs: 'grid' }),
 			one('Auto flow', 'grid-auto-flow', {
 				needs: 'grid',
+				isSegmented: true,
 				options: options('row', 'column', 'dense'),
 			}),
-			one('Alignment', 'align-items', { needs: 'flex-or-grid', options: alignment }),
+			one('Alignment', 'align-items', {
+				needs: 'flex-or-grid',
+				isSegmented: true,
+				options: alignment,
+			}),
+			one('Justify items', 'justify-items', {
+				needs: 'grid',
+				isSegmented: true,
+				options: alignment.slice(0, 4),
+			}),
 			one('Justify', 'justify-content', {
 				needs: 'flex-or-grid',
+				isSegmented: true,
 				options: [
 					...alignment.slice(0, 3),
 					...options('space-between', 'space-around', 'space-evenly'),
 				],
 			}),
-			{
-				label: 'Gap',
-				control: 'length',
+			one('Column gap', 'column-gap', {
 				needs: 'flex-or-grid',
-				parts: [
-					{ label: 'between columns', properties: ['column-gap'] },
-					{ label: 'between rows', properties: ['row-gap'] },
-				],
-			},
-			one('Grow', 'flex-grow', { needs: 'in-flex' }),
-			one('Shrink', 'flex-shrink', { needs: 'in-flex' }),
-			one('Basis', 'flex-basis', { needs: 'in-flex', control: 'length' }),
-			one('Column', 'grid-column', { needs: 'in-grid' }),
-			one('Row', 'grid-row', { needs: 'in-grid' }),
-			one('Align self', 'align-self', { needs: 'in-flex-or-grid', options: alignment }),
-			one('Justify self', 'justify-self', { needs: 'in-grid', options: alignment.slice(0, 4) }),
-			one('Order', 'order', { needs: 'in-flex-or-grid' }),
+				control: 'length',
+				isHalf: true,
+			}),
+			one('Row gap', 'row-gap', { needs: 'flex-or-grid', control: 'length', isHalf: true }),
+			one('Align self', 'align-self', {
+				needs: 'in-flex-or-grid',
+				isSegmented: true,
+				options: alignment,
+			}),
+			one('Justify self', 'justify-self', {
+				needs: 'in-grid',
+				isSegmented: true,
+				options: alignment.slice(0, 4),
+			}),
+			one('Grow', 'flex-grow', { needs: 'in-flex', isHalf: true, presets: ['0', '1'] }),
+			one('Shrink', 'flex-shrink', { needs: 'in-flex', isHalf: true, presets: ['0', '1'] }),
+			one('Basis', 'flex-basis', {
+				needs: 'in-flex',
+				control: 'length',
+				isHalf: true,
+				presets: ['auto', '0', ...shares, 'max-content'],
+			}),
+			one('Column', 'grid-column', { needs: 'in-grid', isHalf: true, presets: spans }),
+			one('Row', 'grid-row', { needs: 'in-grid', isHalf: true, presets: spans }),
+			one('Order', 'order', { needs: 'in-flex-or-grid', isHalf: true, presets: ['-1', '0', '1'] }),
 		],
 	},
 	{
 		handle: 'size',
 		label: 'Size',
 		rows: [
-			one('Width', 'width', { control: 'length' }),
-			one('Height', 'height', { control: 'length' }),
-			one('Min width', 'min-width', { control: 'length' }),
-			one('Max width', 'max-width', { control: 'length' }),
-			one('Min height', 'min-height', { control: 'length' }),
-			one('Max height', 'max-height', { control: 'length' }),
-			one('Ratio', 'aspect-ratio'),
+			one('Width', 'width', {
+				control: 'length',
+				isHalf: true,
+				presets: ['auto', ...shares, '100vw', ...bySize],
+			}),
+			one('Height', 'height', {
+				control: 'length',
+				isHalf: true,
+				presets: ['auto', '100%', '50%', '100vh', '50vh', ...bySize],
+			}),
+			one('Min width', 'min-width', {
+				control: 'length',
+				isHalf: true,
+				presets: ['auto', '0', '100%', '50%', '100vw', ...bySize],
+			}),
+			one('Min height', 'min-height', {
+				control: 'length',
+				isHalf: true,
+				presets: ['auto', '0', '100%', '100vh', '50vh', ...bySize],
+			}),
+			one('Max width', 'max-width', {
+				control: 'length',
+				isHalf: true,
+				presets: ['none', '100%', '640px', '768px', '1024px', '1280px', '100vw', ...bySize],
+			}),
+			one('Max height', 'max-height', {
+				control: 'length',
+				isHalf: true,
+				presets: ['none', '100%', '100vh', '50vh', ...bySize],
+			}),
+			one('Ratio', 'aspect-ratio', {
+				advanced: true,
+				presets: ['auto', '1 / 1', '4 / 3', '3 / 2', '16 / 9', '3 / 4', '9 / 16'],
+			}),
 			one('Object fit', 'object-fit', {
 				advanced: true,
 				options: options('cover', 'contain', 'fill', 'scale-down', 'none'),
@@ -183,6 +244,7 @@ const definitions: { handle: string; label: string; rows: RowDefinition[] }[] = 
 		rows: [
 			one('Font', 'font-family'),
 			one('Weight', 'font-weight', {
+				isHalf: true,
 				options: named({
 					'300': 'Light',
 					'400': 'Regular',
@@ -192,21 +254,27 @@ const definitions: { handle: string; label: string; rows: RowDefinition[] }[] = 
 					'800': 'ExtraBold',
 				}),
 			}),
-			one('Size', 'font-size', { control: 'length' }),
-			one('Line height', 'line-height'),
-			one('Tracking', 'letter-spacing', { control: 'length' }),
+			one('Size', 'font-size', { control: 'length', isHalf: true }),
+			one('Line height', 'line-height', { isHalf: true }),
+			one('Tracking', 'letter-spacing', { control: 'length', isHalf: true }),
 			one('Color', 'color', { control: 'color' }),
-			one('Align', 'text-align', { options: options('start', 'center', 'end', 'justify') }),
+			one('Align', 'text-align', {
+				isSegmented: true,
+				options: options('start', 'center', 'end', 'justify'),
+			}),
 			one('Italic', 'font-style', {
 				advanced: true,
+				isSegmented: true,
 				options: named({ normal: 'Off', italic: 'On' }),
 			}),
 			one('Case', 'text-transform', {
 				advanced: true,
+				isSegmented: true,
 				options: options('none', 'uppercase', 'lowercase', 'capitalize'),
 			}),
 			one('Decoration', 'text-decoration-line', {
 				advanced: true,
+				isSegmented: true,
 				options: options('none', 'underline', 'line-through', 'overline'),
 			}),
 			one('White space', 'white-space', {
@@ -221,7 +289,11 @@ const definitions: { handle: string; label: string; rows: RowDefinition[] }[] = 
 				advanced: true,
 				options: options('normal', 'break-word', 'anywhere'),
 			}),
-			one('Overflow', 'text-overflow', { advanced: true, options: options('clip', 'ellipsis') }),
+			one('Overflow', 'text-overflow', {
+				advanced: true,
+				isSegmented: true,
+				options: options('clip', 'ellipsis'),
+			}),
 			one('Features', 'font-feature-settings', { advanced: true }),
 			one('Variable axes', 'font-variation-settings', { advanced: true }),
 			one('Text shadow', 'text-shadow', { advanced: true }),
@@ -233,9 +305,16 @@ const definitions: { handle: string; label: string; rows: RowDefinition[] }[] = 
 		rows: [
 			one('Color', 'background-color', { control: 'color' }),
 			one('Image or gradient', 'background-image', { control: 'image' }),
-			one('Size', 'background-size', { options: options('cover', 'contain', 'auto') }),
-			one('Position', 'background-position'),
+			one('Size', 'background-size', {
+				isSegmented: true,
+				options: options('cover', 'contain', 'auto'),
+			}),
+			one('Position', 'background-position', {
+				isHalf: true,
+				presets: ['center', 'top', 'right', 'bottom', 'left'],
+			}),
 			one('Repeat', 'background-repeat', {
+				isHalf: true,
 				options: named({
 					'no-repeat': 'None',
 					repeat: 'Both ways',
@@ -264,10 +343,10 @@ const definitions: { handle: string; label: string; rows: RowDefinition[] }[] = 
 				})),
 			},
 			{ ...allSides('Weight', (side) => `border-${side}-width`), control: 'length' },
-			{ ...allSides('Style', (side) => `border-${side}-style`), options: lines },
+			{ ...allSides('Style', (side) => `border-${side}-style`), options: lines, isSegmented: true },
 			{ ...allSides('Color', (side) => `border-${side}-color`), control: 'color' },
 			one('Outline', 'outline-width', { advanced: true, control: 'length' }),
-			one('Outline style', 'outline-style', { advanced: true, options: lines }),
+			one('Outline style', 'outline-style', { advanced: true, isSegmented: true, options: lines }),
 			one('Outline color', 'outline-color', { advanced: true, control: 'color' }),
 			one('Outline offset', 'outline-offset', { advanced: true, control: 'length' }),
 		],
@@ -276,7 +355,7 @@ const definitions: { handle: string; label: string; rows: RowDefinition[] }[] = 
 		handle: 'effects',
 		label: 'Effects',
 		rows: [
-			one('Opacity', 'opacity'),
+			one('Opacity', 'opacity', { presets: ['0', '0.25', '0.5', '0.75', '1'] }),
 			one('Shadow', 'box-shadow'),
 			one('Filter', 'filter'),
 			one('Backdrop', 'backdrop-filter'),

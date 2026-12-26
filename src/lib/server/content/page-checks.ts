@@ -1,5 +1,6 @@
 import { assetUses, defaultAlt, isImage } from '../../asset-types.ts';
 import { labelFrom } from '../../blueprint-draft.ts';
+import { isSample } from '../../components.ts';
 import { bindingsOf } from '../../bindings.ts';
 import { elementsIn, isComposition, labelOfNode, leftoversOf, own } from '../../composition.ts';
 import { statesOf } from '../../conditions.ts';
@@ -87,6 +88,15 @@ export async function findWarnings(
 					// What a source gives is described where the source is.
 					const bound = bindingsOf(node);
 					const fields = info.fields.filter(({ handle }) => !own(bound, handle));
+					for (const { handle, label } of fields) {
+						if (!isSample(node, handle)) continue;
+						issues.push({
+							check: 'fields',
+							kind: 'warning',
+							path: `${path}.${node.id}.${handle}`,
+							message: `${name}: ${label} is still the sample text`,
+						});
+					}
 					visit(fields, node.props ?? {}, `${path}.${node.id}.`, `${name}: `);
 				}
 			}

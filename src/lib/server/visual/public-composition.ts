@@ -10,10 +10,13 @@ import {
 	SHARED,
 	withBody,
 	type CompositionNode,
+	PAGE_BODY,
+	pageBodyIn,
 } from '../../composition.ts';
 import { richTextToHtml } from '../../rich-text.ts';
 import type { SiteComposition, SiteNode } from '../../site/composition.ts';
 import { isValues, valueAt } from '../../structure.ts';
+import type { StyleProperty } from '../../style-properties.ts';
 import { entriesOf, partMark } from '../../styles.ts';
 import type { Variable } from '../../theme.ts';
 import { findAssets } from '../assets/assets.ts';
@@ -38,6 +41,7 @@ import {
 	variableFits,
 	variablesCss,
 	type SharedStyles,
+	pageCss,
 } from '../styles/shared-styles.ts';
 import { sheetOf } from '../styles/styles.ts';
 import { findSection, layoutOf } from '../templates/templates.ts';
@@ -191,6 +195,42 @@ const openSheet = async ({ root }: Project): Promise<PageSheet> => ({
 	rules: new Set(),
 	variables: new Map(),
 });
+/** Whether a property can have the variable. Those that it can have go with the CSS of the page. */
+const user =
+	({ shared, variables }: PageSheet) =>
+	(handle: string, property: StyleProperty): boolean => {
+		const variable = shared.variables.get(handle);
+		if (!variable || !variableFits(variable, property)) return false;
+		variables.set(handle, variable);
+		return true;
+	};
+/** Addresses of the pictures in the styles. */
+async function picturesOf(project: Project, entry: LiveValues, nodes: readonly CompositionNode[]) {
+	const addresses = new Map<string, string>();
+	for (const { value } of nodes.flatMap(({ styles }) => entriesOf(styles))) {
+		if (typeof value === 'string') continue;
+		const [image] = await findImages(
+			project,
+			{ ...entry, data: { ...entry.data, image: value }, inherited: [] },
+			'image',
+		);
+		if (image) addresses.set(value[0]!.asset, image.src);
+	}
+	return addresses;
+}
+/** `layouts`: the elements of the template and those of the entry, the weaker first. */
+async function addPageCss(
+	project: Project,
+	entry: LiveValues,
+	layouts: readonly (readonly CompositionNode[])[],
+	sheet: PageSheet,
+) {
+	const pages = layouts.flatMap((nodes) => pageBodyIn(nodes) ?? []);
+	const addresses = await picturesOf(project, entry, pages);
+	const addressOf = (asset: string) => addresses.get(asset);
+	const css = pageCss(sheet.shared, pages, addressOf, user(sheet), isPreview());
+	if (css) sheet.rules.add(css);
+}
 /** A person edits a template or a section now, so nothing else on the page is marked. */
 const editsLayout = () =>
 	isPreview() && (editedIn('templates') ?? editedIn('sections')) !== undefined;
@@ -207,29 +247,15 @@ async function readNodes(
 	const supply = supplier(project, entry, entryFields);
 	/** Classes for the parts of the element. In the editor every part has a mark too. */
 	const readStyles = async (node: CompositionNode, parts: Record<string, string>) => {
-		const { id, styles } = node;
-		const { shared, rules, variables } = sheet;
-		const addresses = new Map<string, string>();
-		for (const { value } of entriesOf(styles)) {
-			if (typeof value === 'string') continue;
-			const [image] = await findImages(
-				project,
-				{ ...entry, data: { ...entry.data, image: value }, inherited: [] },
-				'image',
-			);
-			if (image) addresses.set(value[0]!.asset, image.src);
-		}
+		const { id } = node;
+		const { shared, rules } = sheet;
+		const addresses = await picturesOf(project, entry, [node]);
 		const found = sheetOf(
 			id,
 			layersOf(shared, node, parts),
 			parts,
 			(asset) => addresses.get(asset),
-			(handle, property) => {
-				const variable = shared.variables.get(handle);
-				if (!variable || !variableFits(variable, property)) return false;
-				variables.set(handle, variable);
-				return true;
-			},
+			user(sheet),
 			mark !== undefined,
 		);
 		if (found) rules.add(found.css);
@@ -264,6 +290,8 @@ async function readNodes(
 	};
 	const read = async (node: CompositionNode): Promise<SiteNode[]> => {
 		const { id, component } = node;
+		// It is no element: `addPageCss` gives its styles to the page.
+		if (component === PAGE_BODY) return [];
 		const info = own(components, component);
 		const label = labelOfComponent(components, component);
 		const place = { id, component, label, ...(mark !== undefined && { mark }) };
@@ -296,8 +324,13 @@ async function readNodes(
 	return (await Promise.all(nodes.map(read))).flat();
 }
 
-const withSheet = (nodes: SiteNode[], { rules, variables }: PageSheet): SiteComposition => ({
+const withSheet = (
+	nodes: SiteNode[],
+	{ rules, variables }: PageSheet,
+	mark?: string,
+): SiteComposition => ({
 	nodes,
+	...(mark !== undefined && { mark }),
 	...(rules.size > 0 && {
 		css: [variablesCss(variables), ...rules].filter(Boolean).join('\n'),
 	}),
@@ -309,6 +342,10 @@ async function fieldsOf({ root }: Project, entry: LiveValues): Promise<Field[]> 
 	return collection ? (await readBlueprint(root, collection)).fields : [];
 }
 
+/** The field that holds the page. Another one in the same blueprint is only a part of it. */
+const pageFieldOf = (fields: readonly Field[]) =>
+	fields.find(({ type }) => type === 'visual_editor')?.handle;
+
 /**
  * Elements of a page with values as components need them: pictures and links have addresses, a
  * formatted text is HTML. Values that no field describes stay in the file.
@@ -319,15 +356,21 @@ export async function findComposition(
 	entry: LiveValues,
 	field: string,
 	mark = isPreview() && !editsLayout() ? field : undefined,
+	/** The look of the page comes together with that of the template then. */
+	inLayout = false,
 ): Promise<SiteComposition> {
 	const where = `The composition “${field}” of “${entry.data.title}”`;
-	const nodes = readable(valueAt(entry.data, field), where);
-	if (!nodes) return { nodes: [] };
-	const isInherited = inheritedIn(entry, field.split('.')[0]!);
+	const nodes = readable(valueAt(entry.data, field), where) ?? [];
 	const fields = await fieldsOf(project, entry);
+	const isPage = pageFieldOf(fields) === field;
+	const pageMark = isPage ? mark : undefined;
+	if (nodes.length === 0) return { nodes: [], ...(pageMark !== undefined && { mark: pageMark }) };
+	const isInherited = inheritedIn(entry, field.split('.')[0]!);
 	const sheet = await openSheet(project);
+	if (isPage && !inLayout) await addPageCss(project, entry, [nodes], sheet);
 	const kind = { mark, isInherited, sheet };
-	return withSheet(await readNodes(project, accounts, entry, fields, nodes, kind), sheet);
+	const found = await readNodes(project, accounts, entry, fields, nodes, kind);
+	return withSheet(found, sheet, pageMark);
 }
 
 /**
@@ -344,7 +387,7 @@ export async function findLayout(
 	const edited = template && nodesIn(template);
 	const layout = edited ?? (await layoutOf(project.root, entry.collection, entry.data));
 	const fields = await fieldsOf(project, entry);
-	const editor = fields.find(({ type }) => type === 'visual_editor')?.handle;
+	const editor = pageFieldOf(fields);
 	const section = isSample ? editedIn('sections') : undefined;
 	const sheet = await openSheet(project);
 	if (section) {
@@ -360,7 +403,7 @@ export async function findLayout(
 	const nodes = layout && (readable(layout, 'A template') ?? []);
 	if (!nodes) return undefined;
 	const body: SiteComposition = editor
-		? await findComposition(project, accounts, entry, editor)
+		? await findComposition(project, accounts, entry, editor, undefined, true)
 		: { nodes: [] };
 	const all = await readNodes(project, accounts, entry, fields, nodes, {
 		mark: edited && 'editor',
@@ -369,5 +412,7 @@ export async function findLayout(
 		sheet,
 	});
 	if (body.css) sheet.rules.add(body.css);
-	return withSheet(all, sheet);
+	const own = editor && entry.data[editor];
+	await addPageCss(project, entry, [nodes, isComposition(own) ? own : []], sheet);
+	return withSheet(all, sheet, edited ? 'editor' : body.mark);
 }

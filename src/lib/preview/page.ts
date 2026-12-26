@@ -1,7 +1,18 @@
 import { goto, refreshAll } from '$app/navigation';
 import { page } from '$app/state';
-import { boxOf, elementsInside, levelsAt, PageElements, pick, placeOf } from './elements.ts';
+import { canvas } from './editing.svelte.ts';
 import {
+	boxOf,
+	cellsOf,
+	elementsInside,
+	levelsAt,
+	PageElements,
+	pick,
+	placeOf,
+} from './elements.ts';
+import {
+	BODY_MARK,
+	EMPTY_MARK,
 	FIELD_MARK,
 	HIDDEN_MARK,
 	receive,
@@ -12,9 +23,24 @@ import {
 	type Gaze,
 	type Pick,
 	type ToPage,
+	type Waiting,
 } from './messages.ts';
 import { STATE_MARK } from '../styles.ts';
 import { Writing } from './writing.ts';
+
+/** Containers of the CMS that wait for their first element. */
+const EMPTY = `:where(${['section', 'container', 'div', 'row', 'column', 'grid', 'link-block']
+	.map((name) => `.snaga-${name}`)
+	.join()}):empty`;
+const ROOMY = `:where([${EMPTY_MARK}]):empty`;
+/**
+ * Room to see and to hit them. It is content, so a height that the person gave stays as it is, and
+ * what does not fit in it takes no clicks.
+ */
+const ROOM = `${ROOMY}::before {
+	content: ''; display: block; grid-area: 1 / 1 / -1 / -1;
+	min-width: 100px; height: 100px; pointer-events: none;
+}`;
 
 const pathOf = (element: Element) => element.getAttribute(FIELD_MARK)!;
 const markedAt = (target: EventTarget | null) =>
@@ -56,7 +82,9 @@ export function connect(editor: Window): () => void {
 	let marked: string[] = [];
 	const style = document.createElement('style');
 	style.textContent = `[${HIDDEN_MARK}] { display: none !important; }`;
-	document.head.append(style);
+	const room = document.createElement('style');
+	room.textContent = ROOM;
+	document.head.append(style, room);
 	/** Again and again, because the site makes its elements anew when they change. */
 	function hide() {
 		const wanted = new Set(
@@ -71,6 +99,24 @@ export function connect(editor: Window): () => void {
 		for (const element of wanted) element.setAttribute(HIDDEN_MARK, '');
 	}
 
+	/** Only on the canvas, where elements are added. A visitor sees nothing of it. */
+	function findEmpty(): Waiting[] {
+		const found = new Map<Element, string>();
+		for (const element of how === 'outer' && !interactive ? document.querySelectorAll(EMPTY) : []) {
+			// Those of a shared section have no marks, and nothing is added to them here.
+			const at = elements.find(elements.around(element).at(-1));
+			if (at && elementsInside(at.range).includes(element)) found.set(element, at.path);
+		}
+		for (const element of document.querySelectorAll(`[${EMPTY_MARK}]`)) {
+			if (!found.has(element)) element.removeAttribute(EMPTY_MARK);
+		}
+		for (const element of found.keys()) element.setAttribute(EMPTY_MARK, '');
+		return [...found].flatMap(([element, path]) => {
+			const [box] = boxesOf([element]);
+			return box ? [{ path, box, cells: cellsOf(element) }] : [];
+		});
+	}
+
 	let forced: Forced | undefined;
 	function force() {
 		const wanted = !interactive && forced ? document.querySelector(`.${forced.mark}`) : null;
@@ -80,15 +126,19 @@ export function connect(editor: Window): () => void {
 		if (forced) wanted?.setAttribute(STATE_MARK, forced.state);
 	}
 
+	const isBody = (path: string | undefined) =>
+		path !== undefined && document.body.getAttribute(BODY_MARK) === path;
 	const findMarked = (path: string | undefined) =>
 		path === undefined ? [] : elementsOf(path, [...document.querySelectorAll(`[${FIELD_MARK}]`)]);
 	function boxesAt(path: string | undefined): Box[] {
+		if (isBody(path)) return boxesOf([document.body]);
 		const element = elements.find(path);
 		return element ? boxOf(element.range) : boxesOf(findMarked(path));
 	}
 	/** Only of the thing itself, and not of what is around it. */
 	function placeAt(path: string): Box | undefined {
 		if (path === '') return boxesOf([document.documentElement])[0];
+		if (isBody(path)) return boxesOf([document.body])[0];
 		const element = elements.find(path);
 		if (element?.path === path) return boxOf(element.range)[0];
 		return boxesOf(findMarked(path).filter((one) => pathOf(one) === path))[0];
@@ -120,6 +170,12 @@ export function connect(editor: Window): () => void {
 		const marked = markedAt(target ?? null);
 		return marked && pathOf(marked);
 	}
+
+	/** Free room of the page. The header of the site is not a part of it. */
+	const bodyUnder = (target: Element | undefined) =>
+		how === 'outer' && target && elements.isAroundAll(target)
+			? (document.body.getAttribute(BODY_MARK) ?? undefined)
+			: undefined;
 
 	// ——— Refresh ———
 
@@ -153,6 +209,8 @@ export function connect(editor: Window): () => void {
 	// ——— Selection ———
 
 	function show(path: string | undefined) {
+		// It is there wherever the page stands.
+		if (isBody(path)) return;
 		const [box] = boxesAt(path);
 		if (!box) return;
 		const { y: top, height } = box;
@@ -172,7 +230,7 @@ export function connect(editor: Window): () => void {
 		const isDirect = event instanceof MouseEvent && (event.ctrlKey || event.metaKey);
 		if (event.type === 'click') {
 			finish();
-			selected = pathUnder(target, isDirect);
+			selected = pathUnder(target, isDirect) ?? bodyUnder(target);
 			tell({ type: 'select', path: selected });
 		} else if (event.type === 'dblclick') {
 			const around = target ? elements.around(target) : [];
@@ -264,6 +322,7 @@ export function connect(editor: Window): () => void {
 		frame = requestAnimationFrame(look);
 		if (hidden.length > 0) hide();
 		if (forced) force();
+		const empty = findEmpty();
 		if (interactive) return;
 		const hovered = under?.isConnected ? pathUnder(under) : undefined;
 		const view: FromPage = {
@@ -275,6 +334,7 @@ export function connect(editor: Window): () => void {
 				const box = placeAt(path);
 				return box ? [{ path, box }] : [];
 			}),
+			empty,
 			isMeasuring,
 		};
 		const gaze: FromPage = { type: 'gaze', width: innerWidth, gaze: gazeNow() };
@@ -327,6 +387,7 @@ export function connect(editor: Window): () => void {
 			} else if (message?.type === 'mode') {
 				finish();
 				({ interactive, pick: how } = message);
+				canvas.editing = !interactive;
 				under = undefined;
 				last = '';
 				lastGaze = '';
@@ -359,7 +420,11 @@ export function connect(editor: Window): () => void {
 		hide();
 		forced = undefined;
 		force();
+		interactive = true;
+		canvas.editing = false;
+		findEmpty();
 		style.remove();
+		room.remove();
 		clearTimeout(settling);
 		cancelAnimationFrame(frame);
 		// Another layout, or an error without one, has taken the place of the page.

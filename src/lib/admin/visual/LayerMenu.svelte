@@ -3,15 +3,22 @@
 	import { DropdownMenu as Menu } from 'bits-ui';
 	import { wrappers } from '../../arrangement.ts';
 	import { CHILDREN, labelOfComponent } from '../../composition.ts';
-	import type { ChosenElement } from './elements.ts';
+	import type { DraftForm } from '../content/draft-form.svelte.ts';
+	import { nodesOf, type ChosenElement } from './elements.ts';
 	import type { Structure } from './structure.svelte.ts';
 	import DropdownMenu, { menuItemClass } from '../ui/DropdownMenu.svelte';
 	import MenuItem from '../ui/MenuItem.svelte';
 	import MenuSeparator from '../ui/MenuSeparator.svelte';
 
 	/** What can be done with a layer. */
-	let { element, structure }: { element: ChosenElement; structure: Structure } = $props();
+	interface Props {
+		form: DraftForm;
+		element: ChosenElement;
+		structure: Structure;
+	}
+	let { form, element, structure }: Props = $props();
 	const { path, field, node, label } = $derived(element);
+	const around = $derived(wrappers(field.components, nodesOf(form, field), node.id));
 	const hasInside = $derived((node.slots?.[CHILDREN]?.length ?? 0) > 0);
 	const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
 	const command = isMac ? '⌘' : 'Ctrl+';
@@ -54,13 +61,16 @@
 	})}
 	<MenuSeparator />
 	<Menu.Sub>
-		<Menu.SubTrigger class={[menuItemClass, 'justify-between data-[state=open]:bg-accent']}>
+		<Menu.SubTrigger
+			disabled={around.length === 0}
+			class={[menuItemClass, 'justify-between data-[state=open]:bg-accent']}
+		>
 			Wrap in <span aria-hidden="true">›</span>
 		</Menu.SubTrigger>
 		<Menu.SubContent
 			class="z-50 max-h-80 min-w-40 overflow-y-auto border bg-popover p-1 text-popover-foreground outline-none"
 		>
-			{#each wrappers(field.components) as component (component)}
+			{#each around as component (component)}
 				{@render item(labelOfComponent(field.components, component), () =>
 					structure.wrap(path, component),
 				)}

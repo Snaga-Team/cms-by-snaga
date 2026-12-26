@@ -7,6 +7,7 @@ export const breakpointOf = (width: number) =>
 export const ZOOMS = [0.25, 0.5, 0.75, 1, 1.5, 2];
 export const WIDTHS = [240, 3840] as const;
 export const INSPECTOR = [280, 480] as const;
+export const TOOLS = [232, 480] as const;
 export const clamp = (value: number, [least, most]: readonly [number, number]) =>
 	Math.min(most, Math.max(least, value));
 export const clampZoom = (zoom: number) => clamp(zoom, [ZOOMS[0]!, ZOOMS.at(-1)!]);
@@ -22,6 +23,10 @@ export interface CanvasSettings {
 	/** Set by the person. Without it the site fits the canvas. */
 	zoom: Partial<Record<Breakpoint, number>>;
 	inspector: number;
+	/** Width of the panel on the left: new elements, layers or variables. */
+	tools: number;
+	/** Groups of new elements that the person folded. */
+	folded: string[];
 	layers: boolean;
 	/** Marks on the elements: what is translated, and what is not. */
 	overlay: boolean;
@@ -45,6 +50,10 @@ export function readSettings(text: string | null): CanvasSettings {
 			),
 		),
 		inspector: number(saved.inspector, INSPECTOR, 320),
+		tools: number(saved.tools, TOOLS, 232),
+		folded: Array.isArray(saved.folded)
+			? saved.folded.filter((group) => typeof group === 'string')
+			: [],
 		layers: saved.layers !== false,
 		overlay: saved.overlay === true,
 	};

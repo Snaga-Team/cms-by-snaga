@@ -15,6 +15,7 @@ import {
 	type Side,
 } from '../../arrangement.ts';
 import type { Source } from '../../bindings.ts';
+import { isSample, samplesOf } from '../../components.ts';
 import {
 	CHILDREN,
 	elementsIn,
@@ -90,6 +91,8 @@ export class Structure {
 
 	/** The panel of new elements. Without a target they go next to the chosen one. */
 	adding = $state.raw<{ target?: AddTarget }>();
+	/** A new text that is typed over as soon as the page shows it. */
+	typing = $state<string>();
 	drag = $state.raw<Drag>();
 	renaming = $state<string>();
 	/** Path of the element in a dialog. */
@@ -244,6 +247,10 @@ export class Structure {
 		const { parent, slot, below } = spotOf(nodesOf(this.#form, field), node.id)!;
 		this.addTo(field, { parent, slot, before: below[0] });
 	}
+	addInside(path: string) {
+		this.#select(path);
+		this.addAfter(path);
+	}
 	add(field: EditorField, thing: NewThing, selected: string | undefined) {
 		const node = nodeFor(field, thing);
 		const target = this.adding?.target;
@@ -259,6 +266,7 @@ export class Structure {
 		const path = `${field.handle}.${node.id}`;
 		this.#select(path);
 		this.focusLayer(path);
+		this.typing = Object.keys(samplesOf(node.component)).length > 0 ? path : undefined;
 	}
 
 	// ——— One element ———
@@ -279,6 +287,8 @@ export class Structure {
 		const chosen = elementOf(this.#form, path);
 		if (!chosen) return;
 		const { id } = chosen.node;
+		// The sample is not something to fall back to.
+		if (source && isSample(chosen.node, prop)) value = null;
 		this.#run(chosen.field, [
 			{ do: 'bind', id, prop, ...(source && { source }), ...(value !== undefined && { value }) },
 		]);

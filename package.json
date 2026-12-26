@@ -1,6 +1,6 @@
 {
 	"name": "@snaga/cms",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"description": "A CMS for SvelteKit sites, with a visual editor",
 	"license": "MIT",
 	"repository": {
@@ -32,7 +32,11 @@
 			"svelte": "./src/lib/site/index.ts"
 		}
 	},
+	"bin": {
+		"cms-by-snaga": "./bin/create.mjs"
+	},
 	"files": [
+		"bin",
 		"src",
 		"!src/**/*.test.*",
 		"CHANGELOG.md"

@@ -6,11 +6,24 @@ This is an early version: anything can change between releases. Read the [change
 
 ## Requirements
 
-- Node 26 or newer, and pnpm.
+- Node 26 or newer, pnpm and Git.
 - SvelteKit 3 with `@sveltejs/adapter-node`, Svelte 5 and Tailwind CSS 4.
 - One permanent Node process. Serverless hosting and several copies of the server do not work.
 
-## Installation
+## Start a new site
+
+```sh
+pnpm dlx github:KolpakovK/cms-by-snaga my-site
+cd my-site
+pnpm install
+pnpm dev
+```
+
+This makes a small site with two pages and a blog, in two languages, ready for Docker. Open <http://localhost:5173/admin> and create the administrator with the code from the terminal. The CMS is a dependency of the site, so an update does not touch your content and code.
+
+The site comes from [snaga-site-template](https://github.com/KolpakovK/snaga-site-template). On GitHub you can also press **Use this template** there.
+
+## Add to an existing site
 
 ```sh
 pnpm add github:KolpakovK/cms-by-snaga#v0.1.0 sharp
@@ -27,7 +40,11 @@ import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'vite';
 
 // Tailwind builds the styles of the admin. The site does not have to use it.
-export default defineConfig({ plugins: [tailwindcss(), sveltekit({ adapter: adapter() })] });
+export default defineConfig({
+	plugins: [tailwindcss(), sveltekit({ adapter: adapter() })],
+	// The CMS comes as source: Vite must not bundle it in advance, as it does with other packages.
+	optimizeDeps: { exclude: ['@snaga/cms'] },
+});
 ```
 
 `snaga.config.ts`:

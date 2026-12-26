@@ -2,6 +2,7 @@ import {
 	bodyErrors,
 	CHILDREN,
 	compositionErrors,
+	fits,
 	compositionProblem,
 	elementsIn,
 	labelOfNode,
@@ -11,9 +12,15 @@ import {
 	sorted,
 	type Components,
 	type CompositionNode,
+	type NewElement,
 	type Slot,
+	PAGE_BODY,
+	PAGE_BODY_ID,
+	pageBodyIn,
+	withPageBody,
 } from './composition.ts';
 import type { Source } from './bindings.ts';
+import { samplesOf } from './components.ts';
 import { isEmpty } from './is-empty.ts';
 import type { Field } from './server/blueprints/blueprint-schema.ts';
 import { propertyNames, type StyleProperty } from './style-properties.ts';
@@ -202,7 +209,8 @@ export function arrange(
 	const locked = (node: CompositionNode) => node.locked === true || isLocked(node);
 	const label = (node: CompositionNode) => labelOfNode(components, node);
 	const changes: Change[] = [];
-	let now: Nodes = nodes;
+	const hasPage = own(components, PAGE_BODY) !== undefined;
+	let now: Nodes = hasPage ? withPageBody(nodes) : nodes;
 	/** Elements that Undo gives a component back that the site no longer has. */
 	const unregistered = new Set<string>();
 
@@ -265,6 +273,7 @@ export function arrange(
 	const run = (operation: Operation) => {
 		if (operation.do === 'insert') {
 			const { node, to } = operation;
+			if (node.component === PAGE_BODY) throw new Refusal(`${label(node)} is on the page already`);
 			if (idsIn(node).some((id) => nodeAt(now, id))) {
 				throw new Refusal(`${label(node)} is on the page already`);
 			}
@@ -273,6 +282,9 @@ export function arrange(
 		}
 		const { id } = operation;
 		const { node } = find(id);
+		if (node.component === PAGE_BODY && operation.do !== 'style' && operation.do !== 'classes') {
+			throw new Refusal(`${label(node)} stays as it is. Only its look can change`);
+		}
 		switch (operation.do) {
 			case 'move': {
 				const { to } = operation;
@@ -375,6 +387,8 @@ export function arrange(
 		if (error instanceof Refusal) return { refused: error.message };
 		throw error;
 	}
+	const page = pageBodyIn(now);
+	if (page && !page.styles && !page.classes) now = now.filter((node) => node !== page);
 	const problem = compositionProblem(now);
 	if (problem) return { refused: `The page ${problem}` };
 	// Values are checked when the draft is saved. Here it is about places.
@@ -495,7 +509,7 @@ interface Clash {
 /** Undefined: the change is not about values, or they are still as this person has left them. */
 export function clashIn(nodes: Nodes, change: Change): Clash | undefined {
 	const { id } = change;
-	const node = nodeAt(nodes, id);
+	const node = nodeAt(id === PAGE_BODY_ID ? withPageBody(nodes) : nodes, id);
 	if (!node) return undefined;
 	if ('style' in change) {
 		const { style, before, after } = change;
@@ -543,9 +557,11 @@ export function wayBack(
 ): Operation[] | undefined {
 	const operations: Operation[] = [];
 	let now: Nodes = nodes;
+	const hasPage = own(components, PAGE_BODY) !== undefined;
 	for (const change of changes.toReversed()) {
 		const { id } = change;
-		const node = nodeAt(now, id);
+		// Without styles it is not in the list.
+		const node = nodeAt(hasPage ? withPageBody(now) : now, id);
 		let operation: Operation;
 		if ('trait' in change) {
 			const { trait, before, after } = change;
@@ -599,7 +615,7 @@ export function wayBack(
 const newId = () => Math.random().toString(36).slice(2, 12).padEnd(10, '0');
 
 /** Independent of the original, with everything inside it. */
-export function copyNode(node: Omit<CompositionNode, 'id'>): CompositionNode {
+export function copyNode(node: NewElement): CompositionNode {
 	const { slots, ...rest } = node;
 	return {
 		...structuredClone(rest),
@@ -634,20 +650,31 @@ export function newNode(components: Components, component: string): CompositionN
 					...node,
 					props: { ...props, ...node.props },
 					...((slots ?? node.slots) && { slots: { ...slots, ...node.slots } }),
-				} as Omit<CompositionNode, 'id'>);
+				});
 			}),
 		]);
 	return {
 		id: newId(),
 		component,
-		props: startOf(fields),
+		props: { ...startOf(fields), ...samplesOf(component) },
 		...(inside.length > 0 && { slots: Object.fromEntries(inside) }),
 	};
 }
 
-/** Components that can hold any content, for wrapping. */
-export const wrappers = (components: Components): string[] =>
-	Object.keys(components).filter((name) => own(components[name]!.slots, CHILDREN));
+/** Components that can stand around an element, where it is now. */
+export function wrappers(components: Components, nodes: Nodes, id: string): string[] {
+	const [node, spot] = [nodeAt(nodes, id), spotOf(nodes, id)];
+	if (!node || !spot) return [];
+	const around = spot.parent === undefined ? undefined : nodeAt(nodes, spot.parent)?.component;
+	return Object.keys(components).filter(
+		(name) =>
+			own(components[name]!.slots, CHILDREN) &&
+			fits(components, node.component, name, CHILDREN) &&
+			(around === undefined
+				? !components[name]!.parents
+				: fits(components, name, around, spot.slot)),
+	);
+}
 
 /** Puts a new element around another one. */
 export function wrapping(nodes: Nodes, id: string, wrapper: CompositionNode): Operation[] {
@@ -690,7 +717,9 @@ export function placeOn(
 }
 /** For a thing without a place of its own: in the chosen element, after it, or further out. */
 export function placesNear(nodes: Nodes, id: string | undefined): Place[] {
-	const found = elementsIn(nodes).find(({ node }) => node.id === id);
+	// What is added to the page itself goes to its end.
+	const found =
+		id === PAGE_BODY_ID ? undefined : elementsIn(nodes).find(({ node }) => node.id === id);
 	const last = { slot: CHILDREN };
 	if (!found) return [last];
 	const around = [...found.parents, found.node].reverse().map(({ id }) => {

@@ -3,6 +3,7 @@ import { labelFrom } from '../../blueprint-draft.ts';
 import { coreComponents, type ComponentConfig } from '../../components.ts';
 import {
 	BODY,
+	PAGE_BODY,
 	SHARED,
 	compositionErrors,
 	compositionProblem,
@@ -10,17 +11,18 @@ import {
 	type ComponentInfo,
 	type Components,
 	type CompositionNode,
+	type NewElement,
 	type Slot,
 } from '../../composition.ts';
 import type { SnagaConfig } from '../../index.ts';
-import { isStructure } from '../../structure.ts';
+import { isStructure, isValues } from '../../structure.ts';
 import { ROOT } from '../../styles.ts';
 import { checkFields } from '../blueprints/field-checks.ts';
 import { fieldSchema, reservedInside, type Field } from '../blueprints/blueprint-schema.ts';
 import { styleErrors } from '../styles/styles.ts';
 
 /** Names that the Svelte component gets besides its fields, see `Element.svelte`. */
-const TAKEN = ['children', 'slot', 'slots', 'styles'];
+const TAKEN = ['children', 'slot', 'slots', 'styles', 'editing'];
 
 const handle = z.string().regex(/^[a-z][a-z0-9_]*$/, 'Use lowercase letters, digits and _');
 const count = z.number().int().min(1).optional();
@@ -33,7 +35,7 @@ const slotSchema = z
 		required: z.boolean().default(false),
 		reorder: z.boolean().default(true),
 		remove: z.boolean().default(true),
-		defaults: z.array(z.record(z.string(), z.unknown())).default([]),
+		defaults: z.array(z.custom<NewElement>(isValues, 'Use an element')).default([]),
 	})
 	.transform(({ required, min, ...slot }) => ({
 		...slot,
@@ -42,6 +44,11 @@ const slotSchema = z
 	.refine(({ min = 1, max = Infinity }) => min <= max, 'min is larger than max');
 const componentSchema = z.strictObject({
 	label: z.string().min(1).optional(),
+	icon: z
+		.string()
+		.regex(/<svg[\s>]/, 'Use code of SVG')
+		.optional(),
+	parents: z.array(handle).min(1).optional(),
 	fields: z.array(fieldSchema).default([]),
 	slots: z.record(handle, slotSchema).default({}),
 	styles: z.record(handle, z.string().min(1)).default({}),
@@ -53,7 +60,7 @@ function read(name: string, group: string, config: ComponentConfig): ComponentIn
 	};
 	const result = componentSchema.safeParse(config);
 	if (!result.success) return fail(z.prettifyError(result.error));
-	const { label, fields, slots, styles } = result.data;
+	const { label, icon, parents, fields, slots, styles } = result.data;
 	const check = (fields: Field[], at = '') => {
 		const names = new Set<string>();
 		for (const field of fields) {
@@ -86,6 +93,8 @@ function read(name: string, group: string, config: ComponentConfig): ComponentIn
 	return {
 		label: label ?? labelFrom(name),
 		group,
+		...(icon !== undefined && { icon }),
+		...(parents && { parents }),
 		fields,
 		slots: Object.fromEntries(
 			Object.entries(slots).map(([handle, slot]) => [
@@ -98,7 +107,7 @@ function read(name: string, group: string, config: ComponentConfig): ComponentIn
 }
 
 /** Gives each default element an id, only to check it. */
-function planted(list: readonly Omit<CompositionNode, 'id'>[], at: string): CompositionNode[] {
+function planted(list: readonly NewElement[], at: string): CompositionNode[] {
 	return list.map((node, index) => ({
 		...node,
 		id: `${at}_${index}`,
@@ -119,7 +128,14 @@ const namesIn = (nodes: readonly CompositionNode[]): string[] =>
 /** What only all descriptions together can tell. */
 function checkTogether(components: Components): void {
 	const startsWith = new Map<string, Set<string>>();
-	for (const [name, { slots, fields }] of Object.entries(components)) {
+	for (const [name, info] of Object.entries(components)) {
+		const { slots, fields, parents = [] } = info;
+		for (const parent of parents) {
+			const takes = Object.values(own(components, parent)?.slots ?? {});
+			if (!takes.some(({ accepts }) => accepts?.includes(name) ?? true)) {
+				throw new Error(`Component “${name}”: “${parent}” in its parents has no slot for it`);
+			}
+		}
 		const inside = new Set<string>();
 		startsWith.set(name, inside);
 		for (const [handle, { accepts = [], defaults }] of Object.entries(slots)) {
@@ -131,10 +147,10 @@ function checkTogether(components: Components): void {
 			const nodes = planted(defaults, 'd');
 			const problem = compositionProblem(nodes);
 			if (problem) fail(`defaults ${problem}`);
-			// The slot is checked as a whole, with the component around it.
+			// The slot is checked as a whole, with the component around it, which stands alone here.
 			const root = { id: 'root', component: name, slots: { [handle]: nodes } };
 			const [error] = compositionErrors(
-				components,
+				{ ...components, [name]: { ...info, parents: undefined } },
 				[root],
 				'draft',
 				(own, props) => (own === fields ? [] : checkFields({ fields: own }, props, 'draft')),
@@ -167,7 +183,7 @@ export function readComponents(configs: Record<string, ComponentConfig> = {}): C
 		if (!handle.safeParse(name).success) {
 			throw new Error(`Component “${name}”: use lowercase letters, digits and _ in its handle`);
 		}
-		if (name === BODY || name === SHARED) {
+		if (name === BODY || name === SHARED || name === PAGE_BODY) {
 			throw new Error(`Component “${name}” is kept by the CMS`);
 		}
 		if (own(components, name)) {
@@ -177,6 +193,7 @@ export function readComponents(configs: Record<string, ComponentConfig> = {}): C
 		}
 		components[name] = read(name, 'Code components', config);
 	}
+	components[PAGE_BODY] = read(PAGE_BODY, 'Template', { styles: { [ROOT]: 'Root' } });
 	components[SHARED] = read(SHARED, 'Shared sections', {
 		label: 'Shared section',
 		fields: [

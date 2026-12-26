@@ -2,7 +2,8 @@
 	import { CHILDREN, elementsIn, labelOfNode, nodeAt, own } from '../../composition.ts';
 	import { listAt, type Place } from '../../arrangement.ts';
 	import type { DraftForm } from '../content/draft-form.svelte.ts';
-	import { iconOfComponent, nodesOf, summaryOf, type ChosenElement } from './elements.ts';
+	import ElementIcon from './ElementIcon.svelte';
+	import { lookOf, nodesOf, summaryOf, type ChosenElement } from './elements.ts';
 	import type { Structure } from './structure.svelte.ts';
 	import Alert from '../ui/Alert.svelte';
 	import Button from '../ui/Button.svelte';
@@ -27,7 +28,7 @@
 	let before = $state('');
 
 	const containers = $derived([
-		{ key: `/${CHILDREN}`, label: title, summary: '', level: 0, icon: undefined },
+		{ key: `/${CHILDREN}`, label: title, summary: '', level: 0, look: undefined },
 		...elementsIn(nodes).flatMap(({ node: around, parents }) => {
 			if ([...parents, around].some(({ id }) => id === node.id)) return [];
 			const slots = own(field.components, around.component)?.slots ?? {};
@@ -37,7 +38,7 @@
 					labelOfNode(field.components, around) + (slot === CHILDREN ? '' : ` · ${info.label}`),
 				summary: summaryOf(field, around, form.names),
 				level: parents.length + 1,
-				icon: iconOfComponent(around.component),
+				look: lookOf(field.components, around.component),
 			}));
 		}),
 	]);
@@ -73,7 +74,7 @@
 		bind:value={query}
 	/>
 	<div class="mt-3 max-h-72 overflow-y-auto border" role="radiogroup" aria-label="Container">
-		{#each found as { key, label, summary, level, icon: Icon } (key)}
+		{#each found as { key, label, summary, level, look } (key)}
 			<label
 				class="flex h-9 cursor-pointer items-center gap-2 border-l-2 border-transparent pr-3 font-medium has-checked:border-primary has-checked:bg-muted has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-ring hover:bg-muted"
 				style:padding-left="calc(var(--spacing) * {3 + level * 3})"
@@ -89,7 +90,7 @@
 						before = '';
 					}}
 				/>
-				{#if Icon}<Icon class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />{/if}
+				{#if look}<ElementIcon {look} class="size-4 shrink-0 text-muted-foreground" />{/if}
 				<span class="shrink-0">{label}</span>
 				<span class="min-w-0 truncate font-normal text-muted-foreground">{summary}</span>
 			</label>

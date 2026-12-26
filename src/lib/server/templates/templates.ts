@@ -12,6 +12,7 @@ import {
 	withBody,
 	type Components,
 	type CompositionNode,
+	withoutPageBody,
 } from '../../composition.ts';
 import { findAssets } from '../assets/assets.ts';
 import { readBlueprint, readGlobalBlueprint } from '../blueprints/blueprint-read.ts';
@@ -111,7 +112,7 @@ export const SECTIONS_KIND = layoutKind({
 	file: 'section.yaml',
 	part: /^(?!section$)[a-z][a-z0-9_]*$/,
 	thing: 'shared section',
-	components: componentsOf,
+	components: (root) => withoutPageBody(componentsOf(root)),
 	rules: (nodes, mode) => {
 		// One could lead back to itself, and a page would never end.
 		const inside = elementsIn(nodes).find(({ node }) => node.component === SHARED);

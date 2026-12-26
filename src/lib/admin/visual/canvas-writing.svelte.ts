@@ -31,7 +31,7 @@ const wordsOf = (value: unknown) =>
 export class PageWriting {
 	readonly #of: Of;
 	/** `mount`: where the editor of a formatted text stands on the page. */
-	place = $state.raw<TextPlace & { mount?: HTMLElement }>();
+	place = $state.raw<TextPlace & { mount?: HTMLElement; isNew?: boolean }>();
 
 	constructor(of: Of) {
 		this.#of = of;
@@ -94,13 +94,21 @@ export class PageWriting {
 		);
 	}
 	open(path: string, clicked: string) {
-		const { form, tell } = this.#of;
+		const { form } = this.#of;
 		const found = this.#textAt(path, clicked);
 		if (!found) return void form.focusField(path);
-		const { field, value } = found;
-		this.place = found;
 		form.focus(path);
-		tell({
+		this.#start(found);
+	}
+	/** The text of a new element. Nothing happens while the page does not show it yet. */
+	begin(path: string) {
+		const found = this.#textAt(path, '');
+		if (found) this.#start({ ...found, isNew: true });
+	}
+	#start(place: TextPlace & { isNew?: boolean }) {
+		const { path, field, value } = place;
+		this.place = place;
+		this.#of.tell({
 			type: 'write',
 			path,
 			text: isRichText(value) ? textOf(value) : String(value),
@@ -125,10 +133,13 @@ export class PageWriting {
 		const { form } = this.#of;
 		if (message.type === 'writing' && this.place) {
 			if (!message.ok) {
-				const { path } = this.place;
+				const { path, isNew } = this.place;
 				this.place = undefined;
-				void form.focusField(path);
-			} else if (this.place.field.type === 'rich_text') {
+				if (!isNew) void form.focusField(path);
+				return;
+			}
+			if (this.place.isNew) form.focus(this.place.path);
+			if (this.place.field.type === 'rich_text') {
 				const mount = this.#of.find(`[${WRITING_MARK}]`);
 				if (mount) this.place = { ...this.place, mount };
 			}

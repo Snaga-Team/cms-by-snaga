@@ -211,6 +211,8 @@ interface CssOptions {
 	name: string;
 	/** What stands in the CSS. Undefined: the value is wrong, so it is left out. */
 	write: (property: StyleProperty, value: StyleValue) => string | undefined;
+	/** The outer part when it is not found by its class. */
+	selector?: string | undefined;
 	/** The component has an outer part, and its states are for all parts. */
 	hasRoot: boolean;
 	/** Only in the editor. */
@@ -223,7 +225,7 @@ const classOf = (name: string, part: string) => (part === ROOT ? name : `${name}
 
 export function cssOf(
 	styles: ElementStyles,
-	{ name, write, hasRoot, canForce, weight = 1 }: CssOptions,
+	{ name, selector: root, write, hasRoot, canForce, weight = 1 }: CssOptions,
 ): string {
 	const strong = STRONG.repeat(weight);
 	const rules: string[] = [];
@@ -242,7 +244,7 @@ export function cssOf(
 				if (lines.length === 0) return [];
 				const selector = (condition: string) =>
 					part === ROOT || !hasRoot
-						? `.${classOf(name, part)}${strong}${condition}`
+						? `${root ?? `.${classOf(name, part)}`}${strong}${condition}`
 						: `${condition && `.${name}${condition} `}.${classOf(name, part)}${strong}`;
 				const selectors = [
 					selector(state.selector),
@@ -259,5 +261,7 @@ export function cssOf(
 }
 /** Of a part in the editor, so that it finds the part on the page. */
 export const partMark = (id: string, part: string) => `snaga-t-${id}-${part}`;
+/** On `<body>` while the editor looks at it without the styles of the CMS. */
+export const BARE_MARK = 'data-snaga-bare';
 /** Before the classes that `cssOf` gives. */
 export const STYLE_CLASS = 'snaga-s-';

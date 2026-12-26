@@ -13,6 +13,8 @@ import {
 	type Components,
 	type CompositionNode,
 	type LocalElement,
+	PAGE_BODY_ID,
+	withPageBody,
 } from './composition.ts';
 import { statesOf } from './conditions.ts';
 import { same } from './merge.ts';
@@ -89,9 +91,11 @@ export function showPage(
 	// Anything else is a mistake in the file, and others tell about it.
 	if (!isShared && !isComposition(value)) return value;
 	const elements = ownElements(value);
-	const originals = new Map(elementsIn(nodesIn(origin)).map(({ node }) => [node.id, node]));
+	const isStyled = isShared && !isEmpty(own(elements, PAGE_BODY_ID)?.styles);
+	const source = isStyled ? withPageBody(nodesIn(origin)) : nodesIn(origin);
+	const originals = new Map(elementsIn(source).map(({ node }) => [node.id, node]));
 	if (isShared && originals.size === 0) return undefined;
-	return mapNodes(isShared ? nodesIn(origin) : value, (node) => {
+	return mapNodes(isShared ? source : value, (node) => {
 		const original = originals.get(node.id);
 		if (original?.component !== node.component) return node;
 		const local = own(elements, node.id);
@@ -199,7 +203,7 @@ export function notesFor(
 export function nodesToArrange(value: unknown, origin: unknown): CompositionNode[] {
 	if (hasOwnLayout(value)) return value;
 	const elements = ownElements(value);
-	return elementsIn(nodesIn(origin)).map(({ node: { id, component } }) => {
+	return elementsIn(withPageBody(nodesIn(origin))).map(({ node: { id, component } }) => {
 		const { props, styles } = own(elements, id) ?? {};
 		return { id, component, ...(props && { props }), ...(styles && { styles }) };
 	});
@@ -230,7 +234,8 @@ export function arrangePage(
 	if (!operations.every(isLocal)) return { refused: SHARED_LAYOUT };
 	const outcome = arrange(components, nodes, operations, isLocked);
 	if (outcome.refused !== undefined) return outcome;
-	const elements: Record<string, LocalElement> = { ...ownElements(value) };
+	const { [PAGE_BODY_ID]: _page, ...others } = ownElements(value);
+	const elements: Record<string, LocalElement> = others;
 	for (const { id, props, styles } of outcome.nodes) {
 		const { props: _, styles: _styles, ...rest } = own(elements, id) ?? {};
 		elements[id] = { ...rest, ...(props && { props }), ...(styles && { styles }) };

@@ -13,6 +13,9 @@ export const PREVIEW_MARK = 'data-snaga-preview';
 /** On an element of the site: the field it shows, such as `intro` or `slides.0.image`. */
 export const FIELD_MARK = 'data-snaga-field';
 
+/** On `<body>` in the editor: its path, because comments cannot stand around it. */
+export const BODY_MARK = 'data-snaga-body';
+
 /** What changes all the time while a person looks at the page. */
 export interface Gaze {
 	/** The middle of the window as a part of the height of the page, from 0 to 1. */
@@ -27,6 +30,13 @@ export interface Box {
 	y: number;
 	width: number;
 	height: number;
+}
+
+/** A container without elements. A grid has cells. */
+export interface Waiting {
+	path: string;
+	box: Box;
+	cells: Box[];
 }
 
 /** From the page to the editor. */
@@ -45,6 +55,8 @@ export type FromPage =
 			hovered: Box[];
 			/** Where the elements of `mark` are. */
 			marked: { path: string; box: Box }[];
+			/** On the canvas: containers with nothing in them yet. */
+			empty: Waiting[];
 			isMeasuring: boolean;
 	  }
 	/** Where the person looks and points, for the others. Apart from `view`: nothing is drawn by it. */
@@ -113,6 +125,8 @@ export interface Forced {
 export type Pick = 'outer' | 'inner';
 /** On what `hide` has hidden. */
 export const HIDDEN_MARK = 'data-snaga-hidden';
+/** On a container that waits for its first element. */
+export const EMPTY_MARK = 'data-snaga-empty';
 /** On the place of a formatted text while the editor is in it. */
 export const WRITING_MARK = 'data-snaga-writing';
 /** Around an element of a page: `<!--snaga:editor.hero-->` and `<!--/snaga:editor.hero-->`. */

@@ -11,7 +11,7 @@
 	interface Props {
 		shared: SharedStyles;
 		group: VariableGroup;
-		properties: StyleProperty[];
+		properties: readonly StyleProperty[];
 		label: string;
 		/** What is seen now, as CSS. */
 		value: string;
@@ -121,6 +121,19 @@
 				<p class="text-muted-foreground">
 					This value is local. Choose a variable to keep it linked to the theme.
 				</p>
+			{/if}
+			{#if isOwn && current && policy.handle !== 'strict'}
+				<Button
+					variant="outline"
+					class="self-start"
+					title="The value stays, and no longer follows the variable"
+					onclick={() => {
+						onset(current.value);
+						open = false;
+					}}
+				>
+					Use a custom value
+				</Button>
 			{/if}
 			{#if shared.library?.mayManage}
 				<Button

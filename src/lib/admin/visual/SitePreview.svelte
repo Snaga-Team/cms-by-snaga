@@ -91,6 +91,7 @@
 		selected: [],
 		hovered: [],
 		marked: [],
+		empty: [],
 		isMeasuring: false,
 	});
 	/** The page shows an older copy than the server has. */

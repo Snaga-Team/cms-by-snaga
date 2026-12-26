@@ -167,6 +167,7 @@
 				{isVisual}
 				{previewing}
 				{mayDesign}
+				{seesLibrary}
 				{target}
 				{thing}
 				{selected}

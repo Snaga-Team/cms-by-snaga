@@ -38,6 +38,8 @@ export class CanvasView {
 	readonly layers = $derived(this.#settings.layers);
 	readonly overlay = $derived(this.#settings.overlay);
 	readonly inspector = $derived(this.#settings.inspector);
+	readonly tools = $derived(this.#settings.tools);
+	readonly folded = $derived(this.#settings.folded);
 	readonly breakpoint = $derived(breakpointOf(this.width));
 	readonly isFit = $derived(this.#settings.zoom[this.breakpoint.handle] === undefined);
 	readonly scale = $derived(
@@ -48,6 +50,12 @@ export class CanvasView {
 		this.#settings = { ...this.#settings, ...changes };
 		localStorage.setItem(KEY, JSON.stringify(this.#settings));
 	}
+	fold = (group: string) =>
+		this.set({
+			folded: this.folded.includes(group)
+				? this.folded.filter((one) => one !== group)
+				: [...this.folded, group],
+		});
 	resize = (width: number) => {
 		this.lent = undefined;
 		this.set({ width: Math.round(clamp(width, WIDTHS)) });

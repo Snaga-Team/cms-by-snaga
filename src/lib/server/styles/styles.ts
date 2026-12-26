@@ -89,6 +89,8 @@ export function sheetOf(
 	addressOf: (asset: string) => string | undefined,
 	useVariable: (handle: string, property: StyleProperty) => boolean,
 	canForce: boolean,
+	/** For what has no class: where its rules go, and how many weaker layers stand elsewhere. */
+	{ selector, below = 0 }: { selector?: string; below?: number } = {},
 ): Sheet | undefined {
 	const layers = all
 		.map((styles): ElementStyles =>
@@ -113,7 +115,9 @@ export function sheetOf(
 	const name = `${STYLE_CLASS}${hash.slice(0, 10)}`;
 	const hasRoot = Object.hasOwn(parts, ROOT);
 	const css = layers
-		.map((styles, index) => cssOf(styles, { name, write, hasRoot, canForce, weight: index + 1 }))
+		.map((styles, index) =>
+			cssOf(styles, { name, selector, write, hasRoot, canForce, weight: below + index + 1 }),
+		)
 		.filter(Boolean)
 		.join('\n');
 	if (css === '') return undefined;

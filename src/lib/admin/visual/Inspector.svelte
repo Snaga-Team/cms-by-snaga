@@ -13,6 +13,7 @@
 		missingText,
 		nodeAt,
 		own,
+		PAGE_BODY,
 		partsOf,
 		SHARED,
 	} from '../../composition.ts';
@@ -37,7 +38,8 @@
 	import Button from '../ui/Button.svelte';
 	import Tabs from '../ui/Tabs.svelte';
 	import DesignPanel from '../styles/DesignPanel.svelte';
-	import { iconOfComponent, type ChosenElement } from './elements.ts';
+	import ElementIcon from './ElementIcon.svelte';
+	import { lookOf, type ChosenElement } from './elements.ts';
 	import Alert from '../ui/Alert.svelte';
 	import Badge from '../ui/Badge.svelte';
 	import DraftAlerts from '../content/DraftAlerts.svelte';
@@ -85,7 +87,9 @@
 	}: Props = $props();
 
 	const chosen = $derived(elementOf(form, selected));
-	const Icon = $derived(chosen ? iconOfComponent(chosen.node.component) : Settings2);
+	const look = $derived(
+		chosen ? lookOf(chosen.field.components, chosen.node.component) : { icon: Settings2 },
+	);
 	const states = $derived(
 		statesOf({ fields: chosen?.info?.fields ?? [] }, chosen?.node.props ?? {}),
 	);
@@ -157,7 +161,7 @@
 
 <div class="flex h-full flex-col bg-card text-card-foreground">
 	<div class="flex min-h-13 shrink-0 items-center gap-2 border-b px-4">
-		<Icon class="size-4 shrink-0 text-brand-secondary" aria-hidden="true" />
+		<ElementIcon {look} class="size-4 shrink-0 text-brand-secondary" />
 		<!-- An element with a mistake is found by this id, as a field in a form. -->
 		<h2
 			id={chosen && `field-${chosen.path}`}
@@ -277,6 +281,10 @@
 		{:else if chosen.node.component === BODY}
 			<p class="text-muted-foreground">
 				Each entry puts its own elements here. Everything around Body stays the same.
+			</p>
+		{:else if chosen.node.component === PAGE_BODY}
+			<p class="text-muted-foreground">
+				The page around all elements. Its background, width and font are on the Design tab.
 			</p>
 		{:else if chosen.info}
 			<p class="text-muted-foreground">{chosen.label} has no content of its own.</p>

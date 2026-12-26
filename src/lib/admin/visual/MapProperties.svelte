@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { labelFrom } from '../../blueprint-draft.ts';
-	import { BODY, labelOfComponent, SHARED } from '../../composition.ts';
+	import { BODY, labelOfComponent, PAGE_BODY, SHARED } from '../../composition.ts';
 	import { showValue } from '../../merge.ts';
 	import type { ChosenElement } from './elements.ts';
 	import { count } from '../format.ts';
@@ -63,7 +63,7 @@
 					<Select
 						{...control}
 						bind:value={replacement}
-						options={replacements(field.components, [BODY, SHARED])}
+						options={replacements(field.components, [BODY, PAGE_BODY, SHARED])}
 						placeholder="Choose a component"
 						onchange={() => (chosen = {})}
 					/>

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { ArrowRight } from '@lucide/svelte';
 	import { onMount } from 'svelte';
+	import { PAGE_BODY } from '../../composition.ts';
 	import { toast } from 'svelte-sonner';
 	import type { StyleReview } from '../../server/styles/style-impact.ts';
 	import { count } from '../format.ts';
@@ -45,6 +46,8 @@
 		const isOne = holders.length === 1 && holders[0]![0] === 1;
 		return `${list.format(holders.map(([number, name]) => count(number, name)))} ${isOne ? 'uses' : 'use'}`;
 	});
+	/** Also those that have no element with it. */
+	const isEverywhere = $derived(edit.kind === 'components' && edit.handle === PAGE_BODY);
 	const isBlocked = $derived(!!review && review.errors.length > 0);
 	const isSame = $derived(!!review && !review.isNew && review.changes.length === 0);
 	/** For a plain text, where only a style is meant. */
@@ -76,7 +79,7 @@
 {#if review}
 	<Dialog
 		bind:open={() => true, (open) => !open && !busy && onclose(false)}
-		title="Publish {review.title}?"
+		title={isEverywhere ? 'Publish the look of all pages?' : `Publish ${review.title}?`}
 		class="max-w-140"
 	>
 		<div class="flex flex-col gap-4" aria-live="polite">
@@ -92,7 +95,11 @@
 					</ul>
 				</Alert>
 			{/if}
-			{#if reach}
+			{#if isEverywhere}
+				<Alert variant="warning" title="Every page of the site has this style.">
+					Live pages change at once. A draft stays a draft.
+				</Alert>
+			{:else if reach}
 				<Alert variant="warning" title="{reach} this {thing}.">
 					Live pages change at once. A draft stays a draft.
 				</Alert>
@@ -117,7 +124,7 @@
 			{:else if isSame}
 				<p class="text-muted-foreground">It is the same as on the site.</p>
 			{/if}
-			{#if reach}
+			{#if reach && !isEverywhere}
 				<Button
 					variant="outline"
 					class="self-start"

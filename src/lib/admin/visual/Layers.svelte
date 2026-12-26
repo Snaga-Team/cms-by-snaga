@@ -19,10 +19,12 @@
 		leftoversOf,
 		own,
 		type CompositionNode,
+		PAGE_BODY,
 	} from '../../composition.ts';
 	import { labelFrom } from '../../blueprint-draft.ts';
 	import type { CopyPerson } from '../../server/visual/copy-types.ts';
 	import type { PageForm } from '../templates/template-form.svelte.ts';
+	import ElementIcon from './ElementIcon.svelte';
 	import type { Structure } from './structure.svelte.ts';
 	import { localeName } from '../content/draft-form.svelte.ts';
 	import { presenceHere } from './presence.svelte.ts';
@@ -31,11 +33,13 @@
 	import {
 		editorsOf,
 		elementOf,
-		iconOfComponent,
+		lookOf,
+		type ElementLook,
 		nodesOf,
 		summaryOf,
 		translationOf,
 		type EditorField,
+		pageBodyOf,
 	} from './elements.ts';
 	import Button from '../ui/Button.svelte';
 	import Input from '../ui/Input.svelte';
@@ -62,13 +66,15 @@
 		path: string | undefined;
 		label: string;
 		summary: string;
-		icon: Component;
+		look: ElementLook;
 		level: number;
 		hasInside: boolean;
 		isNote: boolean;
 		/** Of a slot. */
 		slot?: string;
 		isLocked?: boolean;
+		/** The page itself: it is not moved, renamed or hidden. */
+		isBody?: boolean;
 	}
 	const PAGE = '';
 	const chosen = $derived(elementOf(form, selected));
@@ -80,6 +86,7 @@
 
 	function rowsOf(field: EditorField, nodes: CompositionNode[], level: number): Row[] {
 		return nodes.flatMap((node): Row[] => {
+			if (node.component === PAGE_BODY) return [];
 			const path = `${field.handle}.${node.id}`;
 			const info = own(field.components, node.component);
 			// Slots that the component no longer has stay in the file and are not shown by the site.
@@ -108,7 +115,7 @@
 				path,
 				label,
 				summary: lost.length > 0 ? `Not shown: ${lost.map(labelFrom).join(', ')}` : summary,
-				icon: iconOfComponent(node.component),
+				look: lookOf(field.components, node.component),
 				level,
 				hasInside: slots.length > 0,
 				isNote: false,
@@ -123,17 +130,45 @@
 		label: string,
 		level: number,
 		hasInside: boolean,
-	): Row => ({ key, path, label, summary: '', icon: SquareDashed, level, hasInside, isNote: true });
+	): Row => ({
+		key,
+		path,
+		label,
+		summary: '',
+		look: { icon: SquareDashed },
+		level,
+		hasInside,
+		isNote: true,
+	});
 
 	const elements = $derived(
-		editorsOf(form).flatMap((field) => rowsOf(field, nodesOf(form, field), 2)),
+		editorsOf(form).flatMap((field): Row[] => {
+			const body = pageBodyOf(form, field);
+			if (!body) return rowsOf(field, nodesOf(form, field), 2);
+			const inside = rowsOf(field, nodesOf(form, field), 3);
+			const path = `${field.handle}.${body.id}`;
+			const label = labelOfNode(field.components, body);
+			if (wanted && inside.length === 0 && !label.toLowerCase().includes(wanted)) return [];
+			const row: Row = {
+				key: path,
+				path,
+				label,
+				summary: '',
+				look: lookOf(field.components, body.component),
+				level: 2,
+				hasInside: inside.length > 0,
+				isNote: false,
+				isBody: true,
+			};
+			return [row, ...(closed.has(path) && !wanted ? [] : inside)];
+		}),
 	);
 	const page = $derived<Row>({
 		key: PAGE,
 		path: undefined,
 		label: title,
 		summary: '',
-		icon: File,
+		look: { icon: File },
 		level: 1,
 		hasInside: elements.length > 0,
 		isNote: false,
@@ -191,7 +226,8 @@
 		if (!structure.drag) return;
 		event.preventDefault();
 		const { top, height } = event.currentTarget.getBoundingClientRect();
-		if (row.path === undefined) structure.aim(undefined, { slot: CHILDREN }, 'inside');
+		if (row.path === undefined || row.isBody)
+			structure.aim(undefined, { slot: CHILDREN }, 'inside');
 		else if (row.slot) {
 			const { id } = partsOf(row.path);
 			structure.aim(row.path, { parent: id, slot: row.slot }, 'inside');
@@ -251,7 +287,7 @@
 			ArrowLeft: () => (isOpen ? toggle(row.key) : focus(parent())),
 			Enter: () => {
 				onselect(row.path);
-				if (element && mayArrange) structure.renaming = element;
+				if (element && mayArrange && !row.isBody) structure.renaming = element;
 			},
 			' ': () => onselect(row.path),
 		};
@@ -300,9 +336,8 @@
 			{const isPage = $derived(row.key === PAGE)}
 			{const isChosen = $derived(!row.isNote && row.key === current)}
 			{const isOpen = $derived(!closed.has(row.key) || wanted !== '')}
-			{const Icon = $derived(row.icon)}
 			{const element = $derived(isPage || row.isNote ? undefined : elementOf(form, row.path))}
-			{const mayArrange = $derived(element && structure.mayArrange(element.field))}
+			{const mayArrange = $derived(element && !row.isBody && structure.mayArrange(element.field))}
 			{const holder = $derived(element && structure.holderOf(element.path))}
 			{const here = $derived(row.isNote ? [] : (others.get(row.key) ?? []))}
 			{const isHidden = $derived(element && structure.hidden.has(element.path))}
@@ -391,9 +426,9 @@
 						{/if}
 					</span>
 				{/if}
-				<Icon
+				<ElementIcon
+					look={row.look}
 					class={['size-4 shrink-0', !isChosen && 'text-muted-foreground']}
-					aria-hidden="true"
 				/>
 				{#if element && structure.renaming === element.path}
 					<Input
@@ -438,7 +473,7 @@
 						<Face {person} size="size-5" title="{person.name} is here" />
 					{/each}
 					{#if row.isLocked}<Lock class="size-3.5 shrink-0" aria-hidden="true" />{/if}
-					{#if element}
+					{#if element && !row.isBody}
 						<button
 							type="button"
 							tabindex="-1"
@@ -458,12 +493,12 @@
 							{#if isHidden}<EyeOff class="size-4" />{:else}<Eye class="size-4" />{/if}
 						</button>
 					{/if}
-					{#if element && mayArrange}<LayerMenu {element} {structure} />{/if}
+					{#if element && mayArrange}<LayerMenu {form} {element} {structure} />{/if}
 				{/if}
 			</div>
 		{/each}
 	</div>
-	{#if elements.length === 0}
+	{#if elements.every(({ isBody }) => isBody)}
 		<p class="flex-1 p-3 text-muted-foreground" role="status">
 			{wanted ? 'No layers match.' : 'No elements yet.'}
 		</p>

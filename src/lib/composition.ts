@@ -33,6 +33,11 @@ export interface CompositionNode {
 	classes?: Record<string, unknown>;
 }
 
+/** An element that a new component starts with. It gets its id on the page. */
+export interface NewElement extends Omit<CompositionNode, 'id' | 'slots'> {
+	slots?: Record<string, NewElement[]>;
+}
+
 export interface Slot {
 	label: string;
 	/** Handles of the components that fit. Undefined: all of them. */
@@ -44,7 +49,7 @@ export interface Slot {
 	/** The elements can be removed. */
 	remove: boolean;
 	/** What a new component has here. */
-	defaults: Omit<CompositionNode, 'id'>[];
+	defaults: NewElement[];
 }
 
 /** What the editor and the server know about a component. How it looks is up to the site. */
@@ -52,6 +57,10 @@ export interface ComponentInfo {
 	label: string;
 	/** Of the component library. */
 	group: string;
+	/** Code of SVG. Undefined: the icon of the CMS. */
+	icon?: string | undefined;
+	/** The only components it can be directly inside of. Undefined: it stands anywhere. */
+	parents?: string[] | undefined;
 	fields: Field[];
 	slots: Record<string, Slot>;
 	/** Parts that can have a style of their own. They take no elements. */
@@ -68,6 +77,12 @@ export const BODY = 'body';
  * place has chosen; the elements themselves stay in the definition.
  */
 export const SHARED = 'shared_section';
+/**
+ * The page around all elements, `<body>` of the site. It is kept in the list like an element, first
+ * and with this id, only while it has styles, and no element is inside it.
+ */
+export const PAGE_BODY = 'page_body';
+export const PAGE_BODY_ID = 'page-body';
 /** Links in a link are not HTML: a browser would tear them apart. */
 const LINKS = ['button', 'link', 'link_block'];
 /** Far more than a page needs. It keeps the server safe from an endless request. */
@@ -128,6 +143,11 @@ export function elementsIn(
 }
 export const elementAt = (value: unknown, id: string | undefined): FoundElement | undefined =>
 	isComposition(value) ? elementsIn(value).find(({ node }) => node.id === id) : undefined;
+export const pageBodyIn = (nodes: readonly CompositionNode[]): CompositionNode | undefined =>
+	nodes.find(({ component, id }) => component === PAGE_BODY && id === PAGE_BODY_ID);
+/** So that there is something to give a style to. */
+export const withPageBody = (nodes: readonly CompositionNode[]): readonly CompositionNode[] =>
+	nodeAt(nodes, PAGE_BODY_ID) ? nodes : [{ id: PAGE_BODY_ID, component: PAGE_BODY }, ...nodes];
 export const nodeAt = (value: unknown, id: string) => elementAt(value, id)?.node;
 
 /**
@@ -314,6 +334,13 @@ interface CompositionError extends FieldError {
 	prop?: string;
 }
 
+/** Whether one component can be directly inside another. */
+export function fits(components: Components, component: string, around: string, slot: string) {
+	const { accepts } = own(own(components, around)?.slots ?? {}, slot) ?? {};
+	const { parents } = own(components, component) ?? {};
+	return (accepts?.includes(component) ?? true) && (parents?.includes(around) ?? true);
+}
+
 /**
  * Whether every element is in its place. A draft may be incomplete, so slots that wait for elements
  * matter only for publishing. The value already has the right form.
@@ -327,7 +354,7 @@ export function compositionErrors(
 	checkStyles: (styles: unknown) => string[] = () => [],
 ): CompositionError[] {
 	const errors: CompositionError[] = [];
-	const visit = (node: CompositionNode, inLink: boolean) => {
+	const visit = (node: CompositionNode, inLink: boolean, around?: string) => {
 		const { id, component, props = {}, slots = {}, bind = {} } = node;
 		const label = labelOfComponent(components, component);
 		const add = (message: string, extra?: number) =>
@@ -338,7 +365,13 @@ export function compositionErrors(
 			// Nobody knows what may be inside, and none of it is shown.
 			return;
 		}
+		if (component === PAGE_BODY && (around !== undefined || id !== PAGE_BODY_ID)) {
+			add(`${label} cannot be among the elements`);
+		}
 		if (inLink && LINKS.includes(component)) add(`${label} cannot be inside a Link Block`);
+		if (info.parents && !(around !== undefined && info.parents.includes(around))) {
+			add(`${label} can only be inside ${listComponents(components, info.parents)}`);
+		}
 		// What the source gives is known only on the page, so here nothing is missing.
 		const fields = info.fields.map((field) =>
 			isValues(bind) && Object.hasOwn(bind, field.handle) ? { ...field, required: false } : field,
@@ -365,7 +398,7 @@ export function compositionErrors(
 						message: `${labelOfComponent(components, child.component)} does not fit in ${slot.label} of ${label}. It takes ${listComponents(components, accepts)}`,
 					});
 				}
-				visit(child, inLink || component === 'link_block');
+				visit(child, inLink || component === 'link_block', component);
 			}
 		}
 	};
@@ -393,6 +426,11 @@ export const withBody = (components: Components): Components => ({
 	...components,
 	[BODY]: { label: 'Body', group: 'Template', fields: [], slots: {}, styles: {} },
 });
+/** A shared section stands on many pages and has none of its own. */
+export function withoutPageBody(components: Components): Components {
+	const { [PAGE_BODY]: _, ...others } = components;
+	return others;
+}
 /** Without the place the elements of an entry would leave the site, with two they would repeat. */
 export function bodyErrors(
 	nodes: readonly CompositionNode[],

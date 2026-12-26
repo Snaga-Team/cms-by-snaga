@@ -6,16 +6,17 @@
 </script>
 
 <script lang="ts">
-	import { ChevronDown, ChevronRight, Ellipsis } from '@lucide/svelte';
+	import {
+		AlignHorizontalJustifyCenter,
+		ChevronDown,
+		ChevronRight,
+		Ellipsis,
+		Search,
+	} from '@lucide/svelte';
 	import { toast } from 'svelte-sonner';
 	import { ANY_CONTAINER, assetTypes, isImage } from '../../asset-types.ts';
 	import type { AssetRow } from '../../server/assets/assets-types.ts';
-	import {
-		propertiesOf,
-		styleGroups,
-		type StyleGroup,
-		type StyleProperty,
-	} from '../../style-properties.ts';
+	import { propertiesOf, styleGroups, type StyleRow } from '../../style-properties.ts';
 	import { entriesOf, isState, states, type StyleEntry } from '../../styles.ts';
 	import type { CanvasView } from '../visual/canvas-view.svelte.ts';
 	import { Design } from './design.svelte.ts';
@@ -31,12 +32,15 @@
 	import SearchInput from '../ui/SearchInput.svelte';
 	import Select from '../ui/Select.svelte';
 	import ChooseAssets from '../assets/ChooseAssets.svelte';
-	import ClassPicker from './ClassPicker.svelte';
 	import CreateClass from './CreateClass.svelte';
 	import CssDialog from './CssDialog.svelte';
+	import StyleAlign from './StyleAlign.svelte';
+	import StyleGrid from './StyleGrid.svelte';
 	import StyleOverrides from './StyleOverrides.svelte';
-	import StyleRow from './StyleRow.svelte';
+	import StyleRowLine from './StyleRow.svelte';
 	import StyleScope from './StyleScope.svelte';
+	import StyleSpacing from './StyleSpacing.svelte';
+	import StyleTargets from './StyleTargets.svelte';
 	import MenuItem from '../ui/MenuItem.svelte';
 	import MenuSeparator from '../ui/MenuSeparator.svelte';
 
@@ -96,45 +100,98 @@
 	const stateLabel = $derived(design.stateLabel);
 	const applied = $derived(design.applied);
 	const edit = $derived(design.edit);
-	const scope = $derived(design.scope);
 	const scopeTitle = $derived(design.scopeTitle);
 	const readonly = $derived(design.readonly);
 	const styles = $derived(design.styles);
 	const ownCount = $derived(design.ownCount);
-	const own = $derived(design.own);
 	const entries = $derived(design.entries);
 	const here = $derived(design.here);
 	const { show, set, reset } = design;
 
-	let creating = $state(false);
+	/** Name of the class that is made. Empty: the person has not typed one. */
+	let creating = $state<string>();
 	let inspecting = $state(false);
 
 	// ——— The list ———
 
+	let isSearching = $state(false);
 	let search = $state('');
 	const words = $derived(search.trim().toLowerCase());
 	/** Groups where the person has asked for everything. */
 	const full = new SvelteSet<string>();
-	const isOwn = (properties: StyleProperty[]) =>
-		design.here.some(({ property }) => properties.includes(property));
+	const isOwn = (row: StyleRow) =>
+		here.some(
+			({ property, value }) =>
+				propertiesOf(row).includes(property) &&
+				(!row.isShared || row.options!.some((option) => option.value === value)),
+		);
+	/** What a grid does with its columns is rare: its elements are what people move. */
+	const isAdvanced = (row: StyleRow) =>
+		row.id === 'layout-inline-display'
+			? !design.look?.display.startsWith('inline')
+			: (row.advanced ?? (row.id === 'layout-justify' && !!design.look?.display.endsWith('grid')));
+
+	/** What stands on a line of the panel. A search shows each property alone. */
+	type Block =
+		| { kind: 'row'; row: StyleRow }
+		| { kind: 'half'; rows: StyleRow[] }
+		| { kind: 'grid' }
+		| { kind: 'align'; align: StyleRow; justify: StyleRow }
+		| { kind: 'spacing'; padding: StyleRow; margin: StyleRow };
+	function blocksOf(rows: StyleRow[]): Block[] {
+		const blocks: Block[] = [];
+		const left = [...rows];
+		const take = (id: string) => {
+			const index = left.findIndex((row) => row.id === id);
+			return index < 0 ? undefined : left.splice(index, 1)[0];
+		};
+		while (left.length > 0) {
+			const row = left.shift()!;
+			if (row.id === 'layout-columns' && take('layout-rows')) blocks.push({ kind: 'grid' });
+			else if (row.id === 'layout-alignment') {
+				const justify = take('layout-justify-items') ?? take('layout-justify');
+				blocks.push(justify ? { kind: 'align', align: row, justify } : { kind: 'row', row });
+			} else if (row.id === 'spacing-padding') {
+				const margin = take('spacing-margin');
+				blocks.push(margin ? { kind: 'spacing', padding: row, margin } : { kind: 'row', row });
+			} else if (row.isHalf) {
+				const last = blocks.at(-1);
+				if (last?.kind === 'half' && last.rows.length === 1) last.rows.push(row);
+				else blocks.push({ kind: 'half', rows: [row] });
+			} else blocks.push({ kind: 'row', row });
+		}
+		return blocks;
+	}
 	const groups = $derived(
-		styleGroups.flatMap((group): (StyleGroup & { hidden: number; own: StyleEntry[] })[] => {
+		styleGroups.flatMap((group) => {
 			const useful = group.rows.filter(
 				(row) =>
-					words !== '' || isUseful(row.needs, design.look ?? undefined) || isOwn(propertiesOf(row)),
+					words !== '' ||
+					isUseful(row.needs, design.look ?? undefined) ||
+					(isOwn(row) && !(row.id === 'layout-justify-items' && !!design.look)),
 			);
 			const rows = useful.filter((row) =>
 				words === ''
-					? !row.advanced || full.has(group.handle) || isOwn(propertiesOf(row))
+					? !isAdvanced(row) || full.has(group.handle) || isOwn(row)
 					: [group.label, row.label, ...propertiesOf(row)].some((name) =>
 							name.toLowerCase().includes(words),
 						),
 			);
 			if (rows.length === 0) return [];
 			const names = new Set(group.rows.flatMap(propertiesOf));
-			const own = design.here.filter(({ property }) => names.has(property));
-			return [{ ...group, rows, own, hidden: words ? 0 : useful.length - rows.length }];
+			return [
+				{
+					handle: group.handle,
+					label: group.label,
+					blocks: words ? rows.map((row): Block => ({ kind: 'row', row })) : blocksOf(rows),
+					own: here.filter(({ property }) => names.has(property)),
+					hidden: words ? 0 : useful.length - rows.length,
+				},
+			];
 		}),
+	);
+	const isCentered = $derived(
+		['margin-left', 'margin-right'].every((one) => design.cell('', [one]).css === 'auto'),
 	);
 	let choosing = $state(false);
 	const imageTypes = (Object.keys(assetTypes) as (keyof typeof assetTypes)[]).filter(isImage);
@@ -142,6 +199,16 @@
 
 {#snippet item(name: string, run: () => void, disabled = false)}
 	<MenuItem {disabled} onSelect={run}>{name}</MenuItem>
+{/snippet}
+
+{#snippet line(row: StyleRow, isHalf = false)}
+	<StyleRowLine
+		{design}
+		{shared}
+		{row}
+		{isHalf}
+		onimage={seesLibrary && !edit ? () => (choosing = true) : undefined}
+	/>
 {/snippet}
 
 {#if Object.keys(parts).length === 0}
@@ -187,29 +254,19 @@
 			/>
 		{/if}
 		{#if shared.library}
-			<ClassPicker
+			<StyleTargets
+				{design}
 				{shared}
-				{applied}
 				readonly={isFixed || languages !== undefined}
+				onscope={(next) => {
+					const [kind, handle] = next.split(':');
+					if (kind === 'class') void shared.scope('classes', handle);
+					else if (kind === 'base') void shared.scope('components', element.node.component);
+					else shared.leaveScope();
+				}}
 				onchange={(classes) => structure.classes(element.path, part, classes)}
+				oncreate={shared.library.mayManage && !edit ? (name) => (creating = name) : undefined}
 			/>
-			{#if shared.library.mayManage}
-				<div class="flex items-center gap-2">
-					<span class="w-24 shrink-0 text-muted-foreground" aria-hidden="true">Editing</span>
-					<Select
-						aria-label="Editing"
-						value={edit?.kind === 'classes' ? `class:${scope}` : scope}
-						options={design.scopes}
-						class="min-w-0 flex-1"
-						onchange={(next) => {
-							const [kind, handle] = next.split(':');
-							if (kind === 'class') void shared.scope('classes', handle);
-							else if (kind === 'base') void shared.scope('components', element.node.component);
-							else shared.leaveScope();
-						}}
-					/>
-				</div>
-			{/if}
 			{#if edit}{#key edit}<StyleScope {shared} {edit} title={scopeTitle} />{/key}{/if}
 		{/if}
 		<div class="flex items-center gap-2">
@@ -223,8 +280,22 @@
 			<StyleOverrides
 				{design}
 				mayClass={!edit && !languages && !!shared.library?.mayManage}
-				onsaveasclass={() => (creating = true)}
+				onsaveasclass={() => (creating = '')}
 			/>
+			<Button
+				variant="ghost"
+				size="icon"
+				class="aria-pressed:bg-accent"
+				aria-label="Search properties"
+				title="Search properties"
+				aria-pressed={isSearching}
+				onclick={() => {
+					isSearching = !isSearching;
+					search = '';
+				}}
+			>
+				<Search aria-hidden="true" />
+			</Button>
 			<DropdownMenu class="w-56">
 				{#snippet trigger(props)}
 					<Button {...props} variant="ghost" size="icon" aria-label="Styles">
@@ -247,13 +318,22 @@
 				)}
 			</DropdownMenu>
 		</div>
-		<p class="text-xs text-muted-foreground">
-			{breakpoint === 'desktop'
-				? 'Desktop is the base: a change is seen on every width that has no value of its own.'
-				: breakpoint === 'tablet'
+		{#if isSearching}
+			<!-- svelte-ignore a11y_autofocus -->
+			<SearchInput
+				aria-label="Find a property"
+				placeholder="Find a property"
+				autofocus
+				bind:value={search}
+			/>
+		{/if}
+		{#if breakpoint !== 'desktop'}
+			<p class="text-xs text-muted-foreground">
+				{breakpoint === 'tablet'
 					? 'A change is seen on Tablet and Mobile.'
 					: 'A change is seen only on Mobile.'}
-		</p>
+			</p>
+		{/if}
 		{#if at === 'hover'}
 			<Alert variant="warning">Touch devices may never show Hover.</Alert>
 		{/if}
@@ -263,10 +343,9 @@
 				its component does not use the class of the part.
 			</Alert>
 		{/if}
-		<SearchInput aria-label="Find a property" placeholder="Find a property" bind:value={search} />
 	</div>
 
-	{#each groups as { handle, label, rows, own: changed, hidden } (handle)}
+	{#each groups as { handle, label, blocks, own: changed, hidden } (handle)}
 		{const isOpen = $derived(words !== '' || !closed.has(handle))}
 		<section class="-mx-4 mt-4 border-t px-4 pt-3" aria-labelledby="style-{handle}">
 			<div class="flex items-center gap-1">
@@ -287,6 +366,27 @@
 						{label}
 					</button>
 				</h3>
+				{#if handle === 'spacing' && !readonly}
+					<Button
+						variant="ghost"
+						size="icon-sm"
+						class="aria-pressed:border-border aria-pressed:bg-accent"
+						aria-label="Center in the parent"
+						title="Center in the parent"
+						aria-pressed={isCentered}
+						onclick={() =>
+							design.put(
+								['margin-left', 'margin-right'],
+								!isCentered
+									? 'auto'
+									: changed.some(({ property }) => property === 'margin-left')
+										? null
+										: '0',
+							)}
+					>
+						<AlignHorizontalJustifyCenter aria-hidden="true" />
+					</Button>
+				{/if}
 				{#if changed.length > 0 && !readonly}
 					<Button
 						variant="ghost"
@@ -301,19 +401,25 @@
 			</div>
 			{#if isOpen}
 				<div class="mt-2 mb-1 flex flex-col gap-2">
-					{#each rows as row (row.id)}
-						<StyleRow
-							{row}
-							{shared}
-							{breakpoint}
-							state={at}
-							{own}
-							sourcesOf={design.sources}
-							{show}
-							{readonly}
-							onset={set}
-							onimage={seesLibrary && !edit ? () => (choosing = true) : undefined}
-						/>
+					{#each blocks as block (block.kind === 'row' ? block.row.id : block.kind === 'half' ? block.rows[0]!.id : block.kind)}
+						{#if block.kind === 'row'}
+							{@render line(block.row)}
+						{:else if block.kind === 'half'}
+							<div class="grid grid-cols-2 gap-2">
+								{#each block.rows as row (row.id)}{@render line(row, true)}{/each}
+							</div>
+						{:else if block.kind === 'grid'}
+							<StyleGrid {design} />
+						{:else if block.kind === 'align'}
+							<StyleAlign
+								{design}
+								align={block.align}
+								justify={block.justify}
+								isGrid={block.justify.id === 'layout-justify-items'}
+							/>
+						{:else}
+							<StyleSpacing {design} {shared} padding={block.padding} margin={block.margin} />
+						{/if}
 					{/each}
 					{#if hidden > 0 || full.has(handle)}
 						<Button
@@ -338,21 +444,22 @@
 {/if}
 
 <CssDialog bind:open={inspecting} title="CSS of {element.label}" css={design.css} />
-{#if creating}
+{#if creating !== undefined}
 	<CreateClass
 		{shared}
 		label={element.label}
+		name={creating}
 		{entries}
 		{show}
-		onclose={() => (creating = false)}
+		onclose={() => (creating = undefined)}
 		oncreate={(handle, moved) => {
-			creating = false;
+			creating = undefined;
 			if (moved) {
 				structure.classes(element.path, part, [...applied, handle], design.withoutValues(moved));
 			}
 			toast.success('Class created', {
 				id: 'styles',
-				description: 'It is a draft. Choose it in Editing to publish it.',
+				description: 'It is a draft. Press it above the styles to change and publish it.',
 			});
 		}}
 	/>

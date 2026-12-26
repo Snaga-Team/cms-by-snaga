@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { Ellipsis } from '@lucide/svelte';
 	import type { StyleUsage } from '../../server/styles/style-impact.ts';
+	import { PAGE_BODY } from '../../composition.ts';
 	import { api } from '../api.ts';
 	import { count } from '../format.ts';
 	import type { SharedStyles, StyleEdit } from './shared-styles.svelte.ts';
@@ -66,7 +67,9 @@
 			</div>
 		</Alert>
 	{/if}
-	{#if usage}
+	{#if edit.handle === PAGE_BODY && !isClass}
+		<Alert variant="warning">Every page of the site has it, also those without a template.</Alert>
+	{:else if usage}
 		<Alert variant={isUsed ? 'warning' : 'info'}>
 			{#if isUsed}
 				{count(usage.elements, 'element')} on {count(pages, 'page')}

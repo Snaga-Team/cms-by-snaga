@@ -1,16 +1,20 @@
 <script lang="ts">
 	import { ChevronRight, Lock } from '@lucide/svelte';
-	import type { ComponentProps } from 'svelte';
+	import { untrack, type ComponentProps } from 'svelte';
+	import { bindingsOf } from '../../bindings.ts';
+	import { elementsIn, own, PAGE_BODY } from '../../composition.ts';
+	import { isEmpty } from '../../is-empty.ts';
 	import type { FromPage, Gaze, PageKey } from '../../preview/messages.ts';
 	import type { CanvasView } from './canvas-view.svelte.ts';
 	import { PageDrag } from './canvas-drag.svelte.ts';
 	import { showZoom, WIDTHS } from './canvas.ts';
 	import { PageWriting } from './canvas-writing.svelte.ts';
-	import { elementOf, translationOf } from './elements.ts';
+	import { editorsOf, elementOf, nodesOf, translationOf } from './elements.ts';
 	import { presenceHere } from './presence.svelte.ts';
 	import { framedBy } from './presence.ts';
 	import type { PageForm } from '../templates/template-form.svelte.ts';
 	import type { Structure } from './structure.svelte.ts';
+	import ChooseAssets from '../assets/ChooseAssets.svelte';
 	import Caption from '../ui/Caption.svelte';
 	import DragEdge from '../ui/DragEdge.svelte';
 	import CanvasDrop from './CanvasDrop.svelte';
@@ -37,6 +41,8 @@
 		/** The site works as for a visitor. */
 		previewing: boolean;
 		mayDesign: boolean;
+		/** The person can choose files from the library. */
+		seesLibrary: boolean;
 		selected: string | undefined;
 		/** What is open inside the chosen element, such as a menu. The elements stay in place then. */
 		inside?: string | undefined;
@@ -55,6 +61,7 @@
 		isVisual,
 		previewing,
 		mayDesign,
+		seesLibrary,
 		selected,
 		inside,
 		onselect,
@@ -92,6 +99,29 @@
 			? new Map([...form.translated.keys()].map((path) => [path, translationOf(form, path)!]))
 			: new Map<string, NonNullable<ReturnType<typeof translationOf>>>(),
 	);
+	// ——— Pictures ———
+
+	/** Images that wait for their picture, with the field that takes it. */
+	const pictures = $derived(
+		new Map(
+			isCanvas && seesLibrary && form.mayEdit
+				? editorsOf(form)
+						.filter((editor) => !form.isLocked(editor))
+						.flatMap((editor) =>
+							elementsIn(nodesOf(form, editor)).flatMap(({ node }) => {
+								const field = own(editor.components, node.component)?.fields[0];
+								if (node.component !== 'image' || field?.type !== 'assets') return [];
+								if (!isEmpty(node.props?.image) || bindingsOf(node).image) return [];
+								const path = `${editor.handle}.${node.id}`;
+								return form.isOriginOnly(`${path}.image`) ? [] : [[path, field] as const];
+							}),
+						)
+				: [],
+		),
+	);
+	let choosing = $state<string>();
+	const pictureField = $derived(choosing === undefined ? undefined : pictures.get(choosing));
+
 	// ——— Other people ———
 
 	const presence = presenceHere();
@@ -111,7 +141,7 @@
 	export const look = (centre: number) => site.tell({ type: 'look', centre });
 
 	const markedPaths = $derived(
-		JSON.stringify([...new Set([...translations.keys(), ...remotePaths])]),
+		JSON.stringify([...new Set([...translations.keys(), ...pictures.keys(), ...remotePaths])]),
 	);
 	$effect(() => {
 		void view.shown;
@@ -155,8 +185,24 @@
 			if (isCanvas) writing.open(message.path, message.text);
 		} else if (message.type === 'over') drag.over(message.levels);
 		else if (message.type === 'zoom') zoomBy(message.delta);
-		else writing.onevent(message);
+		else {
+			writing.onevent(message);
+			if (message.type === 'writing' && message.ok) structure.typing = undefined;
+		}
 	}
+	$effect(() => {
+		void view.shown;
+		const path = structure.typing;
+		if (path === undefined) return;
+		const isHere = isCanvas && selected === path;
+		untrack(() => {
+			const active = document.activeElement;
+			// The person has gone on to something else.
+			if (!isHere || !(active === document.body || active?.closest('[data-layers]'))) {
+				structure.typing = undefined;
+			} else writing.begin(path);
+		});
+	});
 
 	// ——— Keys, zoom and moving around ———
 
@@ -177,7 +223,13 @@
 		if (isUp || !(key === 'Enter' || key === 'Escape')) return false;
 		if (key === 'Escape') onselect(mayDesign ? chosen?.parents.at(-1)?.path : undefined);
 		else if (chosen) {
-			const [inside] = mayDesign ? Object.values(chosen.node.slots ?? {}).flat() : [];
+			const isPage = chosen.node.component === PAGE_BODY;
+			const [inside] = !mayDesign
+				? []
+				: isPage
+					? nodesOf(form, chosen.field).filter(({ component }) => component !== PAGE_BODY)
+					: Object.values(chosen.node.slots ?? {}).flat();
+			if (isPage && !inside) return true;
 			if (inside) onselect(`${chosen.field.handle}.${inside.id}`);
 			else writing.open(chosen.path, '');
 		} else if (selected) writing.open(selected, '');
@@ -218,6 +270,12 @@
 	<CanvasFrames
 		{places}
 		{translations}
+		{pictures}
+		{onselect}
+		onpicture={(path) => {
+			onselect(path);
+			choosing = path;
+		}}
 		{chosen}
 		{selected}
 		{label}
@@ -383,3 +441,18 @@
 		{/if}
 	{/if}
 </div>
+
+{#if choosing && pictureField}
+	<ChooseAssets
+		bind:open={() => true, (open) => !open && (choosing = undefined)}
+		field={pictureField}
+		title="Choose image"
+		chosen={[]}
+		files={form.files}
+		onchoose={(rows, [asset]) => {
+			form.learnFiles(rows);
+			if (asset) form.set(`${choosing}.image`, [{ asset }]);
+			choosing = undefined;
+		}}
+	/>
+{/if}

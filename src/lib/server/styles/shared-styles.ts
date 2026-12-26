@@ -1,11 +1,19 @@
 import { join } from 'node:path';
-import { elementsIn, isComposition, own, type CompositionNode } from '../../composition.ts';
+import {
+	elementsIn,
+	isComposition,
+	own,
+	type CompositionNode,
+	PAGE_BODY,
+	PAGE_BODY_ID,
+} from '../../composition.ts';
 import { themeSchema } from '../../theme-config.ts';
 import type { SnagaConfig } from '../../index.ts';
 import { isEmpty } from '../../is-empty.ts';
 import { labelFrom } from '../../blueprint-draft.ts';
 import { labelOfProperty, type StyleProperty } from '../../style-properties.ts';
 import {
+	BARE_MARK,
 	classesOf,
 	entriesOf,
 	ROOT,
@@ -33,7 +41,7 @@ import { loadVersions, type EntryData } from '../content/entry-files.ts';
 import type { Versions } from '../content/entry-types.ts';
 import { listFiles, readOrSkip, readPublic, readYaml, readYamlCached } from '../storage/files.ts';
 import { styledIn } from '../visual/preview-request.ts';
-import { isCssValue, styleErrors } from './styles.ts';
+import { isCssValue, styleErrors, sheetOf } from './styles.ts';
 
 /**
  * What many elements share. Each definition is a file in `styles/<kind>/` with its draft next to it:
@@ -221,6 +229,40 @@ export function layersOf(
 		}),
 	);
 	return [bases.get(node.component) ?? {}, ...shared, stylesOf(node.styles)];
+}
+
+const bodySelector = (isEdited: boolean) => (isEdited ? `body:not([${BARE_MARK}])` : 'body');
+/**
+ * The look of the page around its elements, from the weakest: that of a template, then that of the
+ * entry in it. What all pages have is weaker and stands in the CSS of the theme.
+ */
+export const pageCss = (
+	shared: Pick<SharedStyles, 'classes'>,
+	pages: readonly CompositionNode[],
+	addressOf: (asset: string) => string | undefined,
+	useVariable: (handle: string, property: StyleProperty) => boolean,
+	isEdited: boolean,
+): string | undefined => {
+	const parts = { [ROOT]: '' };
+	const layers = pages.flatMap((page) => layersOf({ ...shared, bases: new Map() }, page, parts));
+	const place = { selector: bodySelector(isEdited), below: 1 };
+	return sheetOf(PAGE_BODY_ID, layers, parts, addressOf, useVariable, isEdited, place)?.css;
+};
+/** Variables of the theme and the look that all pages have. */
+export function themeCss({ variables, bases }: SharedStyles, isEdited: boolean): string {
+	const body = sheetOf(
+		PAGE_BODY_ID,
+		[bases.get(PAGE_BODY) ?? {}],
+		{ [ROOT]: '' },
+		() => undefined,
+		(handle, property) => {
+			const variable = variables.get(handle);
+			return variable !== undefined && variableFits(variable, property);
+		},
+		isEdited,
+		{ selector: bodySelector(isEdited) },
+	);
+	return [variablesCss(variables), body?.css].filter(Boolean).join('\n');
 }
 
 /** Custom properties for `:root`. The dark ones follow the system of the visitor. */

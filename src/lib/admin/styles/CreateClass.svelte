@@ -15,6 +15,8 @@
 		shared: SharedStyles;
 		/** Name of the element. */
 		label: string;
+		/** Name of the class, when the person has typed it before. */
+		name: string;
 		/** Its own values in one part. */
 		entries: StyleEntry[];
 		show: (value: StyleValue) => string;
@@ -22,7 +24,7 @@
 		oncreate: (handle: string, moved: StyleEntry[] | undefined) => void;
 		onclose: () => void;
 	}
-	let { shared, label, entries, show, oncreate, onclose }: Props = $props();
+	let { shared, label, name, entries, show, oncreate, onclose }: Props = $props();
 
 	/** A property goes as a whole: with all its widths and states. */
 	const rows = $derived(
@@ -34,7 +36,9 @@
 			mayMove: list.every(({ value }) => typeof value === 'string'),
 		})),
 	);
-	let title = $state('');
+	// The dialog is made anew for each name.
+	// svelte-ignore state_referenced_locally
+	let title = $state(name);
 	let skipped = $state.raw<ReadonlySet<StyleProperty>>(new Set());
 	let applies = $state(true);
 	let busy = $state(false);
@@ -42,11 +46,13 @@
 	const chosen = $derived(
 		rows.filter(({ property, mayMove }) => mayMove && !skipped.has(property)),
 	);
+	/** A new class can be empty, but not when the person has turned everything off. */
+	const mayCreate = $derived(rows.length === 0 || chosen.length > 0);
 	const staying = $derived(rows.filter((row) => !chosen.includes(row)));
 
 	async function create(event: Event) {
 		event.preventDefault();
-		if (busy || chosen.length === 0) return;
+		if (busy || !mayCreate) return;
 		if (title.trim() === '') {
 			failure = 'Give it a name';
 			return;
@@ -109,7 +115,9 @@
 					{staying.map(({ label }) => label).join(', ')}
 					{staying.length === 1 ? 'stays' : 'stay'} local.
 				{/if}
-				{label} will keep its current appearance.
+				{rows.length === 0
+					? 'The class is empty. Choose it above the styles and set its values.'
+					: `${label} will keep its current appearance.`}
 			{:else}
 				{label} stays as it is, with its own values.
 			{/if}
@@ -122,8 +130,6 @@
 	</form>
 	{#snippet footer()}
 		<Button variant="outline" disabled={busy} onclick={onclose}>Cancel</Button>
-		<Button type="submit" form="create-class" disabled={busy || chosen.length === 0}>
-			Create class
-		</Button>
+		<Button type="submit" form="create-class" disabled={busy || !mayCreate}>Create class</Button>
 	{/snippet}
 </Dialog>

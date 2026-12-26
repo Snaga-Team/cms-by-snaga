@@ -1,5 +1,8 @@
 <script lang="ts">
 	import type { Component } from 'svelte';
+	import { PAGE_BODY_ID } from '../composition.ts';
+	import { BODY_MARK } from '../preview/messages.ts';
+	import { partMark, ROOT } from '../styles.ts';
 	import type { SiteComposition } from './composition.ts';
 	import Element from './Element.svelte';
 
@@ -15,12 +18,28 @@
 		 * `slot` for the others, `{@render slot('badge')}`, and `slots` with the names of those that have
 		 * something. `styles` has a class for each part described in `snaga.config.ts`: without
 		 * `class={styles.root}` in the component the styles of people do nothing.
+		 *
+		 * `editing` is true while the page is edited in the CMS and a click chooses an element. Show
+		 * then what a visitor has to open first, such as a closed answer, or nobody can choose it.
 		 */
 		// Each component has props of its own.
 		// eslint-disable-next-line @typescript-eslint/no-explicit-any
 		components?: Record<string, Component<any>>;
 	}
 	let { value, components = {} }: Props = $props();
+
+	const mark = $derived(value?.mark);
+	$effect(() => {
+		if (mark === undefined) return;
+		const { body } = document;
+		const name = partMark(PAGE_BODY_ID, ROOT);
+		body.classList.add(name);
+		body.setAttribute(BODY_MARK, `${mark}.${PAGE_BODY_ID}`);
+		return () => {
+			body.classList.remove(name);
+			body.removeAttribute(BODY_MARK);
+		};
+	});
 </script>
 
 <svelte:head>

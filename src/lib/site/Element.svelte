@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Component } from 'svelte';
 	import { BODY, SHARED } from '../composition.ts';
+	import { canvas } from '../preview/editing.svelte.ts';
 	import type { SiteNode } from './composition.ts';
 	import Core, { isCore } from './Core.svelte';
 	import Element from './Element.svelte';
@@ -42,8 +43,14 @@
 		{:else if mark}{@render notice(`${node.label}. There is nothing published to show here.`)}{/if}
 	{:else if mark && node.component === 'form' && !node.props?.form}
 		{@render notice(`${node.label}. Choose a form to show here.`)}
+	{:else if mark && node.component === 'image' && !Own && node.props && !node.props.image}
+		<div
+			class={['snaga-picture', styles.root]}
+			role="img"
+			aria-label="Image without a picture"
+		></div>
 	{:else if node.props && Own}
-		<Own {...node.props} {children} {slot} {slots} {styles} />
+		<Own {...node.props} {children} {slot} {slots} {styles} editing={canvas.editing} />
 	{:else if node.props && isCore(node.component)}
 		<Core component={node.component} props={node.props} {children} {slot} {slots} {styles} />
 	{:else if mark}
@@ -65,5 +72,13 @@
 		background: Canvas;
 		color: CanvasText;
 		font: 0.875rem/1.5 system-ui;
+	}
+	/* Weighs nothing, so a size of the element is stronger. */
+	:where(.snaga-picture) {
+		box-sizing: border-box;
+		width: 100%;
+		max-width: 20rem;
+		aspect-ratio: 16 / 9;
+		background: color-mix(in srgb, currentColor 12%, transparent);
 	}
 </style>

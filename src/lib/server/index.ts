@@ -11,14 +11,14 @@ import { registerMovedAssetsCleanup } from './assets/asset-details.ts';
 import { registerDeletedEntriesCleanup } from './content/deleted.ts';
 import type { SiteComposition, SiteTheme } from '../site/composition.ts';
 import { openComponents } from './visual/components.ts';
-import { openTheme, shownStyles, variablesCss } from './styles/shared-styles.ts';
+import { openTheme, shownStyles, themeCss } from './styles/shared-styles.ts';
 import { openDisks } from './assets/disks.ts';
 import { findLiveEntries, type LiveEntry, type LiveValues } from './content/live-entries.ts';
 import { readGitSettings } from './git/git.ts';
 import { registerFormsCleanup } from './forms/forms.ts';
 import { registerDeletedSetsCleanup } from './globals/global-changes.ts';
 import { findGlobal, GLOBAL_SETS, type LiveGlobal } from './globals/globals.ts';
-import { previewedAt } from './visual/preview-request.ts';
+import { isPreview, previewedAt } from './visual/preview-request.ts';
 import { createHandle, loadAdmin, type AdminData } from './handle.ts';
 import { findMenu, MENUS_KIND, type SiteMenu } from './navigation/menus.ts';
 import { findFiles, findImages, type SiteFile, type SiteImage } from './assets/public-assets.ts';
@@ -215,7 +215,7 @@ export function createCms(config: SnagaConfig, root: string = process.cwd()): Cm
 		findComposition: async (entry, field) =>
 			findComposition({ root, config }, await getAuth(), entry, field),
 		findLayout: async (entry) => findLayout({ root, config }, await getAuth(), entry),
-		findTheme: async () => ({ css: variablesCss((await shownStyles(root)).variables) }),
+		findTheme: async () => ({ css: themeCss(await shownStyles(root), isPreview()) }),
 		findMetadata: async (page) =>
 			findMetadata({ root, config }, await getAuth(), page, readOrigin()),
 		findScripts: (pathname) => findScripts({ root, config }, pathname),

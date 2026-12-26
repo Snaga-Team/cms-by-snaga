@@ -1,5 +1,5 @@
 import type { FieldSettings } from './server/blueprints/blueprint-schema.ts';
-import { CHILDREN, type CompositionNode } from './composition.ts';
+import { CHILDREN, own, type CompositionNode, type NewElement } from './composition.ts';
 import { ANY_CONTAINER, assetTypeNames, isImage } from './asset-types.ts';
 
 /** What a developer tells about a slot. */
@@ -17,7 +17,7 @@ export interface SlotConfig {
 	/** `false`: the elements cannot be removed. */
 	remove?: boolean;
 	/** What a new component has here. */
-	defaults?: Omit<CompositionNode, 'id'>[];
+	defaults?: NewElement[];
 }
 
 /**
@@ -26,6 +26,16 @@ export interface SlotConfig {
  */
 export interface ComponentConfig {
 	label?: string;
+	/**
+	 * For the admin: code of SVG, such as a file imported with `?raw`. Only its shape matters, the
+	 * color is that of the text around.
+	 */
+	icon?: string;
+	/**
+	 * Handles of the components it can be directly inside of, for a part that is nothing on its own,
+	 * such as an item of an accordion. Anywhere when missing.
+	 */
+	parents?: string[];
 	/**
 	 * What people fill in: the same types and settings as in blueprints. The container `*` of a field
 	 * of type `assets` takes files of all containers.
@@ -229,3 +239,28 @@ export const coreComponents: Record<string, Record<string, Core>> = {
 		ellipse: { label: 'Ellipse', fields: [...shape] },
 	},
 };
+
+const LOREM =
+	'Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.';
+/** What a new element says until the person writes their own: without it there is nothing to see. */
+const samples: Record<string, Record<string, unknown>> = {
+	heading: { text: 'Heading' },
+	paragraph: { text: LOREM },
+	text: { text: 'Text' },
+	rich_text: {
+		content: {
+			type: 'doc',
+			content: [{ type: 'paragraph', content: [{ type: 'text', text: LOREM }] }],
+		},
+	},
+	list: { items: ['First item', 'Second item', 'Third item'].map((text) => ({ text })) },
+	blockquote: { text: LOREM },
+	button: { label: 'Button' },
+	link: { label: 'Link' },
+};
+export const samplesOf = (component: string): Record<string, unknown> =>
+	structuredClone(own(samples, component) ?? {});
+export function isSample({ component, props = {} }: CompositionNode, prop: string): boolean {
+	const sample = own(own(samples, component) ?? {}, prop);
+	return sample !== undefined && JSON.stringify(sample) === JSON.stringify(own(props, prop));
+}

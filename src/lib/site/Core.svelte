@@ -14,6 +14,7 @@
 	import type { SiteImage } from '../server/assets/public-assets.ts';
 	import type { SiteForm } from '../server/forms/public-forms.ts';
 	import type { SiteLink } from '../server/content/public-relations.ts';
+	import { svgPicture } from '../svg.ts';
 	import Form from './Form.svelte';
 
 	/** The built-in elements. Their fields are in `components.ts`. */
@@ -35,15 +36,7 @@
 		const { label: _, ...attributes } = (props.link ?? {}) as Partial<SiteLink>;
 		return attributes;
 	});
-	/** Not needed on a page, but a picture is nothing without it. */
-	const withNamespace = (svg: string) =>
-		/<svg[^>]*\sxmlns=/.test(svg)
-			? svg
-			: svg.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"');
-	/** Code of SVG can have scripts. In a picture a browser does not run them. */
-	const drawing = $derived(
-		`data:image/svg+xml,${encodeURIComponent(withNamespace(text('svg') ?? ''))}`,
-	);
+	const drawing = $derived(svgPicture(text('svg') ?? ''));
 	const name = $derived(['snaga-' + component.replaceAll('_', '-'), styles.root]);
 </script>
 

@@ -23,6 +23,8 @@ export interface SiteComposition {
 	nodes: SiteNode[];
 	/** Styles that people gave to the elements. The CMS has checked every value. */
 	css?: string;
+	/** Only in the editor: the name of the field that holds the page. */
+	mark?: string;
 }
 
 /** Variables of the theme as CSS. The CMS has checked every value. */

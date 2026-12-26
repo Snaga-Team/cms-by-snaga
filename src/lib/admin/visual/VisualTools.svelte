@@ -3,7 +3,9 @@
 	import type { ComponentProps } from 'svelte';
 	import type { CanvasView } from './canvas-view.svelte.ts';
 	import type { SharedStyles } from '../styles/shared-styles.svelte.ts';
+	import { clamp, TOOLS } from './canvas.ts';
 	import Button from '../ui/Button.svelte';
+	import DragEdge from '../ui/DragEdge.svelte';
 	import AddElements from './AddElements.svelte';
 	import EditVariable from '../styles/EditVariable.svelte';
 	import Layers from './Layers.svelte';
@@ -68,24 +70,30 @@
 			</Button>
 		{/if}
 	</div>
-	{#if structure.adding}
-		<div class="grid w-58 shrink-0 grid-cols-1">
-			{#key structure.adding}<AddElements {form} {structure} {selected} />{/key}
-		</div>
-	{:else if shared.panel && shared.library}
-		<div class="grid w-58 shrink-0 grid-cols-1">
-			<VariablesPanel {shared} library={shared.library} />
-		</div>
-	{:else if view.layers}
-		<div class="grid w-58 shrink-0 grid-cols-1">
-			<Layers
-				{form}
-				{structure}
-				{title}
-				overlay={view.overlay && form.isTranslation}
-				{selected}
-				{footer}
-				{onselect}
+	{#if structure.adding || (shared.panel && shared.library) || view.layers}
+		<div class="relative grid shrink-0 grid-cols-1" style:width="{view.tools}px">
+			{#if structure.adding}
+				{#key structure.adding}<AddElements {form} {view} {structure} {selected} />{/key}
+			{:else if shared.panel && shared.library}
+				<VariablesPanel {shared} library={shared.library} />
+			{:else}
+				<Layers
+					{form}
+					{structure}
+					{title}
+					overlay={view.overlay && form.isTranslation}
+					{selected}
+					{footer}
+					{onselect}
+				/>
+			{/if}
+			<DragEdge
+				label="Width of the left panel"
+				value={view.tools}
+				range={TOOLS}
+				ratio={1}
+				onvalue={(width) => view.set({ tools: Math.round(clamp(width, TOOLS)) })}
+				class="absolute inset-y-0 -right-1 z-1"
 			/>
 		</div>
 	{/if}

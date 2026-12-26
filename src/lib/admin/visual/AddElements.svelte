@@ -1,23 +1,35 @@
 <script lang="ts">
-	import { GripVertical, X } from '@lucide/svelte';
+	import { X } from '@lucide/svelte';
 	import { onMount } from 'svelte';
-	import { BODY, elementsIn, labelOfComponent, nodeAt, own, SHARED } from '../../composition.ts';
+	import {
+		BODY,
+		elementsIn,
+		labelOfComponent,
+		nodeAt,
+		own,
+		PAGE_BODY,
+		SHARED,
+	} from '../../composition.ts';
+	import type { CanvasView } from './canvas-view.svelte.ts';
 	import type { DraftForm } from '../content/draft-form.svelte.ts';
-	import { iconOfComponent, nodesOf, type EditorField } from './elements.ts';
+	import ElementIcon from './ElementIcon.svelte';
+	import { lookOf, nodesOf, type EditorField } from './elements.ts';
 	import { count } from '../format.ts';
 	import { nodeFor, type NewThing, type Structure } from './structure.svelte.ts';
 	import Alert from '../ui/Alert.svelte';
 	import Button from '../ui/Button.svelte';
 	import Caption from '../ui/Caption.svelte';
+	import Disclosure from '../ui/Disclosure.svelte';
 	import Input from '../ui/Input.svelte';
 
 	/** New elements: one click puts them near the chosen one, or they are dragged to a place. */
 	interface Props {
 		form: DraftForm;
+		view: CanvasView;
 		structure: Structure;
 		selected: string | undefined;
 	}
-	let { form, structure, selected }: Props = $props();
+	let { form, view, structure, selected }: Props = $props();
 
 	const target = $derived(structure.adding?.target);
 	const field = $derived(target?.field ?? structure.fieldNear(selected));
@@ -44,7 +56,7 @@
 	/** Shared sections stand among the components by their own names. */
 	function things({ components }: EditorField): Item[] {
 		const own = Object.entries(components)
-			.filter(([component]) => component !== SHARED)
+			.filter(([component]) => component !== SHARED && component !== PAGE_BODY)
 			// A template has one, so it is offered only while it is missing.
 			.filter(([component]) => component !== BODY || !hasBody)
 			.map(([component, { label, group }]) => ({ key: component, component, label, group }));
@@ -78,8 +90,13 @@
 	/** What the person looks for exists, but not for this place. */
 	const refused = $derived(wanted && fitting.length === 0 ? items[0]?.refused : undefined);
 	const suitable = $derived(refused ? (slot?.accepts ?? []) : []);
-	/** Enter adds what is called exactly so, or the first of the list. */
-	const first = $derived(fitting.find(({ label }) => label.toLowerCase() === wanted) ?? fitting[0]);
+	/** A search looks in the folded groups too. */
+	const isOpen = (group: string) => wanted !== '' || !view.folded.includes(group);
+	/** Enter adds what is called exactly so, or the first that is seen. */
+	const first = $derived(
+		fitting.find(({ label }) => label.toLowerCase() === wanted) ??
+			fitting.find(({ group }) => isOpen(group)),
+	);
 	const groups = $derived([...new Set(fitting.map(({ group }) => group))]);
 
 	const add = (thing: NewThing) => field && structure.add(field, thing, selected);
@@ -89,8 +106,7 @@
 	}
 </script>
 
-{#snippet row(thing: NewThing, label: string)}
-	{const Icon = $derived(iconOfComponent(thing.component))}
+{#snippet tile(thing: NewThing, label: string)}
 	<button
 		type="button"
 		draggable={!target}
@@ -101,13 +117,18 @@
 		}}
 		ondragend={structure.cancel}
 		onclick={() => add(thing)}
-		class="flex h-11 w-full cursor-pointer items-center gap-2 border px-2 text-left font-semibold hover:bg-muted"
+		title={label}
+		class="group flex min-w-0 cursor-pointer flex-col gap-1 text-center text-xs"
 	>
-		{#if !target}
-			<GripVertical class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-		{/if}
-		<Icon class="size-4 shrink-0" aria-hidden="true" />
-		<span class="min-w-0 truncate">{label}</span>
+		<span
+			class="flex h-14 items-center justify-center border border-transparent bg-secondary group-hover:border-input"
+		>
+			{#if field}<ElementIcon
+					look={lookOf(field.components, thing.component)}
+					class="size-5"
+				/>{/if}
+		</span>
+		<span class="line-clamp-2 wrap-anywhere">{label}</span>
 	</button>
 {/snippet}
 
@@ -155,23 +176,31 @@
 			</p>
 		{/if}
 		{#each groups as group (group)}
-			<section class="mb-4" aria-label={group}>
-				<Caption as="h3" tracked class="mb-2 px-1">
-					{group}
-				</Caption>
-				<div class="flex flex-col gap-1">
-					{#each fitting.filter((one) => one.group === group) as thing (thing.key)}
-						{@render row(thing, thing.label)}
-					{/each}
-				</div>
+			<section class={isOpen(group) ? 'mb-4' : undefined} aria-label={group}>
+				{#if wanted}
+					<Caption as="h3" tracked class="mb-2 px-1">{group}</Caption>
+				{:else}
+					<h3 class="px-1">
+						<Disclosure open={isOpen(group)} onclick={() => view.fold(group)}>
+							<Caption as="span" tracked>{group}</Caption>
+						</Disclosure>
+					</h3>
+				{/if}
+				{#if isOpen(group)}
+					<div class="grid grid-cols-3 gap-x-2 gap-y-3">
+						{#each fitting.filter((one) => one.group === group) as thing (thing.key)}
+							{@render tile(thing, thing.label)}
+						{/each}
+					</div>
+				{/if}
 			</section>
 		{/each}
 		{#if refused}
 			<Alert variant="warning">{refused}.</Alert>
 			{#if field && suitable.length > 0}
-				<div class="mt-3 flex flex-col gap-1">
+				<div class="mt-3 grid grid-cols-3 gap-x-2 gap-y-3">
 					{#each suitable as component (component)}
-						{@render row({ component }, labelOfComponent(field.components, component))}
+						{@render tile({ component }, labelOfComponent(field.components, component))}
 					{/each}
 				</div>
 			{/if}

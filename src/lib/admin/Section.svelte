@@ -4,6 +4,7 @@
 	import { navigation, sectionIn } from './navigation.ts';
 	import CommandPalette from './search/CommandPalette.svelte';
 	import Shell from './Shell.svelte';
+	import Alert from './ui/Alert.svelte';
 	import Lazy from './ui/Lazy.svelte';
 	import PageHeader from './ui/PageHeader.svelte';
 	import Toaster from './ui/Toaster.svelte';
@@ -36,8 +37,7 @@
 	const section = $derived(sectionIn(path));
 	const group = $derived(navigation.find(({ items }) => items.some((i) => i.path === section)));
 	const item = $derived(group?.items.find((i) => i.path === section));
-	/** A section of the menu that has no screen yet. */
-	const isUnbuilt = $derived(!match && item && !path.includes('/'));
+	const later = $derived(match || path.includes('/') ? undefined : item?.later);
 </script>
 
 {#snippet screen(fullscreen: boolean)}
@@ -54,9 +54,9 @@
 	{@render screen(true)}
 {:else}
 	<Shell {data}>
-		{#if isUnbuilt}
-			<PageHeader title={item!.label} context={group?.label ?? 'Overview'} />
-			<p class="text-muted-foreground">This section is not built yet.</p>
+		{#if item && later}
+			<PageHeader title={item.label} context={group?.label ?? 'Overview'} />
+			<Alert variant="info" title="{item.label} will be added later">{later}</Alert>
 		{:else}
 			{@render screen(false)}
 		{/if}

@@ -23,7 +23,13 @@ import type { Section } from '../server/access/access.ts';
 interface NavigationGroup {
 	label?: string;
 	/** An empty path is Dashboard. */
-	items: { path: Section | ''; label: string; icon: typeof Settings }[];
+	items: {
+		path: Section | '';
+		label: string;
+		icon: typeof Settings;
+		/** The section has no screen yet: what it will do. */
+		later?: string;
+	}[];
 }
 
 /** Shared sections are a tab of Templates, and the list of all entries is about collections. */
@@ -58,8 +64,20 @@ export const navigation: NavigationGroup[] = [
 			{ path: 'forms', label: 'Forms', icon: ClipboardList },
 			{ path: 'git', label: 'Git', icon: GitBranch },
 			{ path: 'seo', label: 'SEO', icon: SearchCheck },
-			{ path: 'import', label: 'Import', icon: Import },
-			{ path: 'addons', label: 'Addons', icon: Puzzle },
+			{
+				path: 'import',
+				label: 'Import',
+				icon: Import,
+				later:
+					'This section will bring content from WordPress, Markdown and CSV files into this site.',
+			},
+			{
+				path: 'addons',
+				label: 'Addons',
+				icon: Puzzle,
+				later:
+					'This section will show the addons of this site: extra widgets, fields and integrations.',
+			},
 			{ path: 'utilities', label: 'Utilities', icon: Wrench },
 		],
 	},

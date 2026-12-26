@@ -1,4 +1,5 @@
 import {
+	AppWindow,
 	Blocks,
 	Box,
 	Check,
@@ -35,8 +36,13 @@ import {
 	partsOf,
 	SHARED,
 	type ComponentInfo,
+	type Components,
 	type CompositionNode,
 	type LocalElement,
+	PAGE_BODY,
+	PAGE_BODY_ID,
+	pageBodyIn,
+	withPageBody,
 } from '../../composition.ts';
 import { showValue, type Names } from '../../merge.ts';
 import { isEmpty } from '../../is-empty.ts';
@@ -52,8 +58,9 @@ const icons: Record<string, typeof Box> = {
 	section: Frame,
 	container: Square,
 	div: Square,
-	row: Rows3,
-	column: Columns3,
+	// As the elements inside stand: side by side, and one under another.
+	row: Columns3,
+	column: Rows3,
 	grid: Grid2x2,
 	heading: Heading,
 	paragraph: Pilcrow,
@@ -74,9 +81,18 @@ const icons: Record<string, typeof Box> = {
 	ellipse: Circle,
 	form: ClipboardList,
 	[SHARED]: Blocks,
+	[PAGE_BODY]: AppWindow,
 };
-/** Components of the site look the same. */
-export const iconOfComponent = (component: string) => own(icons, component) ?? Box;
+export interface ElementLook {
+	icon: typeof Box;
+	/** Code of SVG, stronger than the icon. */
+	svg?: string | undefined;
+}
+/** Components of the site look the same, unless their description has an icon. */
+export const lookOf = (components: Components, component: string): ElementLook => ({
+	icon: own(icons, component) ?? Box,
+	svg: own(components, component)?.icon,
+});
 
 /** What a translation says about a value, the most urgent first. */
 const translationStates: readonly { state: PropState; label: string; icon: typeof Box }[] = [
@@ -128,6 +144,15 @@ export const nodesOf = (form: DraftForm, field: EditorField): CompositionNode[] 
 	return isComposition(value) ? value : [];
 };
 
+/**
+ * What stands for `<body>`, also while it has no styles. Undefined for a shared section, and for a
+ * second field with elements: a page has one body.
+ */
+export const pageBodyOf = (form: DraftForm, field: EditorField): CompositionNode | undefined =>
+	own(field.components, PAGE_BODY) && editorsOf(form)[0]?.handle === field.handle
+		? pageBodyIn(withPageBody(nodesOf(form, field)))
+		: undefined;
+
 export interface ChosenElement {
 	/** `editor.hero`. */
 	path: string;
@@ -137,7 +162,7 @@ export interface ChosenElement {
 	/** Undefined: the component is gone. */
 	info: ComponentInfo | undefined;
 	/** The outermost first. */
-	parents: { path: string; label: string }[];
+	parents: { path: string; label: string; component: string }[];
 	/** Belongs to the origin language, so it cannot be edited here. */
 	isInherited: boolean;
 	/** The page has the layout of the origin: what this language says itself, and what is under it. */
@@ -148,8 +173,13 @@ export function elementOf(form: DraftForm, path: string | undefined): ChosenElem
 	if (path === undefined) return undefined;
 	const { field: handle, id } = partsOf(path);
 	const field = editorsOf(form).find((one) => one.handle === handle);
-	const found = field && elementAt(form.shown[handle], id);
+	const page = field && pageBodyOf(form, field);
+	const found =
+		field &&
+		(elementAt(form.shown[handle], id) ??
+			(id === PAGE_BODY_ID && page ? { node: page, parents: [] } : undefined));
 	if (!found) return undefined;
+	const parents = page && found.node.id !== page.id ? [page, ...found.parents] : found.parents;
 	const label = (node: CompositionNode) => labelOfNode(field.components, node);
 	return {
 		path: `${handle}.${found.node.id}`,
@@ -157,7 +187,11 @@ export function elementOf(form: DraftForm, path: string | undefined): ChosenElem
 		node: found.node,
 		label: label(found.node),
 		info: own(field.components, found.node.component),
-		parents: found.parents.map((node) => ({ path: `${handle}.${node.id}`, label: label(node) })),
+		parents: parents.map((node) => ({
+			path: `${handle}.${node.id}`,
+			label: label(node),
+			component: node.component,
+		})),
 		isInherited: form.isLocked(field),
 		follows: form.follows(handle)
 			? {
