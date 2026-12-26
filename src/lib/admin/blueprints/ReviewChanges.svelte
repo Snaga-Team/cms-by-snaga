@@ -1,15 +1,13 @@
 <script lang="ts">
-	import {
-		ArrowRight,
-		CircleAlert,
-		FileText,
-		Languages,
-		Pencil,
-		Plus,
-		RotateCcw,
-		Settings,
-		Trash,
-	} from '@lucide/svelte';
+	import ArrowRight from '@lucide/svelte/icons/arrow-right';
+	import CircleAlert from '@lucide/svelte/icons/circle-exclamation-point';
+	import FileText from '@lucide/svelte/icons/file-text';
+	import Languages from '@lucide/svelte/icons/languages';
+	import Pencil from '@lucide/svelte/icons/pencil';
+	import Plus from '@lucide/svelte/icons/plus';
+	import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
+	import Settings from '@lucide/svelte/icons/settings';
+	import Trash from '@lucide/svelte/icons/trash';
 	import type { Component } from 'svelte';
 	import type { BlueprintCheck } from '../../server/blueprints/blueprint-types.ts';
 	import type { ChangeKind, SchemaChange } from '../../server/blueprints/schema-changes-types.ts';

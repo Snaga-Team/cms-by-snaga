@@ -1,5 +1,8 @@
 <script lang="ts">
-	import { Asterisk, CircleAlert, Plus, Split } from '@lucide/svelte';
+	import Asterisk from '@lucide/svelte/icons/asterisk';
+	import CircleAlert from '@lucide/svelte/icons/circle-exclamation-point';
+	import Plus from '@lucide/svelte/icons/plus';
+	import Split from '@lucide/svelte/icons/split';
 	import { labelOf } from '../../blueprint-draft.ts';
 	import { formTypes, isFormType, widthOfField, type FormField } from '../../form-fields.ts';
 	import CanvasCard from '../builder-parts/CanvasCard.svelte';

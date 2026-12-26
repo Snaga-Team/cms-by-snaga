@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { GitBranch } from '@lucide/svelte';
+	import GitBranch from '@lucide/svelte/icons/git-branch';
 	import { api } from '../api.ts';
 	import { changes } from '../changes.svelte.ts';
 	import Button from '../ui/Button.svelte';

@@ -1,5 +1,14 @@
 import type { FieldSettings } from './server/blueprints/blueprint-schema.ts';
-import { CHILDREN, own, type CompositionNode, type NewElement } from './composition.ts';
+import {
+	CHILDREN,
+	COLLECTION_LIST,
+	EMPTY_SLOT,
+	own,
+	SEARCH,
+	type CompositionNode,
+	type NewElement,
+} from './composition.ts';
+import { pageTexts, searchTexts } from './list-pages.ts';
 import { ANY_CONTAINER, assetTypeNames, isImage } from './asset-types.ts';
 
 /** What a developer tells about a slot. */
@@ -20,12 +29,25 @@ export interface SlotConfig {
 	defaults?: NewElement[];
 }
 
+/** Values that show a component as it is meant to be. */
+export interface ExampleConfig {
+	label: string;
+	/** Properties that are not here have the values of a new component. */
+	props?: Record<string, unknown>;
+	/** The same for its slots. An empty list leaves a slot empty. */
+	slots?: Record<string, NewElement[]>;
+}
+
 /**
  * What a developer tells about a component. Its look is a Svelte component of the site, given to
  * `<Composition>` under the same handle.
  */
 export interface ComponentConfig {
 	label?: string;
+	/** What it is for and when to use it. People read it in the section Components. */
+	description?: string;
+	/** Ready values that people open with one press in the section Components. */
+	examples?: ExampleConfig[];
 	/**
 	 * For the admin: code of SVG, such as a file imported with `?raw`. Only its shape matters, the
 	 * color is that of the text around.
@@ -88,6 +110,38 @@ const picture = {
 	max: 1,
 } as const;
 const icon = { accepts: ['icon', 'svg'], max: 1 };
+
+/** So many entries stand in one list: each of them is a whole card on the page. */
+export const MOST_CARDS = 100;
+export const entrySorts = ['newest', 'oldest', 'title', 'title_desc'] as const;
+export type EntrySort = (typeof entrySorts)[number];
+
+/** Texts of the links between pages. A translation has its own ones. */
+const pageText = (handle: keyof typeof pageTexts, label: string, instructions?: string) =>
+	({
+		handle,
+		type: 'text',
+		label,
+		...(instructions && { instructions }),
+		default: pageTexts[handle],
+		conditions: [{ action: 'show', rules: [{ field: 'pages', operator: 'equals', value: true }] }],
+	}) satisfies FieldSettings;
+
+const isSearch = { field: 'source', operator: 'equals', value: 'search' } as const;
+/** What only a list of a collection has. */
+const ofCollection = {
+	localizable: false,
+	conditions: [{ action: 'hide', rules: [isSearch] }],
+} satisfies Partial<FieldSettings>;
+const searchText = (handle: keyof typeof searchTexts, label: string, instructions?: string) =>
+	({
+		handle,
+		type: 'text',
+		label,
+		...(instructions && { instructions }),
+		default: searchTexts[handle],
+		conditions: [{ action: 'show', rules: [isSearch] }],
+	}) satisfies FieldSettings;
 
 type Core = ComponentConfig & { label: string };
 /** The elements that every site has, by the groups of the component library. */
@@ -196,6 +250,112 @@ export const coreComponents: Record<string, Record<string, Core>> = {
 		// Drawn in the color of the text around it.
 		icon: { label: 'Icon', fields: [svg, alt] },
 		svg: { label: 'SVG', fields: [svg, alt] },
+	},
+	Collections: {
+		[COLLECTION_LIST]: {
+			label: 'Collection List',
+			// The same in all languages: a translation shows the entries of its own language.
+			fields: [
+				{
+					handle: 'source',
+					type: 'select',
+					options: [
+						{ value: 'collection', label: 'Collection' },
+						{ value: 'search', label: 'Search results' },
+					],
+					default: 'collection',
+					localizable: false,
+				},
+				{ handle: 'collection', type: 'collection', required: true, ...ofCollection },
+				{
+					handle: 'terms',
+					type: 'collection_terms',
+					label: 'With terms',
+					instructions: 'Entries with any of these terms. Without terms, all entries.',
+					...ofCollection,
+				},
+				{
+					handle: 'skip_current',
+					type: 'toggle',
+					label: 'Hide the current entry',
+					instructions: 'For more entries under an article. The number of entries stays the same.',
+					default: false,
+					...ofCollection,
+				},
+				{
+					handle: 'sort',
+					type: 'select',
+					label: 'Order',
+					instructions: 'By the first date field of the collection. Without one, by title.',
+					options: [
+						{ value: 'newest', label: 'Newest first' },
+						{ value: 'oldest', label: 'Oldest first' },
+						{ value: 'title', label: 'Title, A to Z' },
+						{ value: 'title_desc', label: 'Title, Z to A' },
+					] satisfies { value: EntrySort; label: string }[],
+					default: 'newest',
+					...ofCollection,
+				},
+				{
+					handle: 'limit',
+					type: 'number',
+					label: 'Number of entries',
+					instructions: 'With pages, on each of them.',
+					integer: true,
+					min: 1,
+					max: MOST_CARDS,
+					default: 6,
+					localizable: false,
+				},
+				{
+					handle: 'pages',
+					type: 'toggle',
+					label: 'Pages',
+					instructions: 'Links to the other entries. Only one list on a page can have them.',
+					default: false,
+					localizable: false,
+				},
+				pageText('previous', 'Link to the previous page'),
+				pageText('next', 'Link to the next page'),
+				pageText('page_name', 'Word for a page', 'In the title of the browser tab: Blog — Page 2.'),
+				searchText('search_prompt', 'Before a search'),
+				searchText(
+					'search_empty',
+					'Nothing found',
+					'Elements in the slot Empty state take the place of this text.',
+				),
+				searchText('search_preparing', 'Search is not ready'),
+				searchText('search_limited', 'Too many searches'),
+			],
+			slots: {
+				[CHILDREN]: { label: 'Item', defaults: [{ component: 'div' }] },
+				[EMPTY_SLOT]: { label: 'Empty state' },
+			},
+			styles: {
+				root: 'Root',
+				item: 'Item',
+				list_pages: 'Pages',
+				list_page: 'Page link',
+				list_page_current: 'Current page',
+			},
+		},
+		[SEARCH]: {
+			label: 'Search',
+			fields: [
+				{
+					handle: 'page',
+					type: 'link',
+					label: 'Page with results',
+					instructions: 'It needs a Collection List with the source Search results.',
+					targets: ['page', 'entry'],
+					required: true,
+					localizable: false,
+				},
+				{ handle: 'label', type: 'text', label: 'Label', default: 'Search' },
+				{ handle: 'button', type: 'text', label: 'Button', default: 'Search' },
+			],
+			styles: { root: 'Root', label: 'Label', input: 'Field', button: 'Button' },
+		},
 	},
 	Forms: {
 		form: {

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { Plus } from '@lucide/svelte';
+	import Plus from '@lucide/svelte/icons/plus';
 	import { PAGES, thingOf, thingsOf } from '../../admin-path.ts';
 	import Button from '../ui/Button.svelte';
 	import PageHeader from '../ui/PageHeader.svelte';

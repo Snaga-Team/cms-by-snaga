@@ -8,7 +8,7 @@ import { type Blueprint } from '../blueprints/blueprint-schema.ts';
 import { changesStructure } from '../../composition.ts';
 import type { Values } from '../../merge.ts';
 import { createEntry, saveDraft } from './drafts.ts';
-import { EntryConflictError, StructureError } from './entry-errors.ts';
+import { ClosedSourceError, EntryConflictError, StructureError } from './entry-errors.ts';
 import { movePage } from './page-moves.ts';
 import { publishEntry, publishReviewed, reviewEntry, unpublishEntry } from './publishing.ts';
 import { readEntry, titleOf, type Entry, type EntryRef } from './entry-files.ts';
@@ -20,7 +20,7 @@ import { goneSchema, movedSchema, withRedirects, type PageRef } from '../seo/red
 import { reviewRequestMail } from '../access/mail.ts';
 import { apiError, forbidden, notFound, readBody } from '../responses.ts';
 import { handleReviewApi } from './review-api.ts';
-import { relatedProblem, sourceProblem } from './related.ts';
+import { itemRule, relatedProblem, sourceProblem } from './related.ts';
 import { changesLocalPages, inherit, originOnly } from './translations.ts';
 import { workLeft } from '../../translated-page.ts';
 import { statesOf } from '../../conditions.ts';
@@ -117,7 +117,7 @@ export async function createNewEntry(context: CollectionContext): Promise<Respon
 	if (parent !== undefined && !(await isVisible(context, parent))) return notFound();
 	const problem = await relatedProblem(project, access, people, userId, [fields], async () => []);
 	if (problem) return forbidden(problem);
-	const closed = sourceProblem(access, fields, []);
+	const closed = await sourceProblem(project, access, fields, []);
 	if (closed) return forbidden(closed);
 	return (
 		refuse(context, 'create', locale) ??
@@ -263,7 +263,7 @@ export async function checkBeforePublishing(context: EntryContext): Promise<Resp
 				current,
 				errors: errors.map(({ message, ...error }) => ({ handle: pathOf(error), message })),
 				warnings: [
-					...(await findWarnings(project, locale, found)),
+					...(await findWarnings(project, { ...ref, locale }, found)),
 					...translationWarnings(current, found.blueprint),
 				],
 				isUnapproved:
@@ -374,7 +374,7 @@ export async function refuseLinks(
 	}
 	const problem =
 		(await relatedProblem(project, access, people, userId, sent, readSeen)) ??
-		sourceProblem(access, sent, await readSeen());
+		(await sourceProblem(project, access, sent, await readSeen()));
 	return problem ? forbidden(problem) : undefined;
 }
 
@@ -386,8 +386,15 @@ export async function rulesOf(
 	const locale = project.config.sites[0]!.locale;
 	const origin = ref.locale === locale ? undefined : await readEntry(project, { ...ref, locale });
 	const source = (origin?.live ?? origin?.draft)?.data;
+	const entry = await readEntry(project, ref).catch(() => undefined);
+	const seen = [origin, entry].flatMap((one) => [one?.live?.data, one?.draft?.data]);
+	const closed = await itemRule(project, access, seen);
+	const guardItems: Guard = (_, before, after) => {
+		const problem = closed(after, before);
+		if (problem) throw new ClosedSourceError(problem);
+	};
 	if (can(access, 'design', ref.collection, ref.locale)) {
-		return { guard: () => {}, origin: source };
+		return { guard: guardItems, origin: source };
 	}
 	const guard: Guard = (fields, before, after) => {
 		// A translation can have the elements of the origin.
@@ -399,6 +406,7 @@ export async function rulesOf(
 		) {
 			throw new StructureError();
 		}
+		guardItems(fields, before, after);
 	};
 	return { guard, origin: source };
 }

@@ -11,7 +11,8 @@
 </script>
 
 <script lang="ts">
-	import { Check, X } from '@lucide/svelte';
+	import Check from '@lucide/svelte/icons/check';
+	import X from '@lucide/svelte/icons/x';
 	import { Combobox } from 'bits-ui';
 	import { tick } from 'svelte';
 	import Button from './Button.svelte';

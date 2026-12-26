@@ -111,18 +111,25 @@ export type ToPage =
 	| { type: 'point'; x: number; y: number }
 	/** Elements that this person does not want to see. Visitors see them. */
 	| { type: 'hide'; paths: string[] }
+	/** Collection Lists that show their Empty slot in the place of the cards. */
+	| { type: 'empty'; paths: string[] }
 	/**
 	 * Elements and fields whose places the editor wants to know all the time. An empty path: the
 	 * whole page.
 	 */
 	| { type: 'mark'; paths: string[] }
 	/** Shows a part of an element as if it were in the state. `mark`: its class in the editor. */
-	| { type: 'force'; forced: Forced | undefined };
+	| { type: 'force'; forced: Forced | undefined }
+	/** Shows the component of the section Components as if it was in these states. */
+	| { type: 'states'; states: DemoState[] };
+export type DemoState = 'hover' | 'focus';
 export interface Forced {
 	mark: string;
 	state: string;
 }
 export type Pick = 'outer' | 'inner';
+/** Around the component that the section Components shows. */
+export const DEMO_MARK = 'data-snaga-demo';
 /** On what `hide` has hidden. */
 export const HIDDEN_MARK = 'data-snaga-hidden';
 /** On a container that waits for its first element. */

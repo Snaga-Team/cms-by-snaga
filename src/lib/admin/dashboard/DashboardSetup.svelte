@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { Circle, CircleCheck } from '@lucide/svelte';
+	import Circle from '@lucide/svelte/icons/circle';
+	import CircleCheck from '@lucide/svelte/icons/circle-check';
 	import type { SetupView } from '../../server/dashboard/dashboard-types.ts';
 	import type { SetupStep } from '../../widgets.ts';
 	import { joinNames, siteName } from '../access/roles.ts';

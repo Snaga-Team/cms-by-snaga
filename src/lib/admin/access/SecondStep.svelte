@@ -1,5 +1,7 @@
 <script lang="ts">
-	import { ArrowLeft, ArrowRight, KeyRound } from '@lucide/svelte';
+	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
+	import ArrowRight from '@lucide/svelte/icons/arrow-right';
+	import KeyRound from '@lucide/svelte/icons/key-round';
 	import { tick } from 'svelte';
 	import { api } from '../api.ts';
 	import AuthFrame from './AuthFrame.svelte';

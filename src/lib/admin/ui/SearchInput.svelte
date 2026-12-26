@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Search } from '@lucide/svelte';
+	import Search from '@lucide/svelte/icons/search';
 	import type { ComponentProps } from 'svelte';
 	import type { ClassValue } from 'svelte/elements';
 	import Input from './Input.svelte';

@@ -90,6 +90,7 @@ export async function detectType(path: string): Promise<AssetType | undefined> {
 	if (/^RIFF[^]{4}WEBP/.test(head)) return 'webp';
 	if (/^[^]{4}ftypavi[fs]/.test(head)) return 'avif';
 	if (head.startsWith('%PDF-')) return 'pdf';
+	if (head.startsWith('wOF2')) return 'woff2';
 	return undefined;
 }
 

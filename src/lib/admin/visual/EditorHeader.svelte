@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { ArrowLeft, ChevronRight } from '@lucide/svelte';
+	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
+	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import type { Snippet } from 'svelte';
 	import type { ClassValue } from 'svelte/elements';
 	import type { EditorView } from './editor-view.svelte.ts';

@@ -1,6 +1,6 @@
-import { SEO, SETTINGS } from '../../admin-path.ts';
+import { SEO, SETTINGS, THEME } from '../../admin-path.ts';
 import { z } from 'zod';
-import { isImage } from '../../asset-types.ts';
+import { isFont, isImage } from '../../asset-types.ts';
 import { socialImages } from '../../field-types.ts';
 import { findAssets } from './assets.ts';
 import { assetIdsIn, formIdsIn, termIdsIn } from '../blueprints/references-in.ts';
@@ -35,6 +35,13 @@ import {
 	serializeSeo,
 	type SeoSettings,
 } from '../seo/seo-settings.ts';
+import {
+	listStyles,
+	stylePath,
+	swapStyles,
+	themeOf,
+	titleOfStyle,
+} from '../styles/shared-styles.ts';
 import type { SeoOwner } from '../seo/seo-types.ts';
 import { listTaxonomies } from '../taxonomies/taxonomies.ts';
 import { SECTIONS_KIND, TEMPLATES_KIND } from '../templates/templates.ts';
@@ -142,6 +149,16 @@ export async function* findReferences(
 			}
 		}
 	}
+	const developers = themeOf(root).variables;
+	for (const [handle, versions] of await listStyles(root, 'variables', read)) {
+		for (const version of ['live', 'draft'] as const) {
+			const data = versions[version]?.data;
+			if (!refersTo(data?.font)) continue;
+			const title = developers.get(handle)?.title ?? titleOfStyle(handle, data);
+			const place = { collection: THEME, key: handle, locale: '', version };
+			yield { ...place, title, field: 'font', value: data?.font };
+		}
+	}
 	// The last one: a mistake in this file must not hide pictures that the site shows.
 	const { logo } = (await readSettings(root, read)).data;
 	if (refersTo(logo)) {
@@ -233,6 +250,17 @@ export async function rewriteReferences(
 			plan.set(edit.path, edit);
 			continue;
 		}
+		if (collection === THEME) {
+			const path = stylePath(root, 'variables', key, version);
+			const { data, version: seen } = (await readYaml(path, entryDataSchema))!;
+			const next = change(data);
+			const files = await findAssets(root, assetIdsIn(next.font));
+			if (![...files.values()].every(({ type }) => isFont(type))) {
+				problems.add(`${reference.title}: a font takes only WOFF2 files`);
+			}
+			plan.set(path, { path, version: seen, text: serialize(next) });
+			continue;
+		}
 		const kind = kindOf(collection);
 		const path = kind
 			? valuesPath(root, kind, key, locale, version)
@@ -256,5 +284,6 @@ export async function rewriteReferences(
 	}
 	if (problems.size > 0) throw new DoesNotFitError([...problems]);
 
-	await writeAll([...plan.values()]);
+	// A page must not get one font from before the change and another from after it.
+	await swapStyles(root, () => writeAll([...plan.values()]));
 }

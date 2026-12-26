@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { Copy, Download } from '@lucide/svelte';
+	import Copy from '@lucide/svelte/icons/copy';
+	import Download from '@lucide/svelte/icons/download';
 	import { toast } from 'svelte-sonner';
 	import type { BlueprintDraft } from '../../blueprint-draft.ts';
 	import type { BlueprintCheck } from '../../server/blueprints/blueprint-types.ts';

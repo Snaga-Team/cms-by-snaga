@@ -1,20 +1,40 @@
 import { assetUses, defaultAlt } from '../../asset-types.ts';
-import { bindingsOf, fileMisfit, misfit, suppliedTo, type Source } from '../../bindings.ts';
+import {
+	addressMisfit,
+	bindingsOf,
+	fileMisfit,
+	ITEM_ADDRESS,
+	ITEM_EXCERPT,
+	searchFields,
+	misfit,
+	suppliedTo,
+	type Source,
+} from '../../bindings.ts';
 import {
 	BODY,
+	CHILDREN,
+	COLLECTION_LIST,
+	EMPTY_SLOT,
 	compositionProblem,
+	fitsInCard,
+	hasPages,
 	isComposition,
+	isSearchList,
 	labelOfComponent,
 	own,
+	SEARCH,
 	sectionsIn,
 	SHARED,
 	withBody,
+	type Components,
 	type CompositionNode,
 	PAGE_BODY,
 	pageBodyIn,
 } from '../../composition.ts';
+import { entryId } from '../../relations.ts';
 import { richTextToHtml } from '../../rich-text.ts';
-import type { SiteComposition, SiteNode } from '../../site/composition.ts';
+import { listTexts, numbersOf, PAGE_PARAM, QUERY_PARAM } from '../../list-pages.ts';
+import type { SiteComposition, SiteNode, SitePages } from '../../site/composition.ts';
 import { isValues, valueAt } from '../../structure.ts';
 import type { StyleProperty } from '../../style-properties.ts';
 import { entriesOf, partMark } from '../../styles.ts';
@@ -22,16 +42,34 @@ import type { Variable } from '../../theme.ts';
 import { findAssets } from '../assets/assets.ts';
 import type { Auth } from '../access/auth.ts';
 import { isEmpty, typeError } from '../blueprints/field-checks.ts';
-import { readBlueprint, readGlobalBlueprint } from '../blueprints/blueprint-read.ts';
+import { readBlueprint, readGlobalBlueprint, seoTabFields } from '../blueprints/blueprint-read.ts';
 import { type Field } from '../blueprints/blueprint-schema.ts';
 import { listCollections } from '../storage/collections.ts';
 import { componentsOf } from './components.ts';
+import {
+	listKey,
+	listPageOf,
+	queryAt,
+	resultsOf,
+	sectionScope,
+	shownLayout,
+	TEMPLATE_SCOPE,
+} from './list-pages.ts';
 import { originOf, type Project } from '../content/entry-files.ts';
 import { type LiveEntry, type LiveValues } from '../content/live-entries.ts';
 import { findGlobal } from '../globals/globals.ts';
 import { findMenu } from '../navigation/menus.ts';
-import { editedIn, hidesGlobals, isPreview, isPreviewed, nodesIn } from './preview-request.ts';
+import {
+	demoIn,
+	editedIn,
+	hidesGlobals,
+	isPreview,
+	isPreviewed,
+	nodesIn,
+	withPreview,
+} from './preview-request.ts';
 import { findFiles, findImages } from '../assets/public-assets.ts';
+import { countPages, listCards, type Cards } from '../content/entry-cards.ts';
 import { findForms } from '../forms/public-forms.ts';
 import { findEntriesIn, findLink, findPeople } from '../content/public-relations.ts';
 import { findTermsIn } from '../taxonomies/public-terms.ts';
@@ -44,7 +82,9 @@ import {
 	pageCss,
 } from '../styles/shared-styles.ts';
 import { sheetOf } from '../styles/styles.ts';
-import { findSection, layoutOf } from '../templates/templates.ts';
+import { findSection } from '../templates/templates.ts';
+import { textIn } from '../search/search-text.ts';
+import type { ExcerptPart } from '../search/site-search-types.ts';
 import { errorLog } from '../log.ts';
 
 const logError = errorLog('Templates');
@@ -124,10 +164,64 @@ interface Supplied {
 	isInherited: boolean;
 }
 
+/** One card of a Collection List. */
+interface Card extends Omit<Cards, 'entries'> {
+	entry: LiveEntry;
+	/** People edit the first one, and the others repeat it. */
+	isRepeat: boolean;
+	/** In a list of search results. */
+	excerpt?: ExcerptPart[];
+}
+interface ShownCards extends Omit<Cards, 'entries'> {
+	cards: { key: string; entry: LiveEntry; excerpt?: ExcerptPart[] }[];
+	pages: number;
+	/** In the place of the cards. */
+	message?: keyof typeof listTexts;
+}
+/** Undefined while no collection is chosen. */
+async function cardsOf(
+	project: Project,
+	node: CompositionNode,
+	entry: LiveValues,
+	page: number,
+): Promise<ShownCards | undefined> {
+	if (!isSearchList(node)) {
+		const found = await listCards(project, node.props, entry, page);
+		if (!found) return undefined;
+		const cards = found.entries.map((entry) => ({ key: entry.key, entry }));
+		const pages = hasPages(node) ? await countPages(project, node.props, entry) : 1;
+		return { ...found, cards, pages };
+	}
+	const { status, query, results, pages } = await resultsOf(node.props, entry, page);
+	const messages = {
+		asked: 'search_prompt',
+		found: 'search_empty',
+		preparing: 'search_preparing',
+		limited: 'search_limited',
+	} as const;
+	return {
+		fields: searchFields,
+		hasPages: true,
+		pages,
+		// Without a query it is a sample, and a canvas without one says what to do.
+		...(results.length === 0 && (query || status !== 'found') && { message: messages[status] }),
+		// A card has nothing else: the entries are of several collections.
+		cards: results.map(({ entry, title, excerpt }) => ({
+			key: entryId(entry.collection, entry.key),
+			entry: {
+				...entry,
+				data: { title, [ITEM_EXCERPT]: excerpt.map(({ text }) => text).join('') },
+				inherited: [],
+			},
+			excerpt,
+		})),
+	};
+}
+
 /** Reads the sources of properties. Undefined when there is nothing to show. */
 function supplier(project: Project, entry: LiveValues, entryFields: readonly Field[]) {
 	const { root } = project;
-	return async (prop: Field, source: Source): Promise<Supplied | undefined> => {
+	return async (prop: Field, source: Source, card?: Card): Promise<Supplied | undefined> => {
 		const take = (
 			fields: readonly Field[],
 			handle: string,
@@ -139,6 +233,14 @@ function supplier(project: Project, entry: LiveValues, entryFields: readonly Fie
 			return { value, isInherited: from.inherited.includes(handle) };
 		};
 		if ('entry' in source) return take(entryFields, source.entry, entry);
+		if ('item' in source) {
+			if (source.item !== ITEM_ADDRESS) {
+				return card && take(card.fields, source.item, card.entry);
+			}
+			if (!card?.hasPages || addressMisfit(prop)) return undefined;
+			const { collection, key } = card.entry;
+			return { value: [{ entry: entryId(collection, key) }], isInherited: false };
+		}
 		if ('global' in source) {
 			if (hidesGlobals()) return undefined;
 			const fields = (await readGlobalBlueprint(root, source.global))?.fields ?? [];
@@ -171,7 +273,48 @@ function readable(value: unknown, where: string): CompositionNode[] | undefined 
 	return undefined;
 }
 
+/** A text of a list, which a binding can give too. */
+async function listTextOf(
+	supply: ReturnType<typeof supplier>,
+	components: Components,
+	node: CompositionNode,
+	handle: keyof typeof listTexts,
+): Promise<string> {
+	const prop = own(components, COLLECTION_LIST)!.fields.find((one) => one.handle === handle)!;
+	const source = own(bindingsOf(node), handle);
+	const given = source && suppliedTo(prop, (await supply(prop, source))?.value);
+	const value = [given, node.props?.[handle]].find(
+		(one) => typeof one === 'string' && one.trim() !== '',
+	);
+	return (value as string | undefined) ?? listTexts[handle];
+}
+/** Texts of the links between pages. */
+async function pageTextsOf(
+	supply: ReturnType<typeof supplier>,
+	components: Components,
+	node: CompositionNode,
+) {
+	const read = (handle: keyof typeof listTexts) => listTextOf(supply, components, node, handle);
+	return {
+		previous: await read('previous'),
+		next: await read('next'),
+		name: await read('page_name'),
+	};
+}
+
+/** The page of the list that the address names, for the title and the canonical address. */
+export async function findListPage(project: Project, entry: LiveValues) {
+	const { list, number = 1 } = (await listPageOf(project, entry)) ?? {};
+	if (!list || number === 1) return undefined;
+	const supply = supplier(project, entry, await fieldsOf(project, entry));
+	return { number, name: (await pageTextsOf(supply, componentsOf(project.root), list.node)).name };
+}
+
 interface Kind {
+	/** Where the elements are kept, see `listKey`. */
+	scope: string;
+	/** The page has nothing but a shared section, so its list is the one with pages. */
+	isAlone?: boolean;
 	/** Set for elements that the person edits now. */
 	mark: string | undefined;
 	/** The value of the element was written in the origin locale. */
@@ -180,6 +323,8 @@ interface Kind {
 	body?: SiteNode[];
 	/** The elements are of a shared section, which has no others inside. */
 	isShared?: boolean;
+	/** For the search: `props` are only the text of the element, see `findPageText`. */
+	isForText?: boolean | undefined;
 	sheet: PageSheet;
 }
 /** The CSS of all elements of a page. */
@@ -240,13 +385,20 @@ async function readNodes(
 	entry: LiveValues,
 	entryFields: readonly Field[],
 	nodes: readonly CompositionNode[],
-	{ mark, isInherited, body, isShared, sheet }: Kind,
+	{ scope, isAlone, mark, isInherited, body, isShared, isForText, sheet }: Kind,
 ): Promise<SiteNode[]> {
 	const components = body ? withBody(componentsOf(project.root)) : componentsOf(project.root);
 	const readProps = reader(project, accounts);
 	const supply = supplier(project, entry, entryFields);
-	/** Classes for the parts of the element. In the editor every part has a mark too. */
-	const readStyles = async (node: CompositionNode, parts: Record<string, string>) => {
+	/**
+	 * Classes for the parts of the element. In the editor every part has a mark too. A card that
+	 * repeats the first one has the same rules, so they stand in the CSS once.
+	 */
+	const readStyles = async (
+		node: CompositionNode,
+		parts: Record<string, string>,
+		isRepeat: boolean,
+	) => {
 		const { id } = node;
 		const { shared, rules } = sheet;
 		const addresses = await picturesOf(project, entry, [node]);
@@ -262,7 +414,7 @@ async function readNodes(
 		const classes = Object.keys(parts).flatMap((part) => {
 			const names = [
 				found && own(found.classes, part),
-				mark !== undefined && partMark(id, part),
+				mark !== undefined && !isRepeat && partMark(id, part),
 			].filter(Boolean);
 			return names.length > 0 ? [[part, names.join(' ')] as const] : [];
 		});
@@ -279,49 +431,164 @@ async function readNodes(
 			: await findSection(project.root, section, variant);
 		if (!inside && mark === undefined && !edit) return [];
 		const children = await readNodes(project, accounts, entry, [], inside ?? [], {
+			scope: sectionScope(section, variant),
+			...(isAlone && { isAlone }),
 			mark: edit && 'editor',
 			isInherited: () => false,
 			isShared: true,
+			isForText,
 			sheet,
 		});
 		const shown = { ...place, props: {}, slots: { children } };
 		// The form of a global set finds the part of the page by the name of its section.
 		return [editedIn('globals') ? { ...shown, section } : shown];
 	};
-	const read = async (node: CompositionNode): Promise<SiteNode[]> => {
+	/** Which entries a list shows, and links to the others. */
+	const readList = async (
+		node: CompositionNode,
+	): Promise<{ found: ShownCards | undefined; pages?: SitePages }> => {
+		const here = hasPages(node) ? await listPageOf(project, entry) : undefined;
+		if (!here || !(isAlone || here.list?.key === listKey(scope, node.id))) {
+			return { found: await cardsOf(project, node, entry, 1) };
+		}
+		const { number: page = 1, pathname, query } = here;
+		const found = await cardsOf(project, node, entry, page);
+		const total = found?.pages ?? 1;
+		if (total === 1) return { found };
+		const { previous, next, name } = await pageTextsOf(supply, components, node);
+		const address = withPreview(pathname);
+		const hrefOf = (number: number) => {
+			const params = new URLSearchParams({
+				...(query !== null && { [QUERY_PARAM]: query }),
+				...(number > 1 && { [PAGE_PARAM]: String(number) }),
+			});
+			if (params.size === 0) return address;
+			return `${address}${address.includes('?') ? '&' : '?'}${params}`;
+		};
+		return {
+			found,
+			pages: {
+				name,
+				...(page > 1 && { previous: { href: hrefOf(page - 1), label: previous } }),
+				...(page < total && { next: { href: hrefOf(page + 1), label: next } }),
+				numbers: numbersOf(page, total).map((number) =>
+					number === undefined
+						? undefined
+						: { number, href: hrefOf(number), isCurrent: number === page },
+				),
+			},
+		};
+	};
+	const read = async (node: CompositionNode, card?: Card): Promise<SiteNode[]> => {
 		const { id, component } = node;
+		// Only a file edited by hand can have it: the server does not take it.
+		if (card !== undefined && !fitsInCard(component)) return [];
+		const isRepeat = card?.isRepeat ?? false;
+		const shownMark = isRepeat ? undefined : mark;
 		// It is no element: `addPageCss` gives its styles to the page.
 		if (component === PAGE_BODY) return [];
 		const info = own(components, component);
 		const label = labelOfComponent(components, component);
-		const place = { id, component, label, ...(mark !== undefined && { mark }) };
+		const place = { id, component, label, ...(shownMark !== undefined && { mark: shownMark }) };
 		if (body && component === BODY) return [{ ...place, props: {}, slots: { children: body } }];
 		if (component === SHARED && !isShared) return readShared(node, place);
 		// Visitors do not have to know.
-		if (!info) return mark === undefined ? [] : [{ ...place, props: undefined, slots: {} }];
+		if (!info) return shownMark === undefined ? [] : [{ ...place, props: undefined, slots: {} }];
+		const readSlot = async (slot: string, card?: Card) =>
+			(await Promise.all((own(node.slots ?? {}, slot) ?? []).map((one) => read(one, card)))).flat();
+		// Cards tell about other entries, which are found by themselves, and a form about its answers.
+		if (isForText && [COLLECTION_LIST, 'form', SEARCH].includes(component)) return [];
+		if (component === COLLECTION_LIST) {
+			const { found, pages } = await readList(node);
+			const cards = await Promise.all(
+				(found?.cards ?? []).map(async ({ key, ...card }, index) => ({
+					key,
+					nodes: await readSlot(CHILDREN, { ...found!, ...card, isRepeat: index > 0 }),
+				})),
+			);
+			const { message } = found ?? {};
+			// Only an answer can be empty. A person who edits the page can look at it at any time.
+			const isEmptyList =
+				cards.length === 0 && (message === undefined || message === 'search_empty');
+			const instead =
+				found && (isEmptyList || mark !== undefined) ? await readSlot(EMPTY_SLOT) : [];
+			const says =
+				message && !(isEmptyList && instead.length > 0)
+					? await listTextOf(supply, components, node, message)
+					: undefined;
+			// Without all of it nothing is left of the list, and the editor says why.
+			if (
+				mark === undefined &&
+				instead.length === 0 &&
+				says === undefined &&
+				!cards.some(({ nodes }) => nodes.length > 0)
+			) {
+				return [];
+			}
+			const look = await readStyles(node, info.styles, false);
+			return [
+				{
+					...place,
+					...look,
+					props: {},
+					slots: instead.length > 0 ? { [EMPTY_SLOT]: instead } : {},
+					...(found && { cards }),
+					...(says !== undefined && { message: says }),
+					...(mark !== undefined && isSearchList(node) && { isSearch: true }),
+					...(pages && { pages }),
+				},
+			];
+		}
 		const slots = await Promise.all(
-			Object.keys(info.slots).map(async (slot) => [
-				slot,
-				(await Promise.all((own(node.slots ?? {}, slot) ?? []).map(read))).flat(),
-			]),
+			Object.keys(info.slots).map(async (slot) => [slot, await readSlot(slot, card)]),
 		);
 		const data: Record<string, unknown> = { ...node.props };
 		const inherited = new Set(Object.keys(data).filter((prop) => isInherited(id, prop)));
+		const excerpts: NonNullable<SiteNode['excerpts']> = {};
 		for (const [handle, source] of Object.entries(bindingsOf(node))) {
+			// Nothing tells the search that the text of a file changed.
+			if (isForText && 'file' in source) continue;
 			const prop = info.fields.find((one) => one.handle === handle);
-			const found = prop && (await supply(prop, source));
+			const found = prop && (await supply(prop, source, card));
 			const value = found && suppliedTo(prop, found.value);
 			// Without a value from there the own one is shown.
 			if (isEmpty(value) || typeError(prop!, value)) continue;
 			data[handle] = value;
+			if ('item' in source && source.item === ITEM_EXCERPT && card?.excerpt) {
+				excerpts[handle] = card.excerpt;
+			}
 			if (found!.isInherited) inherited.add(handle);
 			else inherited.delete(handle);
 		}
-		const props = await readProps(info.fields, { ...entry, data, inherited: [...inherited] });
-		const look = await readStyles(node, info.styles);
-		return [{ ...place, ...look, props, slots: Object.fromEntries(slots) }];
+		const values = { ...entry, data, inherited: [...inherited] };
+		if (isForText) {
+			return [
+				{
+					...place,
+					props: { text: await textIn(project, info.fields, values) },
+					slots: Object.fromEntries(slots),
+				},
+			];
+		}
+		const props = await readProps(info.fields, values);
+		if (component === SEARCH) {
+			const { href } = (props.page ?? {}) as { href?: string };
+			// Without a page to open visitors have no use for it, and the editor says so.
+			if (href === undefined && shownMark === undefined) return [];
+			if (href !== undefined) props.query = queryAt(href);
+		}
+		const look = await readStyles(node, info.styles, isRepeat);
+		return [
+			{
+				...place,
+				...look,
+				props,
+				slots: Object.fromEntries(slots),
+				...(Object.keys(excerpts).length > 0 && { excerpts }),
+			},
+		];
 	};
-	return (await Promise.all(nodes.map(read))).flat();
+	return (await Promise.all(nodes.map((node) => read(node)))).flat();
 }
 
 const withSheet = (
@@ -346,6 +613,25 @@ async function fieldsOf({ root }: Project, entry: LiveValues): Promise<Field[]> 
 const pageFieldOf = (fields: readonly Field[]) =>
 	fields.find(({ type }) => type === 'visual_editor')?.handle;
 
+/** One component with trial values, on a page with nothing else. Undefined on every other page. */
+async function findDemo(
+	project: Project,
+	accounts: Accounts,
+	entry: LiveValues,
+): Promise<SiteComposition | undefined> {
+	const demo = demoIn();
+	if (!demo || !isPreviewed(entry as LiveEntry)) return undefined;
+	const sheet = await openSheet(project);
+	await addPageCss(project, entry, [], sheet);
+	const nodes = await readNodes(project, accounts, entry, [], demo, {
+		scope: 'demo',
+		mark: 'editor',
+		isInherited: () => false,
+		sheet,
+	});
+	return { ...withSheet(nodes, sheet), isDemo: true };
+}
+
 /**
  * Elements of a page with values as components need them: pictures and links have addresses, a
  * formatted text is HTML. Values that no field describes stay in the file.
@@ -358,7 +644,10 @@ export async function findComposition(
 	mark = isPreview() && !editsLayout() ? field : undefined,
 	/** The look of the page comes together with that of the template then. */
 	inLayout = false,
+	isForText = false,
 ): Promise<SiteComposition> {
+	const demo = await findDemo(project, accounts, entry);
+	if (demo) return demo;
 	const where = `The composition “${field}” of “${entry.data.title}”`;
 	const nodes = readable(valueAt(entry.data, field), where) ?? [];
 	const fields = await fieldsOf(project, entry);
@@ -368,7 +657,7 @@ export async function findComposition(
 	const isInherited = inheritedIn(entry, field.split('.')[0]!);
 	const sheet = await openSheet(project);
 	if (isPage && !inLayout) await addPageCss(project, entry, [nodes], sheet);
-	const kind = { mark, isInherited, sheet };
+	const kind = { scope: field, mark, isInherited, isForText, sheet };
 	const found = await readNodes(project, accounts, entry, fields, nodes, kind);
 	return withSheet(found, sheet, pageMark);
 }
@@ -381,11 +670,14 @@ export async function findLayout(
 	project: Project,
 	accounts: Accounts,
 	entry: LiveEntry,
+	isForText = false,
 ): Promise<SiteComposition | undefined> {
+	const demo = await findDemo(project, accounts, entry);
+	if (demo) return demo;
 	const isSample = isPreviewed(entry);
 	const template = isSample ? editedIn('templates') : undefined;
 	const edited = template && nodesIn(template);
-	const layout = edited ?? (await layoutOf(project.root, entry.collection, entry.data));
+	const layout = await shownLayout(project, entry);
 	const fields = await fieldsOf(project, entry);
 	const editor = pageFieldOf(fields);
 	const section = isSample ? editedIn('sections') : undefined;
@@ -396,23 +688,76 @@ export async function findLayout(
 		if (!sectionsIn(all).some((one) => one.section === section.handle)) {
 			// No place on this page has it, so it is shown alone.
 			const alone = { id: 'section', component: SHARED, props: { section: section.handle } };
-			const kind = { mark: undefined, isInherited: () => false, sheet };
+			const kind = {
+				scope: TEMPLATE_SCOPE,
+				isAlone: true,
+				mark: undefined,
+				isInherited: () => false,
+				sheet,
+			};
 			return withSheet(await readNodes(project, accounts, entry, fields, [alone], kind), sheet);
 		}
 	}
 	const nodes = layout && (readable(layout, 'A template') ?? []);
 	if (!nodes) return undefined;
 	const body: SiteComposition = editor
-		? await findComposition(project, accounts, entry, editor, undefined, true)
+		? await findComposition(project, accounts, entry, editor, undefined, true, isForText)
 		: { nodes: [] };
 	const all = await readNodes(project, accounts, entry, fields, nodes, {
+		scope: TEMPLATE_SCOPE,
 		mark: edited && 'editor',
 		isInherited: () => false,
 		body: body.nodes,
+		isForText,
 		sheet,
 	});
 	if (body.css) sheet.rules.add(body.css);
 	const own = editor && entry.data[editor];
 	await addPageCss(project, entry, [nodes, isComposition(own) ? own : []], sheet);
 	return withSheet(all, sheet, edited ? 'editor' : body.mark);
+}
+
+const textsOf = (nodes: readonly SiteNode[]): string[] =>
+	nodes.flatMap(({ props, slots }) => [
+		typeof props?.text === 'string' ? props.text : '',
+		...Object.values(slots).flatMap(textsOf),
+	]);
+/** The search has them elsewhere, or a page does not show them. */
+const notInText = () => new Set(['title', 'slug', ...seoTabFields().map(({ handle }) => handle)]);
+
+/**
+ * What visitors read on the page of an entry besides its title. Without a template the site has its
+ * own markup, and then it is the text of all fields that the form shows.
+ */
+export async function findPageText(project: Project, entry: LiveEntry): Promise<string> {
+	const nobody: Accounts = { account: () => undefined };
+	const layout = await findLayout(project, nobody, entry, true);
+	if (layout) return textsOf(layout.nodes).filter(Boolean).join('\n');
+	const collection = (await listCollections(project.root)).find(
+		({ handle }) => handle === entry.collection,
+	);
+	if (!collection) return '';
+	const { fields, tabs } = await readBlueprint(project.root, collection);
+	const others = notInText();
+	return textIn(
+		project,
+		fields.filter(({ handle }) => !others.has(handle)),
+		entry,
+		{
+			tabs,
+			skipsHidden: true,
+			readElements: async (path) => {
+				const { nodes } = await findComposition(
+					project,
+					nobody,
+					entry,
+					path,
+					undefined,
+					false,
+					true,
+				);
+				return textsOf(nodes).filter(Boolean).join('\n');
+			},
+		},
+	);
 }

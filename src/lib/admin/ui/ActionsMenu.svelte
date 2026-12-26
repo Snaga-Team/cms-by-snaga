@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { EllipsisVertical } from '@lucide/svelte';
+	import EllipsisVertical from '@lucide/svelte/icons/ellipsis-vertical';
 	import type { Snippet } from 'svelte';
 	import Button from './Button.svelte';
 	import DropdownMenu from './DropdownMenu.svelte';

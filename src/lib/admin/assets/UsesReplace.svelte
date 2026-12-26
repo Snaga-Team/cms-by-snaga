@@ -1,7 +1,7 @@
 <!-- New contents for the same file. The window keeps the chosen one. -->
 <script lang="ts">
-	import { ArrowDown } from '@lucide/svelte';
-	import { assetTypes, formatSize } from '../../asset-types.ts';
+	import ArrowDown from '@lucide/svelte/icons/arrow-down';
+	import { acceptedFiles, assetTypes, formatSize } from '../../asset-types.ts';
 	import type { AssetRow } from '../../server/assets/assets-types.ts';
 	import { sentences, type impactOf } from './asset-impact.ts';
 	import Alert from '../ui/Alert.svelte';
@@ -53,7 +53,7 @@
 	bind:this={input}
 	type="file"
 	hidden
-	accept={assetTypes[asset.type].mime}
+	accept={acceptedFiles([asset.type])}
 	onchange={(event) => {
 		const [next] = event.currentTarget.files ?? [];
 		if (next) onchoose(next);

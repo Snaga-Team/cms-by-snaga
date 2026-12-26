@@ -1,5 +1,12 @@
 import { assetUses } from './asset-types.ts';
-import { entryIds, formIds, linkIn, userIds } from './relations.ts';
+import {
+	collectionHandles,
+	collectionName,
+	entryIds,
+	formIds,
+	linkIn,
+	userIds,
+} from './relations.ts';
 import { isRichText, textOf } from './rich-text.ts';
 import { labelFrom } from './blueprint-draft.ts';
 import { isComposition, isLocalPage, LOCAL, showComposition, showStyles } from './composition.ts';
@@ -76,6 +83,13 @@ export function showValue(value: unknown, names: Names = {}): string {
 	const terms = termIds(value);
 	if (terms.length > 0)
 		return terms.map((id) => names[id]?.name ?? `Unknown term ${id}`).join('\n');
+	const collections = collectionHandles(value);
+	if (collections.length > 0) {
+		// The handle would say what is closed to this person.
+		return collections
+			.map((handle) => names[collectionName(handle)]?.name ?? 'Closed or deleted collection')
+			.join('\n');
+	}
 	const others = [...entryIds(value), ...userIds(value), ...formIds(value)];
 	if (others.length > 0) return others.map((id) => names[id]?.name ?? `Unknown ${id}`).join('\n');
 	if (Array.isArray(value) && value.every((item) => typeof item === 'string')) {

@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { Check, TriangleAlert } from '@lucide/svelte';
+	import Check from '@lucide/svelte/icons/check';
+	import TriangleAlert from '@lucide/svelte/icons/triangle-exclamation-point';
 	import type { Snippet } from 'svelte';
 	import { toast } from 'svelte-sonner';
 	import { changesOf, showValue } from '../../merge.ts';

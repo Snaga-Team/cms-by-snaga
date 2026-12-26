@@ -1,9 +1,10 @@
+import { SEARCH_LIST, searchFields } from '../../bindings.ts';
 import type { ApiContext } from '../api-context.ts';
 import { json } from '@sveltejs/kit';
 import { z } from 'zod';
 import { compositionProblem, type CompositionNode } from '../../composition.ts';
 import { can, canSection, type Access } from '../access/access.ts';
-import { readGlobalBlueprint } from '../blueprints/blueprint-read.ts';
+import { readBlueprint, readGlobalBlueprint } from '../blueprints/blueprint-read.ts';
 import { termIdsIn } from '../blueprints/references-in.ts';
 import { listCollections, type Collection } from '../storage/collections.ts';
 import { CLOSED_TERMS, knowsTerms } from '../content/content-errors.ts';
@@ -33,7 +34,13 @@ import { findGlobal, GLOBAL_SETS, listSets, type GlobalSet } from '../globals/gl
 import { globalsError, newSetFields } from '../globals/globals-api.ts';
 import { leaseActions, NotEditorError, requireEditor, useLease } from './leases.ts';
 import { previewEdit } from '../visual/preview.ts';
-import { MOST_CHOICES, relatedChoices, relatedProblem, sourceProblem } from '../content/related.ts';
+import {
+	listable,
+	MOST_CHOICES,
+	relatedChoices,
+	relatedProblem,
+	sourceProblem,
+} from '../content/related.ts';
 import { apiError, forbidden, notFound, readBody } from '../responses.ts';
 import type { People } from '../content/review-api.ts';
 import type { DeletedThings } from '../taxonomies/taxonomies-types.ts';
@@ -69,7 +76,7 @@ import type {
 	LeaseView,
 	Sample,
 	TemplateSamples,
-	SourceSet,
+	SourcesView,
 	TemplateList,
 	TemplatePreview,
 	TemplateRow,
@@ -79,13 +86,15 @@ import type {
 
 const newTemplateSchema = z.strictObject({ ...newSetFields, collection: z.string() });
 const newVariantSchema = z.strictObject(newSetFields);
+export const nameOfPerson = (people: Pick<People, 'account'>) => (id: string) =>
+	people.account(id)?.name ?? 'A deleted user';
 export function showLease(
 	lease: ReturnType<typeof useLease>,
 	access: Access,
 	people: Pick<People, 'account'>,
 	userId: string,
 ): LeaseView {
-	const person = (id: string) => ({ id, name: people.account(id)?.name ?? 'A deleted user' });
+	const person = (id: string) => ({ id, name: nameOfPerson(people)(id) });
 	const isMine = lease?.by === userId;
 	return {
 		editor: lease && person(lease.by),
@@ -117,7 +126,10 @@ const previewSchema = z.strictObject({
 	sample: z.strictObject({ collection: z.string(), key: z.string(), locale: z.string() }),
 });
 
-/** Answers `/admin/api/sources`: global sets for bindings, with their live values. */
+/**
+ * Answers `/admin/api/sources`: global sets for bindings, with their live values, and the fields of
+ * collections in lists.
+ */
 export async function handleSourcesApi({
 	project,
 	access,
@@ -126,15 +138,29 @@ export async function handleSourcesApi({
 }: Pick<ApiContext, 'project' | 'access' | 'request' | 'query'>): Promise<Response> {
 	if (request.method !== 'GET') return notFound();
 	const locale = query.get('locale') ?? originOf(project);
-	const sets: SourceSet[] = [];
+	const globals: SourcesView['globals'] = [];
 	if (canSection(access, 'globals', 'view')) {
 		for (const { handle, title } of await listSets(project.root, GLOBAL_SETS)) {
 			const fields = (await readGlobalBlueprint(project.root, handle))?.fields ?? [];
 			const values = (await findGlobal(project, handle, locale))?.data ?? {};
-			sets.push({ handle, title, fields, values });
+			globals.push({ handle, title, fields, values });
 		}
 	}
-	return json(sets satisfies SourceSet[]);
+	const collections = await Promise.all(
+		(await listable(project, access)).map(async (one) => ({
+			handle: one.handle,
+			title: one.title,
+			fields: (await readBlueprint(project.root, one)).fields,
+			hasPages: one.route !== undefined,
+		})),
+	);
+	collections.push({
+		handle: SEARCH_LIST,
+		title: 'Search results',
+		fields: [...searchFields],
+		hasPages: true,
+	});
+	return json({ globals, collections } satisfies SourcesView);
 }
 
 /** Where a template or a section is used. Only what the person may see. */
@@ -477,7 +503,7 @@ export async function handleLayoutsApi(
 			}
 			const problem =
 				(await relatedProblem(project, access, people, userId, [sent], readSeen)) ??
-				sourceProblem(access, sent, await readSeen());
+				(await sourceProblem(project, access, sent, await readSeen()));
 			return problem ? forbidden(problem) : undefined;
 		};
 		if (action === 'preview' && method === 'POST') {

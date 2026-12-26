@@ -1,6 +1,7 @@
+import { readFile } from 'node:fs/promises';
 import { json } from '@sveltejs/kit';
 import { z } from 'zod';
-import { assetIdPattern } from '../../asset-types.ts';
+import { assetIdPattern, assetTypes, isFont } from '../../asset-types.ts';
 import { canSection, type Access } from '../access/access.ts';
 import {
 	AssetNotFoundError,
@@ -13,7 +14,8 @@ import {
 } from './asset-changes.ts';
 import { handleAssetImageApi, isImageAction } from './asset-images-api.ts';
 import { toRow, uploadError } from './asset-answers.ts';
-import { findAssets, listContainers, type Container } from './assets.ts';
+import { findAssets, listContainers, localOriginal, type Asset, type Container } from './assets.ts';
+import { DamagedFileError, hashPattern } from './images.ts';
 import { swapReference } from '../blueprints/references-in.ts';
 import type { EntryData, Project } from '../content/entry-files.ts';
 import { inWriteQueue } from '../storage/files.ts';
@@ -50,6 +52,24 @@ function reassign(root: string, container: string, id: string, to: string, guard
 	});
 }
 
+/** For a sample in the admin. By hash, so a former version has an address too. */
+async function showFont(root: string, asset: Asset, hash: string): Promise<Response> {
+	if (!isFont(asset.type) || !hashPattern.test(hash)) return notFound();
+	try {
+		const path = await localOriginal(root, asset, hash);
+		if (!path) return notFound();
+		return new Response(await readFile(path), {
+			headers: {
+				'content-type': assetTypes[asset.type].mime,
+				'x-content-type-options': 'nosniff',
+				'cache-control': 'private, max-age=86400',
+			},
+		});
+	} catch (error) {
+		return error instanceof DamagedFileError ? notFound() : diskError(error);
+	}
+}
+
 /** `assets/<container>/files/<id>…`. The person may see the library. */
 export async function handleAssetApi(
 	root: string,
@@ -70,6 +90,10 @@ export async function handleAssetApi(
 	if (asset?.container !== handle) return notFound();
 	if (action === 'uses' && method === 'GET') {
 		return json(await describeUses(root, await review(root, access, asset)));
+	}
+
+	if (action === 'font' && method === 'GET') {
+		return showFont(root, asset, query.get('hash') ?? '');
 	}
 
 	if (isImageAction(method, action)) {

@@ -11,6 +11,8 @@ import {
 	assetTypeNames,
 	assetTypes,
 	formatSize,
+	FONT_ADVICE,
+	isFont,
 	isImage,
 	type AssetType,
 } from '../../asset-types.ts';
@@ -33,6 +35,7 @@ import {
 	type Variant,
 	type VariantFormat,
 } from './images.ts';
+import { isOtherFont, readFont } from './fonts.ts';
 import { DiskError } from './s3.ts';
 import { errorLog } from '../log.ts';
 
@@ -80,6 +83,14 @@ export type Container = z.infer<typeof containerSchema> & {
 	root: string;
 };
 
+const weightSchema = z.number().int().min(1).max(1000);
+const fontSchema = z.strictObject({
+	family: z.string().optional(),
+	minWeight: weightSchema,
+	maxWeight: weightSchema,
+	style: z.enum(['normal', 'italic']),
+});
+
 /** Lies next to the file as `<name>.yaml`. The id stays when the file is renamed or moved. */
 export const assetSchema = z.strictObject({
 	id: z.string().regex(assetIdPattern),
@@ -98,6 +109,8 @@ export const assetSchema = z.strictObject({
 	description: z.record(z.string(), z.string()).optional(),
 	/** What the picture shows. */
 	alt: z.record(z.string(), z.string()).optional(),
+	/** Read from a font file. */
+	font: fontSchema.optional(),
 	created: z.iso.datetime(),
 	author: z.string().optional(),
 });
@@ -116,7 +129,7 @@ interface Library {
 
 /** The reason is meant for the person who uploads. */
 export class UploadError extends Error {
-	readonly code: 'unsupported' | 'too-large' | 'empty' | 'same';
+	readonly code: 'unsupported' | 'font' | 'too-large' | 'empty' | 'same';
 	constructor(code: UploadError['code'], message: string) {
 		super(message);
 		this.code = code;
@@ -287,15 +300,13 @@ export async function uploadAsset(root: string, upload: Upload): Promise<Uploade
 	const temporary = await disk.temporary();
 	try {
 		const { hash, size } = await receive(body, temporary, container.maxSize * 1024 * 1024);
-		const type = await detectType(temporary);
-		if (!type || !container.types.includes(type)) {
-			throw new UploadError('unsupported', 'Unsupported format');
-		}
+		const type = await requireType(temporary, container.types);
 		if (!upload.copy) {
 			const existing = await findByHash(root, hash);
 			if (existing) return { existing };
 		}
 		const dimensions = await readDimensions(temporary, type);
+		const font = isFont(type) ? await readFont(temporary) : undefined;
 		const edit = dimensions && (await presetEdit(container, temporary, dimensions));
 		if (isImage(type)) await prepareVariants(root, temporary, { hash, edit });
 
@@ -314,6 +325,7 @@ export async function uploadAsset(root: string, upload: Upload): Promise<Uploade
 				hash,
 				...dimensions,
 				...(edit && { edit }),
+				...(font && { font }),
 				created: new Date().toISOString(),
 				author: upload.author,
 			};
@@ -324,6 +336,16 @@ export async function uploadAsset(root: string, upload: Upload): Promise<Uploade
 	} finally {
 		await rm(temporary, { force: true });
 	}
+}
+
+/** The format of a sent file, if it is one of these. */
+export async function requireType(path: string, types: readonly AssetType[]): Promise<AssetType> {
+	const type = await detectType(path);
+	if (type && types.includes(type)) return type;
+	if (types.some(isFont) && (await isOtherFont(path))) {
+		throw new UploadError('font', FONT_ADVICE);
+	}
+	throw new UploadError('unsupported', 'Unsupported format');
 }
 
 /** What the preset of the container does to a new picture. Undefined for WebP, which is usual. */

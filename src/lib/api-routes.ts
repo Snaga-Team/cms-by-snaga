@@ -72,8 +72,9 @@ import type {
 } from './server/seo/seo-types.ts';
 import type { SettingsView } from './server/settings/settings-types.ts';
 import type { CreatedShare, ShareView } from './server/visual/share-types.ts';
-import type { StyleReview, StyleUsage } from './server/styles/style-impact.ts';
-import type { StyleLibrary } from './server/styles/styles-types.ts';
+import type { ComponentList, ComponentView, DemoPreview } from './server/visual/demo-types.ts';
+import type { StyleReview, StyleUsage, VariablesReview } from './server/styles/style-impact.ts';
+import type { StyleLibrary, StyleTrial } from './server/styles/styles-types.ts';
 import type {
 	DeliveryState,
 	ErasePlan,
@@ -91,7 +92,7 @@ import type { TemplateUsage } from './server/templates/template-impact.ts';
 import type {
 	LayoutChoices,
 	LeaseView,
-	SourceSet,
+	SourcesView,
 	TemplateList,
 	TemplatePreview,
 	TemplateSamples,
@@ -237,7 +238,7 @@ interface Fixed {
 	'GET settings': SettingsView;
 	'PUT settings': SettingsView;
 	'DELETE settings/deleted-sites/*': SettingsView;
-	'GET sources': SourceSet[];
+	'GET sources': SourcesView;
 
 	'GET seo/settings': SeoSettingsView;
 	'POST seo/settings/lease': LeaseView;
@@ -247,6 +248,9 @@ interface Fixed {
 	'GET seo/redirects': RedirectList;
 
 	'GET styles': StyleLibrary;
+	'GET styles/samples': SampleChoices;
+	'GET styles/drafts': VariablesReview;
+	'POST styles/drafts/publish': StyleLibrary;
 
 	'GET taxonomies': TaxonomyList;
 	'GET taxonomies/*': TermList;
@@ -266,6 +270,10 @@ interface Fixed {
 	'POST users/*/disable': UserView;
 	'POST users/*/end-sessions': UserView;
 
+	'GET components': ComponentList;
+	'GET components/*': ComponentView;
+	'GET components/*/usage': StyleUsage;
+	'POST components/*/preview': DemoPreview;
 	'GET utilities': UtilitiesView;
 	'POST utilities/cache': UtilitiesView;
 	'GET utilities/logs': LogPage;
@@ -306,6 +314,8 @@ type Areas = {
 	[Kind in StyleKind as `POST styles/${Kind}/*/review`]: StyleReview;
 } & {
 	[Kind in StyleKind as `GET styles/${Kind}/*/usage`]: StyleUsage;
+} & {
+	[Kind in StyleKind as `POST styles/${Kind}/*/preview`]: StyleTrial;
 } & {
 	[Kind in StyleKind as `POST styles/${Kind}/*/lease`]: LeaseView;
 };

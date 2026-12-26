@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Check } from '@lucide/svelte';
+	import Check from '@lucide/svelte/icons/check';
 	import { untrack } from 'svelte';
 	import {
 		ANY_CONTAINER,
@@ -155,13 +155,20 @@
 <Dialog
 	bind:open
 	{title}
-	description={container && `${container.title} / ${listTypes(types)}`}
+	description={container && types.length > 0
+		? `${container.title} / ${listTypes(types)}`
+		: undefined}
 	class="max-w-160"
 >
 	{#if result?.status === 404 && folder === field.folder && !isAnywhere}
 		<Empty
 			title="The place for these files does not exist"
 			text="The blueprint names {[field.container, field.folder].filter(Boolean).join(' / ')}."
+		/>
+	{:else if library && isAnywhere && field.types && containerOptions.length === 0}
+		<Empty
+			title="No container takes {listTypes(field.types)}"
+			text="Allow this type in a container of Assets, or create one for it. Then come back here."
 		/>
 	{:else}
 		<div class="flex flex-col gap-4">

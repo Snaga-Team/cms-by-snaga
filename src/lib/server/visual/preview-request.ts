@@ -21,6 +21,8 @@ export interface PreviewRequest {
 	entry: LiveEntry;
 	/** With them the entry is only an example of where they are shown. */
 	edits: Edit[];
+	/** One component with trial values, in the place of the elements of the entry. */
+	demo?: CompositionNode[] | undefined;
 	/** Whether the person may know what global sets say. */
 	seesGlobals: boolean;
 	/**
@@ -68,6 +70,9 @@ export const editedIn = (area: Edit['area'], handle?: string): Edit | undefined 
 		?.edits.find((one) => one.area === area && (handle === undefined || one.handle === handle));
 
 export const styledIn = (): PreviewRequest['styles'] => requests.getStore()?.styles;
+
+/** What the preview shows instead of a page, see `demos.ts`. */
+export const demoIn = (): PreviewRequest['demo'] => requests.getStore()?.demo;
 
 /** Elements of a template or of a section, if the preview is about its layout. */
 export const nodesIn = ({ data }: Edit) => (data.editor ?? []) as CompositionNode[];

@@ -1,6 +1,6 @@
 {
 	"name": "@snaga/cms",
-	"version": "0.1.1",
+	"version": "0.2.0",
 	"description": "A CMS for SvelteKit sites, with a visual editor",
 	"license": "MIT",
 	"repository": {
@@ -51,6 +51,7 @@
 		"@fontsource/ibm-plex-mono": "^5.2.0",
 		"@internationalized/date": "^3.12.4",
 		"@lucide/svelte": "^1.96.0",
+		"@orama/stemmers": "^3.1.18",
 		"@simplewebauthn/browser": "^13.3.0",
 		"@simplewebauthn/server": "^13.3.3",
 		"@tiptap/core": "3.35.3",

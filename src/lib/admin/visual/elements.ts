@@ -1,34 +1,36 @@
+import AppWindow from '@lucide/svelte/icons/app-window';
+import Blocks from '@lucide/svelte/icons/blocks';
+import Box from '@lucide/svelte/icons/box';
+import Check from '@lucide/svelte/icons/check';
+import Circle from '@lucide/svelte/icons/circle';
+import CircleAlert from '@lucide/svelte/icons/circle-exclamation-point';
+import ClipboardList from '@lucide/svelte/icons/clipboard-list';
+import Clock from '@lucide/svelte/icons/clock';
+import CodeXml from '@lucide/svelte/icons/code-xml';
+import Columns3 from '@lucide/svelte/icons/columns-3';
+import Frame from '@lucide/svelte/icons/frame';
+import Grid2x2 from '@lucide/svelte/icons/grid-2x2';
+import Heading from '@lucide/svelte/icons/letter-h';
+import Image from '@lucide/svelte/icons/image';
+import Link from '@lucide/svelte/icons/link';
+import List from '@lucide/svelte/icons/list';
+import LayoutList from '@lucide/svelte/icons/layout-list';
+import Lock from '@lucide/svelte/icons/lock';
+import Minus from '@lucide/svelte/icons/minus';
+import MoveVertical from '@lucide/svelte/icons/move-vertical';
+import Pilcrow from '@lucide/svelte/icons/pilcrow';
+import Quote from '@lucide/svelte/icons/quote';
+import Rows3 from '@lucide/svelte/icons/rows-3';
+import Search from '@lucide/svelte/icons/search';
+import Shapes from '@lucide/svelte/icons/shapes';
+import Square from '@lucide/svelte/icons/square';
+import SquareMousePointer from '@lucide/svelte/icons/square-mouse-pointer';
+import SquarePlay from '@lucide/svelte/icons/square-play';
+import Text from '@lucide/svelte/icons/text-align-start';
+import Type from '@lucide/svelte/icons/type';
 import {
-	AppWindow,
-	Blocks,
-	Box,
-	Check,
-	Circle,
-	CircleAlert,
-	ClipboardList,
-	Clock,
-	CodeXml,
-	Columns3,
-	Frame,
-	Grid2x2,
-	Heading,
-	Image,
-	Link,
-	List,
-	Lock,
-	Minus,
-	MoveVertical,
-	Pilcrow,
-	Quote,
-	Rows3,
-	Shapes,
-	Square,
-	SquareMousePointer,
-	SquarePlay,
-	Text,
-	Type,
-} from '@lucide/svelte';
-import {
+	COLLECTION_LIST,
+	SEARCH,
 	elementAt,
 	isComposition,
 	labelOfNode,
@@ -43,11 +45,12 @@ import {
 	PAGE_BODY_ID,
 	pageBodyIn,
 	withPageBody,
+	itemName,
 } from '../../composition.ts';
 import { showValue, type Names } from '../../merge.ts';
 import { isEmpty } from '../../is-empty.ts';
 import { ownElements, type PropState } from '../../translated-page.ts';
-import { bindingsOf, type Source } from '../../bindings.ts';
+import { bindingsOf, cardAround, emptyAround, type Source } from '../../bindings.ts';
 import { labelFrom } from '../../blueprint-draft.ts';
 import type { Field } from '../../server/blueprints/blueprint-schema.ts';
 import type { DraftForm } from '../content/draft-form.svelte.ts';
@@ -80,6 +83,8 @@ const icons: Record<string, typeof Box> = {
 	rectangle: Square,
 	ellipse: Circle,
 	form: ClipboardList,
+	[COLLECTION_LIST]: LayoutList,
+	[SEARCH]: Search,
 	[SHARED]: Blocks,
 	[PAGE_BODY]: AppWindow,
 };
@@ -89,8 +94,9 @@ export interface ElementLook {
 	svg?: string | undefined;
 }
 /** Components of the site look the same, unless their description has an icon. */
+export const iconOf = (component: string) => own(icons, component) ?? Box;
 export const lookOf = (components: Components, component: string): ElementLook => ({
-	icon: own(icons, component) ?? Box,
+	icon: iconOf(component),
 	svg: own(components, component)?.icon,
 });
 
@@ -114,7 +120,9 @@ export const plainNameOf = (source: Source): string =>
 		? 'a file'
 		: 'entry' in source
 			? labelFrom(source.entry)
-			: `${labelFrom(source.global)} / ${labelFrom(source.field)}`;
+			: 'item' in source
+				? itemName(source.item)
+				: `${labelFrom(source.global)} / ${labelFrom(source.field)}`;
 
 /** What tells the element from others of its kind: its first text. */
 export function summaryOf(
@@ -163,6 +171,10 @@ export interface ChosenElement {
 	info: ComponentInfo | undefined;
 	/** The outermost first. */
 	parents: { path: string; label: string; component: string }[];
+	/** The Collection List around it, if there is one. */
+	card: ReturnType<typeof cardAround>;
+	/** Path of the Collection List whose Empty slot it is in. */
+	emptyOf: string | undefined;
 	/** Belongs to the origin language, so it cannot be edited here. */
 	isInherited: boolean;
 	/** The page has the layout of the origin: what this language says itself, and what is under it. */
@@ -181,6 +193,7 @@ export function elementOf(form: DraftForm, path: string | undefined): ChosenElem
 	if (!found) return undefined;
 	const parents = page && found.node.id !== page.id ? [page, ...found.parents] : found.parents;
 	const label = (node: CompositionNode) => labelOfNode(field.components, node);
+	const emptyList = emptyAround(found.node, parents);
 	return {
 		path: `${handle}.${found.node.id}`,
 		field,
@@ -192,6 +205,8 @@ export function elementOf(form: DraftForm, path: string | undefined): ChosenElem
 			label: label(node),
 			component: node.component,
 		})),
+		card: cardAround(found.node, parents),
+		emptyOf: emptyList && `${handle}.${emptyList.id}`,
 		isInherited: form.isLocked(field),
 		follows: form.follows(handle)
 			? {

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { ChevronDown } from '@lucide/svelte';
+	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import type { Snippet } from 'svelte';
 	import type { Control, StyleProperty } from '../../style-properties.ts';
 	import { readTyped, stepped } from './style-values.ts';

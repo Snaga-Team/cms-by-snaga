@@ -1,6 +1,11 @@
 <script lang="ts">
 	import type { EntryAddress } from '../../api-routes.ts';
-	import { CircleAlert, CircleCheck, Globe, Minus, TriangleAlert, X } from '@lucide/svelte';
+	import CircleAlert from '@lucide/svelte/icons/circle-exclamation-point';
+	import CircleCheck from '@lucide/svelte/icons/circle-check';
+	import Globe from '@lucide/svelte/icons/globe';
+	import Minus from '@lucide/svelte/icons/minus';
+	import TriangleAlert from '@lucide/svelte/icons/triangle-exclamation-point';
+	import X from '@lucide/svelte/icons/x';
 	import { onMount } from 'svelte';
 	import type { LocaleStatus, PageChecks } from '../../server/content/content-types.ts';
 	import type { PreviewAddress } from '../../server/visual/preview.ts';

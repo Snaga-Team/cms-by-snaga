@@ -8,11 +8,40 @@ export const assetTypes = {
 	avif: { label: 'AVIF', extension: 'avif', mime: 'image/avif' },
 	gif: { label: 'GIF', extension: 'gif', mime: 'image/gif' },
 	pdf: { label: 'PDF', extension: 'pdf', mime: 'application/pdf' },
+	woff2: { label: 'WOFF2', extension: 'woff2', mime: 'font/woff2' },
 } as const;
 export type AssetType = keyof typeof assetTypes;
 export const assetTypeNames = Object.keys(assetTypes) as [AssetType, ...AssetType[]];
 
-export const isImage = (type: AssetType) => type !== 'pdf';
+export const isImage = (type: AssetType) => assetTypes[type].mime.startsWith('image/');
+export const isFont = (type: AssetType) => type === 'woff2';
+
+/** What a font file says about itself. Both weights are the same unless the font is variable. */
+export interface FontFacts {
+	family?: string | undefined;
+	minWeight: number;
+	maxWeight: number;
+	style: 'normal' | 'italic';
+}
+
+/** `400`, or `100 900` for a variable font, as in `@font-face`. */
+export const fontWeight = ({ minWeight, maxWeight }: FontFacts): string =>
+	minWeight === maxWeight ? `${minWeight}` : `${minWeight} ${maxWeight}`;
+
+/** `Urbanist / 100–900 / Italic`. */
+export const describeFont = (font: FontFacts): string =>
+	[font.family, fontWeight(font).replace(' ', '–'), font.style === 'italic' ? 'Italic' : 'Regular']
+		.filter(Boolean)
+		.join(' / ');
+
+/** For fonts in other formats. Shown before and after the upload. */
+export const FONT_ADVICE = 'Fonts must be WOFF2. Convert this file and upload it again.';
+
+/** For the window that chooses files. Many systems do not know the type of a font. */
+export const acceptedFiles = (types: readonly AssetType[]): string =>
+	types
+		.flatMap((type) => (isFont(type) ? [assetTypes[type].mime, '.woff2'] : [assetTypes[type].mime]))
+		.join(',');
 
 /** The id stays when the file is renamed or moved. */
 export const assetIdPattern = /^[0-9a-f]{12}$/;

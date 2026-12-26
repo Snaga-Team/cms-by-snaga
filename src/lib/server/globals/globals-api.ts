@@ -135,8 +135,12 @@ export interface SetsApi {
 
 const isLocalized = ({ fields }: Blueprint) => fields.some(({ localizable }) => localizable);
 
-/** Entries that the person may see in this language: those that are on the site first. */
-async function listSamples(project: Project, access: Access, locale: string): Promise<SetSample[]> {
+/** Pages in one language that the person may see. */
+export async function listSamples(
+	project: Project,
+	access: Access,
+	locale: string,
+): Promise<SetSample[]> {
 	const { root } = project;
 	const live = new Set(
 		(await listLiveEntries(project)).flatMap(({ entry }) =>
@@ -163,7 +167,7 @@ async function pagesWith(project: Project, section: string, locale: string): Pro
 }
 
 /** `of`: all that can be chosen. `id` asks for the chosen one, wherever it is in the list. */
-function chooseSamples(of: SetSample[], search = '', id?: string): SampleChoices {
+export function chooseSamples(of: SetSample[], search = '', id?: string): SampleChoices {
 	const wanted = search.trim().toLowerCase();
 	const found = of.filter((one) => `${one.title}\n${one.id}`.toLowerCase().includes(wanted));
 	const live = of.filter(({ isLive }) => isLive).length;

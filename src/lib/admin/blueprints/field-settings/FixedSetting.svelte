@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Lock } from '@lucide/svelte';
+	import Lock from '@lucide/svelte/icons/lock';
 
 	/** What cannot be changed here. */
 	let { label, value }: { label: string; value: string } = $props();

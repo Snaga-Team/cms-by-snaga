@@ -1,5 +1,8 @@
 <script lang="ts">
-	import { ArrowDown, ArrowUp, Plus, X } from '@lucide/svelte';
+	import ArrowDown from '@lucide/svelte/icons/arrow-down';
+	import ArrowUp from '@lucide/svelte/icons/arrow-up';
+	import Plus from '@lucide/svelte/icons/plus';
+	import X from '@lucide/svelte/icons/x';
 	import Button from '../ui/Button.svelte';
 	import Input from '../ui/Input.svelte';
 

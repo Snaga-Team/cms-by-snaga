@@ -134,7 +134,11 @@ async function list(
 	const container = filters.container
 		? containers.find(({ handle }) => handle === filters.container)
 		: // Mostly people come for pictures.
-			(containers.find(({ types }) => types.some(isImage)) ?? containers[0]);
+			(containers.find(({ types }) =>
+				types.some((type) =>
+					filters.type.length > 0 ? filters.type.includes(type) : isImage(type),
+				),
+			) ?? containers[0]);
 	if (filters.container && !container) return notFound();
 	const { folders, assets } = container
 		? await readLibrary(root, container)

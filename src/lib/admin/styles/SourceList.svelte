@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Lock } from '@lucide/svelte';
+	import Lock from '@lucide/svelte/icons/lock';
 	import type { StyleProperty } from '../../style-properties.ts';
 	import { BASE, states, type Found } from '../../styles.ts';
 	import { labelOfWidth, type Design } from './design.svelte.ts';

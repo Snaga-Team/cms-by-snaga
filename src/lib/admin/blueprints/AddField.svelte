@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Lock } from '@lucide/svelte';
+	import Lock from '@lucide/svelte/icons/lock';
 	import { fieldTypes, offeredTypes, type FieldType } from '../../field-types.ts';
 	import type { Builder } from './builder.svelte.ts';
 	import { iconOf } from './field-icons.ts';

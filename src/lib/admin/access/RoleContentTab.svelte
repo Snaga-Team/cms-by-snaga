@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { Check, ChevronDown } from '@lucide/svelte';
+	import Check from '@lucide/svelte/icons/check';
+	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import { DropdownMenu as Menu } from 'bits-ui';
 	import { actions } from '../../role.ts';
 	import { hostOf } from '../../sites.ts';

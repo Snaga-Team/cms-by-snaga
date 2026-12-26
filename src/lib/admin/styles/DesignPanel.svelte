@@ -6,13 +6,11 @@
 </script>
 
 <script lang="ts">
-	import {
-		AlignHorizontalJustifyCenter,
-		ChevronDown,
-		ChevronRight,
-		Ellipsis,
-		Search,
-	} from '@lucide/svelte';
+	import AlignHorizontalJustifyCenter from '@lucide/svelte/icons/align-horizontal-justify-center';
+	import ChevronDown from '@lucide/svelte/icons/chevron-down';
+	import ChevronRight from '@lucide/svelte/icons/chevron-right';
+	import Ellipsis from '@lucide/svelte/icons/ellipsis';
+	import Search from '@lucide/svelte/icons/search';
 	import { toast } from 'svelte-sonner';
 	import { ANY_CONTAINER, assetTypes, isImage } from '../../asset-types.ts';
 	import type { AssetRow } from '../../server/assets/assets-types.ts';

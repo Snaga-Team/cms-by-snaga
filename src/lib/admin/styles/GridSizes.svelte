@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { Plus, X } from '@lucide/svelte';
+	import Plus from '@lucide/svelte/icons/plus';
+	import X from '@lucide/svelte/icons/x';
 	import type { StyleProperty } from '../../style-properties.ts';
 	import type { Cell, Design } from './design.svelte.ts';
 	import { MOST_TRACKS, trackSizes, type Tracks } from './grid-tracks.ts';

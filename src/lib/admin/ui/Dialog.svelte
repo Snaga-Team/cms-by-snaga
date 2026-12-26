@@ -1,8 +1,8 @@
 <script lang="ts">
-	import { X } from '@lucide/svelte';
+	import X from '@lucide/svelte/icons/x';
 	import { Dialog } from 'bits-ui';
 	import type { Snippet } from 'svelte';
-	import { overlayClass, panelClass } from './overlay.ts';
+	import { insideClass, overlayClass, panelClass } from './overlay.ts';
 	import Corners from './Corners.svelte';
 
 	interface Props {
@@ -12,6 +12,8 @@
 		class?: string;
 		/** Id of the control that gets the focus. Otherwise the one with `data-autofocus`. */
 		focus?: string | undefined;
+		/** It stands in this element, and what is around stays in use. Otherwise it is over the window. */
+		inside?: HTMLElement | undefined;
 		/** Called after the dialog closed and focus went back to where it was. */
 		onCloseAutoFocus?: (event: Event) => void;
 		children: Snippet;
@@ -24,12 +26,17 @@
 		description,
 		class: className = 'max-w-120',
 		focus,
+		inside,
 		onCloseAutoFocus,
 		children,
 		footer,
 	}: Props = $props();
 
 	let content = $state<HTMLElement | null>(null);
+	// Bits UI says it of every dialog, and then a screen reader would not go outside.
+	$effect(() => {
+		if (inside) content?.removeAttribute('aria-modal');
+	});
 	/** Otherwise the focus goes to the close button. */
 	function onOpenAutoFocus(event: Event) {
 		const first = content?.querySelector<HTMLElement>(
@@ -42,11 +49,18 @@
 </script>
 
 <Dialog.Root bind:open>
-	<Dialog.Portal>
-		<Dialog.Overlay class={overlayClass} />
+	<Dialog.Portal {...inside ? { to: inside } : {}}>
+		{#if !inside}<Dialog.Overlay class={overlayClass} />{/if}
 		<Dialog.Content
 			bind:ref={content}
-			class={[panelClass, className]}
+			class={inside ? insideClass : [panelClass, className]}
+			{...inside
+				? {
+						trapFocus: false,
+						preventScroll: false,
+						interactOutsideBehavior: 'ignore',
+					}
+				: {}}
 			{onOpenAutoFocus}
 			{onCloseAutoFocus}
 		>

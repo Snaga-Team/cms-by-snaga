@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { FileText } from '@lucide/svelte';
+	import FileText from '@lucide/svelte/icons/file-text';
 	import { labelOf } from '../../blueprint-draft.ts';
 	import { fieldTypes, infoOf, offeredTypes, type FieldType } from '../../field-types.ts';
 	import type { BlueprintCheck } from '../../server/blueprints/blueprint-types.ts';

@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { Copy, Download } from '@lucide/svelte';
+	import Copy from '@lucide/svelte/icons/copy';
+	import Download from '@lucide/svelte/icons/download';
 	import Button from '../ui/Button.svelte';
 
 	let { codes }: { codes: string[] } = $props();

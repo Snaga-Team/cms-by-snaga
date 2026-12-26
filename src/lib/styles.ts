@@ -220,6 +220,10 @@ interface CssOptions {
 	/** Place of the layer, from 1. A stronger one wins even over a state of a weaker one. */
 	weight?: number;
 }
+/** They stand next to the outer part of a list, and each link answers for itself. */
+const APART = ['list_pages', 'list_page', 'list_page_current'];
+/** States of the outer part are for this one too. */
+export const followsRoot = (part: string) => part !== ROOT && !APART.includes(part);
 /** Class of each part that has a style. */
 const classOf = (name: string, part: string) => (part === ROOT ? name : `${name}-${part}`);
 
@@ -243,8 +247,8 @@ export function cssOf(
 				);
 				if (lines.length === 0) return [];
 				const selector = (condition: string) =>
-					part === ROOT || !hasRoot
-						? `${root ?? `.${classOf(name, part)}`}${strong}${condition}`
+					!hasRoot || !followsRoot(part)
+						? `${(part === ROOT || !hasRoot ? root : undefined) ?? `.${classOf(name, part)}`}${strong}${condition}`
 						: `${condition && `.${name}${condition} `}.${classOf(name, part)}${strong}`;
 				const selectors = [
 					selector(state.selector),

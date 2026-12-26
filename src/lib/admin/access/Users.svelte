@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { Plus } from '@lucide/svelte';
+	import Plus from '@lucide/svelte/icons/plus';
 	import { toast } from 'svelte-sonner';
 	import type { InvitationLink, UserList, UserRow } from '../../server/access/users-types.ts';
 	import { api, type ApiResult } from '../api.ts';

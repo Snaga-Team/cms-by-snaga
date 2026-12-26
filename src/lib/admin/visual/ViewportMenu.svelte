@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { ChevronDown, X } from '@lucide/svelte';
+	import ChevronDown from '@lucide/svelte/icons/chevron-down';
+	import X from '@lucide/svelte/icons/x';
 	import { Popover } from 'bits-ui';
 	import type { CanvasView } from './canvas-view.svelte.ts';
 	import { showZoom, WIDTHS, ZOOMS } from './canvas.ts';

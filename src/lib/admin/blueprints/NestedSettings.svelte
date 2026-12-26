@@ -1,5 +1,7 @@
 <script lang="ts">
-	import { Folder, Layers, Link as LinkIcon } from '@lucide/svelte';
+	import Folder from '@lucide/svelte/icons/folder';
+	import Layers from '@lucide/svelte/icons/layers';
+	import LinkIcon from '@lucide/svelte/icons/link';
 	import { isNested, labelOf, pathsIn } from '../../blueprint-draft.ts';
 	import { infoOf } from '../../field-types.ts';
 	import { fieldsetIn, type Card } from './blueprint-edit.ts';

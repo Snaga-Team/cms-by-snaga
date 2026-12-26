@@ -17,7 +17,8 @@
 </script>
 
 <script lang="ts">
-	import { RefreshCw, Trash2 } from '@lucide/svelte';
+	import RefreshCw from '@lucide/svelte/icons/refresh-cw';
+	import Trash2 from '@lucide/svelte/icons/trash';
 	import { tick } from 'svelte';
 	import { toast } from 'svelte-sonner';
 	import type { Uses } from '../../server/assets/uses.ts';

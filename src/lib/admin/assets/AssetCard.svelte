@@ -1,7 +1,7 @@
 <script lang="ts">
-	import { X } from '@lucide/svelte';
+	import X from '@lucide/svelte/icons/x';
 	import { toast } from 'svelte-sonner';
-	import { assetTypes, formatSize, isImage, lacksAlt } from '../../asset-types.ts';
+	import { assetTypes, describeFont, formatSize, isImage, lacksAlt } from '../../asset-types.ts';
 	import { imageFormats, siteSize } from '../../image-edit.ts';
 	import type { AssetRow } from '../../server/assets/assets-types.ts';
 	import type { Uses } from '../../server/assets/uses.ts';
@@ -92,6 +92,7 @@
 	<p class="mt-2 text-muted-foreground">
 		{assetTypes[asset.type].label}
 		{#if asset.width}/ {asset.width} × {asset.height} px{/if}
+		{#if asset.font}/ {describeFont(asset.font)}{/if}
 		/ {formatSize(asset.size)}
 	</p>
 	{#if site && asset.edit}

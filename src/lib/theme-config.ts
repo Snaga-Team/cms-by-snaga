@@ -1,7 +1,21 @@
 import { z } from 'zod';
-import { isStyleHandle, variableGroups } from './theme.ts';
+import { assetIdPattern } from './asset-types.ts';
+import { fontFallbacks, isFontWeight, isStyleHandle, variableGroups } from './theme.ts';
 
 export const variableGroupSchema = z.enum(variableGroups.map(({ handle }) => handle));
+/** Only files of Assets: an address of another site cannot be written here. */
+export const fontValueSchema = z.strictObject({
+	files: z
+		.array(
+			z.strictObject({
+				asset: z.string().regex(assetIdPattern, 'Choose a file from Assets'),
+				weight: z.string().refine(isFontWeight, 'Use 400, or 100 900 for a range').optional(),
+				style: z.enum(['normal', 'italic']).optional(),
+			}),
+		)
+		.max(40),
+	fallback: z.enum(fontFallbacks),
+});
 const variableSchema = z.strictObject({
 	label: z.string().min(1).optional(),
 	group: variableGroupSchema,

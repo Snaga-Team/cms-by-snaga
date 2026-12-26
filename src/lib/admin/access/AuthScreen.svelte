@@ -1,5 +1,7 @@
 <script lang="ts">
-	import { ArrowRight, Building2, KeyRound } from '@lucide/svelte';
+	import ArrowRight from '@lucide/svelte/icons/arrow-right';
+	import Building2 from '@lucide/svelte/icons/building-complex';
+	import KeyRound from '@lucide/svelte/icons/key-round';
 	import type { SsoView } from '../../server/access/sso.ts';
 	import { api, type FieldError } from '../api.ts';
 	import AuthFrame from './AuthFrame.svelte';

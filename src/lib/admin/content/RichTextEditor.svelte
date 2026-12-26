@@ -1,17 +1,15 @@
 <script lang="ts">
-	import {
-		Bold,
-		Code,
-		Heading2,
-		Heading3,
-		Heading4,
-		Italic,
-		Link,
-		List,
-		ListOrdered,
-		Quote,
-		Strikethrough,
-	} from '@lucide/svelte';
+	import Bold from '@lucide/svelte/icons/letter-b';
+	import Code from '@lucide/svelte/icons/code';
+	import Heading2 from '@lucide/svelte/icons/heading-2';
+	import Heading3 from '@lucide/svelte/icons/heading-3';
+	import Heading4 from '@lucide/svelte/icons/heading-4';
+	import Italic from '@lucide/svelte/icons/italic';
+	import Link from '@lucide/svelte/icons/link';
+	import List from '@lucide/svelte/icons/list';
+	import ListOrdered from '@lucide/svelte/icons/list-ordered';
+	import Quote from '@lucide/svelte/icons/quote';
+	import Strikethrough from '@lucide/svelte/icons/strikethrough';
 	import { Editor } from '@tiptap/core';
 	import Collaboration from '@tiptap/extension-collaboration';
 	import StarterKit from '@tiptap/starter-kit';

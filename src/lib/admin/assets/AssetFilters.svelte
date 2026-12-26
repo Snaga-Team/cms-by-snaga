@@ -1,6 +1,7 @@
 <!-- Search, filters, order and view of the library. -->
 <script lang="ts">
-	import { LayoutGrid, List } from '@lucide/svelte';
+	import LayoutGrid from '@lucide/svelte/icons/layout-grid';
+	import List from '@lucide/svelte/icons/list';
 	import { assetTypes } from '../../asset-types.ts';
 	import type { AssetSort } from '../../server/assets/assets-api.ts';
 	import type { AssetsList } from './assets-list.svelte.ts';

@@ -25,6 +25,7 @@ const tabs: Record<Name, SettingsTab> = {
 	accent: 'branding',
 	integrations: 'integrations',
 	scripts: 'scripts',
+	search: 'general',
 };
 export const tabOf = (name: string): SettingsTab => tabs[name.split('.')[0] as Name] ?? 'general';
 

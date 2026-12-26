@@ -66,7 +66,7 @@
 	const target = $derived(
 		typeof address === 'object' && address.href && edit
 			? { href: withEdit(address.href, edit.name) }
-			: address === 'unavailable' || (address && !address.href)
+			: typeof address === 'string' || (address && !address.href)
 				? address
 				: undefined,
 	);

@@ -1,5 +1,7 @@
 <script lang="ts">
-	import { CircleAlert, CircleCheck, Info } from '@lucide/svelte';
+	import CircleAlert from '@lucide/svelte/icons/circle-exclamation-point';
+	import CircleCheck from '@lucide/svelte/icons/circle-check';
+	import Info from '@lucide/svelte/icons/info';
 	import type { Snippet } from 'svelte';
 
 	let {

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { ArrowRight } from '@lucide/svelte';
+	import ArrowRight from '@lucide/svelte/icons/arrow-right';
 	import { api } from '../api.ts';
 	import AuthFrame from './AuthFrame.svelte';
 	import Alert from '../ui/Alert.svelte';

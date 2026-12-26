@@ -1,38 +1,36 @@
-import {
-	AlignCenterHorizontal,
-	AlignCenterVertical,
-	AlignEndHorizontal,
-	AlignEndVertical,
-	AlignHorizontalDistributeCenter,
-	AlignHorizontalJustifyCenter,
-	AlignHorizontalJustifyEnd,
-	AlignHorizontalJustifyStart,
-	AlignHorizontalSpaceAround,
-	AlignHorizontalSpaceBetween,
-	AlignStartHorizontal,
-	AlignStartVertical,
-	AlignVerticalDistributeCenter,
-	AlignVerticalJustifyCenter,
-	AlignVerticalJustifyEnd,
-	AlignVerticalJustifyStart,
-	AlignVerticalSpaceAround,
-	AlignVerticalSpaceBetween,
-	ArrowDown,
-	ArrowLeft,
-	ArrowRight,
-	ArrowUp,
-	Baseline,
-	Italic,
-	Minus,
-	StretchHorizontal,
-	StretchVertical,
-	Strikethrough,
-	TextAlignCenter,
-	TextAlignEnd,
-	TextAlignJustify,
-	TextAlignStart,
-	Underline,
-} from '@lucide/svelte';
+import AlignCenterHorizontal from '@lucide/svelte/icons/align-center-horizontal';
+import AlignCenterVertical from '@lucide/svelte/icons/align-center-vertical';
+import AlignEndHorizontal from '@lucide/svelte/icons/align-end-horizontal';
+import AlignEndVertical from '@lucide/svelte/icons/align-end-vertical';
+import AlignHorizontalDistributeCenter from '@lucide/svelte/icons/align-horizontal-distribute-center';
+import AlignHorizontalJustifyCenter from '@lucide/svelte/icons/align-horizontal-justify-center';
+import AlignHorizontalJustifyEnd from '@lucide/svelte/icons/align-horizontal-justify-end';
+import AlignHorizontalJustifyStart from '@lucide/svelte/icons/align-horizontal-justify-start';
+import AlignHorizontalSpaceAround from '@lucide/svelte/icons/align-horizontal-space-around';
+import AlignHorizontalSpaceBetween from '@lucide/svelte/icons/align-horizontal-space-between';
+import AlignStartHorizontal from '@lucide/svelte/icons/align-start-horizontal';
+import AlignStartVertical from '@lucide/svelte/icons/align-start-vertical';
+import AlignVerticalDistributeCenter from '@lucide/svelte/icons/align-vertical-distribute-center';
+import AlignVerticalJustifyCenter from '@lucide/svelte/icons/align-vertical-justify-center';
+import AlignVerticalJustifyEnd from '@lucide/svelte/icons/align-vertical-justify-end';
+import AlignVerticalJustifyStart from '@lucide/svelte/icons/align-vertical-justify-start';
+import AlignVerticalSpaceAround from '@lucide/svelte/icons/align-vertical-space-around';
+import AlignVerticalSpaceBetween from '@lucide/svelte/icons/align-vertical-space-between';
+import ArrowDown from '@lucide/svelte/icons/arrow-down';
+import ArrowLeft from '@lucide/svelte/icons/arrow-left';
+import ArrowRight from '@lucide/svelte/icons/arrow-right';
+import ArrowUp from '@lucide/svelte/icons/arrow-up';
+import Baseline from '@lucide/svelte/icons/baseline';
+import Italic from '@lucide/svelte/icons/italic';
+import Minus from '@lucide/svelte/icons/minus';
+import StretchHorizontal from '@lucide/svelte/icons/stretch-horizontal';
+import StretchVertical from '@lucide/svelte/icons/stretch-vertical';
+import Strikethrough from '@lucide/svelte/icons/strikethrough';
+import TextAlignCenter from '@lucide/svelte/icons/text-align-center';
+import TextAlignEnd from '@lucide/svelte/icons/text-align-end';
+import TextAlignJustify from '@lucide/svelte/icons/text-align-justify';
+import TextAlignStart from '@lucide/svelte/icons/text-align-start';
+import Underline from '@lucide/svelte/icons/underline';
 import type { Component } from 'svelte';
 import type { StyleProperty } from '../../style-properties.ts';
 

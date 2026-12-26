@@ -28,6 +28,13 @@ export interface EntryChoices {
 	more: boolean;
 }
 
+export interface CollectionChoice {
+	handle: string;
+	title: string;
+	/** Those that its entries have terms of. Empty without the right to Taxonomies. */
+	taxonomies: { handle: string; title: string }[];
+}
+
 /** What the fields of a form can refer to. */
 export interface RelatedChoices {
 	/** The first entries of the collections that the fields choose from, which the person may see. */
@@ -38,6 +45,8 @@ export interface RelatedChoices {
 	menuChoices: { handle: string; title: string }[];
 	/** Only for a form with a public form to choose. Undefined without the right to Forms. */
 	formChoices: FormName[] | undefined;
+	/** Collections that a list on a page can show and the person may see. */
+	collectionChoices: CollectionChoice[];
 	/** Published shared sections, for a form with elements. */
 	sectionChoices: SectionChoice[];
 }

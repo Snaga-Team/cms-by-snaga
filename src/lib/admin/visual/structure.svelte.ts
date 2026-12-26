@@ -89,6 +89,9 @@ export class Structure {
 	/** The person's own protection from a slip of the hand. */
 	readonly guarded = new SvelteSet<string>();
 
+	/** Collection Lists that show their Empty slot on the canvas now. Nobody else sees it. */
+	readonly emptied = new SvelteSet<string>();
+
 	/** The panel of new elements. Without a target they go next to the chosen one. */
 	adding = $state.raw<{ target?: AddTarget }>();
 	/** A new text that is typed over as soon as the page shows it. */
@@ -129,6 +132,9 @@ export class Structure {
 		localStorage.setItem(this.#key, JSON.stringify(saved));
 	}
 	toggleHidden = (path: string) => this.#toggle('hidden', path);
+	toggleEmpty(path: string) {
+		if (!this.emptied.delete(path)) this.emptied.add(path);
+	}
 	toggleGuard = (path: string) => this.#toggle('guarded', path);
 
 	/** A translation can look different while its elements are those of the origin. */
@@ -218,13 +224,14 @@ export class Structure {
 		selected: string | undefined,
 	): { place: Place; refused?: undefined } | { refused: string } {
 		const id = selected === undefined ? undefined : partsOf(selected).id;
-		let first: string | undefined;
+		// The outermost place comes last, and its answer is about the thing, not about its neighbours.
+		let last: string | undefined;
 		for (const place of placesNear(nodesOf(this.#form, field), id)) {
 			const refused = this.problem(field, [{ do: 'insert', node, to: place }]);
 			if (refused === undefined) return { place };
-			first ??= refused;
+			last = refused;
 		}
-		return { refused: first! };
+		return { refused: last! };
 	}
 	/** Opens the panel for one place. */
 	addTo(field: EditorField, place: Place) {

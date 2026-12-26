@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { tick } from 'svelte';
 	import { toast } from 'svelte-sonner';
-	import { assetTypes, formatSize, isImage } from '../../asset-types.ts';
+	import { assetTypes, describeFont, formatSize, isImage } from '../../asset-types.ts';
 	import type { AssetDescription } from '../../server/assets/asset-details-types.ts';
 	import type { AssetRow } from '../../server/assets/assets-types.ts';
 	import { api, type ApiResult } from '../api.ts';
@@ -129,10 +129,15 @@
 		<TableState title="Unable to load the file" message={loaded.message} onretry={load} />
 	{:else}
 		<form id="describe-asset" onsubmit={save} novalidate>
-			{#if isImage(asset.type)}<AssetPreview {asset} variant="web" class="mb-4 h-38" />{/if}
+			{#if isImage(asset.type) || asset.font}<AssetPreview
+					{asset}
+					variant="web"
+					class="mb-4 h-38"
+				/>{/if}
 			<p class="text-muted-foreground">
 				{assetTypes[asset.type].label}
 				{#if asset.width}/ {asset.width} × {asset.height} px{/if}
+				{#if asset.font}/ {describeFont(asset.font)}{/if}
 				/ {formatSize(asset.size)}
 			</p>
 			<div class="mt-1 mb-4 flex flex-wrap items-center justify-between gap-2">

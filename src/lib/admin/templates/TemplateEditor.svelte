@@ -1,7 +1,9 @@
 <script lang="ts">
 	import type { VariantAddress } from '../../api-routes.ts';
 	import { goto } from '$app/navigation';
-	import { ChevronDown, Globe, Plus } from '@lucide/svelte';
+	import ChevronDown from '@lucide/svelte/icons/chevron-down';
+	import Globe from '@lucide/svelte/icons/globe';
+	import Plus from '@lucide/svelte/icons/plus';
 	import { onDestroy, onMount, untrack } from 'svelte';
 	import { toast } from 'svelte-sonner';
 	import { page } from '$app/state';

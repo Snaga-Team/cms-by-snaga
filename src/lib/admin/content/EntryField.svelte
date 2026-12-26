@@ -35,6 +35,8 @@
 	import NestedFields from './NestedFields.svelte';
 	import LinkField from './LinkField.svelte';
 	import MenuField from '../navigation/MenuField.svelte';
+	import CollectionField from './CollectionField.svelte';
+	import CollectionTerms from './CollectionTerms.svelte';
 	import OptionsField from './OptionsField.svelte';
 	import RelatedField from './RelatedField.svelte';
 	import SocialImageInput from '../seo/SocialImageInput.svelte';
@@ -80,7 +82,11 @@
 			ComponentProps<typeof RelatedField>,
 			'entries' | 'onentries' | 'people' | 'forms'
 		> &
-			Pick<ComponentProps<typeof MenuField>, 'menus' | 'onmenu'>;
+			Pick<ComponentProps<typeof MenuField>, 'menus' | 'onmenu'> &
+			Pick<ComponentProps<typeof CollectionField>, 'collections'> & {
+				/** The one that the list around the property shows. */
+				collection?: string | undefined;
+			};
 		/** The elements of a page: their values are fields of the form themselves. */
 		composition?: Snippet<[{ id: string; 'aria-describedby': string | undefined }]>;
 	}
@@ -444,6 +450,17 @@
 				/>
 			{:else if field.type === 'menu'}
 				<MenuField bind:value {control} {readonly} menus={related.menus} onmenu={related.onmenu} />
+			{:else if field.type === 'collection'}
+				<CollectionField bind:value {control} {readonly} collections={related.collections} />
+			{:else if field.type === 'collection_terms'}
+				<CollectionTerms
+					{field}
+					bind:value
+					{control}
+					{readonly}
+					collection={related.collections.find(({ handle }) => handle === related.collection)}
+					{...taxonomies}
+				/>
 			{:else if field.type === 'link'}
 				<LinkField
 					{field}

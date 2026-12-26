@@ -6,7 +6,7 @@
 </script>
 
 <script lang="ts">
-	import { House } from '@lucide/svelte';
+	import House from '@lucide/svelte/icons/house';
 	import { tick } from 'svelte';
 	import { toast } from 'svelte-sonner';
 	import { PAGES } from '../../admin-path.ts';

@@ -17,11 +17,28 @@
 	import RoleReopen from './RoleReopen.svelte';
 
 	let { form }: { form: RoleForm } = $props();
+	/** Theme has no right of its own: it goes with Templates and with the styles of elements. */
+	const seesTheme = $derived(
+		form.draft.sections.templates !== undefined ||
+			Object.values(form.draft.collections).some((actions) => actions.includes('design')),
+	);
+	/** Neither has Components: it goes with Templates and with what is made of elements. */
+	const seesComponents = $derived(
+		form.draft.sections.templates !== undefined ||
+			Object.values(form.draft.collections).some((actions) => actions.includes('view')),
+	);
+	const isSeen = (path: (typeof navigation)[number]['items'][number]['path']) =>
+		path === '' ||
+		(path === 'theme'
+			? seesTheme
+			: path === 'components'
+				? seesComponents
+				: form.draft.sections[path] !== undefined);
 	const menu = $derived(
 		navigation
 			.map(({ label, items }) => ({
 				label,
-				items: items.filter(({ path }) => path === '' || form.draft.sections[path]),
+				items: items.filter(({ path }) => isSeen(path)),
 			}))
 			.filter(({ items }) => items.length > 0),
 	);

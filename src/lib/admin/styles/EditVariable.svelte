@@ -1,11 +1,12 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import type { StyleUsage } from '../../server/styles/style-impact.ts';
-	import { variableGroups, type VariableGroup } from '../../theme.ts';
+	import { variableGroups, type FontValue, type VariableGroup } from '../../theme.ts';
 	import { api, type FieldError } from '../api.ts';
 	import { count } from '../format.ts';
 	import { handleFrom } from '../handle-from.ts';
 	import type { AskedVariable, SharedStyles } from './shared-styles.svelte.ts';
+	import { typeSample } from './type-sample.ts';
 	import { showCss } from './style-values.ts';
 	import Alert from '../ui/Alert.svelte';
 	import AlertDialog from '../ui/AlertDialog.svelte';
@@ -15,12 +16,19 @@
 	import Input from '../ui/Input.svelte';
 	import Select from '../ui/Select.svelte';
 	import LeaseAlerts from '../templates/LeaseAlerts.svelte';
+	import FontFiles from './FontFiles.svelte';
 	import ReviewStyle from './ReviewStyle.svelte';
 	import StyleUses from './StyleUses.svelte';
 	import { initially } from '../initially.ts';
 
 	/** A variable for the light and the dark mode of the site. The parent makes a new one for each. */
-	let { shared, asked }: { shared: SharedStyles; asked: AskedVariable } = $props();
+	interface Props {
+		shared: SharedStyles;
+		asked: AskedVariable;
+		/** Where the dialog stands, so that it does not cover the page of the site. */
+		inside?: HTMLElement | undefined;
+	}
+	let { shared, asked, inside }: Props = $props();
 
 	let made = $state(initially(() => asked.handle));
 	const isNew = initially(() => asked.handle === undefined);
@@ -32,11 +40,23 @@
 		group: initially(() => asked.group) ?? ('colors' as VariableGroup),
 		value: initially(() => asked.value) ?? '',
 		dark: '',
+		font: undefined as FontValue | undefined,
 	});
 	const shown = $derived(
 		now
-			? { title: now.title, group: now.group, value: now.value ?? '', dark: now.dark ?? '' }
+			? {
+					title: now.title,
+					group: now.group,
+					value: now.font ? '' : (now.value ?? ''),
+					dark: now.dark ?? '',
+				}
 			: draft,
+	);
+	/** Files in place of a value. Only for typography, where the site expects a family. */
+	const font = $derived(now ? now.font : draft.group === 'typography' ? draft.font : undefined);
+	const mayBeFont = $derived(
+		shown.group === 'typography' &&
+			(!now?.developer || typeSample(now.developer.value).property === 'font-family'),
 	);
 	const noun = $derived(variableGroups.find(({ handle }) => handle === shown.group)!.noun);
 	const isDeveloper = $derived(now?.developer !== undefined);
@@ -51,7 +71,10 @@
 	const errors = $derived(edit?.errors.length ? edit.errors : failed);
 	const errorOf = (name: string) => errors.find(({ handle }) => handle === name)?.message;
 	const otherErrors = $derived(
-		errors.filter(({ handle }) => !['title', 'group', 'value', 'dark'].includes(handle)),
+		errors.filter(
+			({ handle }) =>
+				!['title', 'group', 'value', 'dark'].includes(handle) && !handle.startsWith('font'),
+		),
 	);
 
 	async function open(handle: string) {
@@ -79,8 +102,22 @@
 			return;
 		}
 		const { title, group, value, dark } = { ...shown, ...changes };
-		const values = { value, ...(dark !== '' && { dark }) };
+		// Only typography has fonts, so another group asks for a value.
+		const values =
+			now.font && group === 'typography'
+				? { font: now.font }
+				: { value, ...(dark !== '' && { dark }) };
 		edit.change(isDeveloper ? values : { title, group, ...values });
+	}
+	function setFont(next: FontValue | undefined) {
+		if (!now || !edit) {
+			draft.font = next;
+			failed = [];
+			return;
+		}
+		// Back to a value: the one of the code, or what still has to be typed.
+		const values = next ? { font: next } : isDeveloper ? {} : { value: '' };
+		edit.change(isDeveloper ? values : { title: now.title, group: now.group, ...values });
 	}
 	async function save(event: Event) {
 		event.preventDefault();
@@ -90,10 +127,16 @@
 			return;
 		}
 		const { title, group, value, dark } = draft;
-		if (title.trim() === '' || value.trim() === '') {
+		const chosen = group === 'typography' ? draft.font : undefined;
+		if (title.trim() === '' || (chosen ? chosen.files.length === 0 : value.trim() === '')) {
 			failed = [
 				...(title.trim() === '' ? [{ handle: 'title', message: 'Give it a name' }] : []),
-				...(value.trim() === '' ? [{ handle: 'value', message: 'Give it a value' }] : []),
+				...(chosen?.files.length === 0
+					? [{ handle: 'font', message: 'Choose at least one file' }]
+					: []),
+				...(!chosen && value.trim() === ''
+					? [{ handle: 'value', message: 'Give it a value' }]
+					: []),
 			];
 			return;
 		}
@@ -102,8 +145,7 @@
 		const result = await shared.create('variables', handle, {
 			title,
 			group,
-			value,
-			...(dark.trim() !== '' && { dark }),
+			...(chosen ? { font: chosen } : { value, ...(dark.trim() !== '' && { dark }) }),
 		});
 		if (result.ok) {
 			asked.onmade?.(handle);
@@ -153,6 +195,7 @@
 {#if reviewing && edit}
 	<ReviewStyle
 		{edit}
+		{inside}
 		onclose={(isDone) => {
 			reviewing = false;
 			// A new one is saved already, so there is nothing to go back to.
@@ -161,6 +204,7 @@
 	/>
 {:else}
 	<Dialog
+		{inside}
 		bind:open={() => true, (next) => !next && !busy && close()}
 		title={isNew ? 'New variable' : `${mayManage ? 'Edit' : 'View'} ${noun} variable`}
 	>
@@ -210,9 +254,38 @@
 					{/snippet}
 				</Field>
 			{/if}
-			{@render valueField('value', 'Light', '')}
-			{@render valueField('dark', 'Dark', 'Empty: the same as Light.')}
-			{#if now?.developer && edit?.data.value !== undefined}
+			{#if mayBeFont || font}
+				<Field id="variable-source" label="What it holds">
+					{#snippet children(control)}
+						<Select
+							{...control}
+							value={font ? 'files' : 'value'}
+							disabled={readonly}
+							options={[
+								{ value: 'value', label: 'A CSS value' },
+								{ value: 'files', label: 'A font from Assets' },
+							]}
+							onchange={(next) =>
+								setFont(next === 'files' ? { files: [], fallback: 'sans-serif' } : undefined)}
+						/>
+					{/snippet}
+				</Field>
+			{/if}
+			{#if font}
+				<FontFiles
+					{font}
+					files={shared.files}
+					seesLibrary={shared.library?.seesLibrary === true}
+					{readonly}
+					{errors}
+					onfiles={shared.learnFiles}
+					onset={setFont}
+				/>
+			{:else}
+				{@render valueField('value', 'Light', '')}
+				{@render valueField('dark', 'Dark', 'Empty: the same as Light.')}
+			{/if}
+			{#if now?.developer && (edit?.data.value !== undefined || edit?.data.font)}
 				<p class="text-muted-foreground">
 					In the code of the site: {now.developer.value}{now.developer.dark
 						? ` / ${now.developer.dark}`
@@ -241,7 +314,7 @@
 			{/if}
 			{#if !isNew && !readonly && edit}
 				<div class="flex flex-wrap gap-2 empty:hidden">
-					{#if isDeveloper && edit.data.value !== undefined}
+					{#if isDeveloper && (edit.data.value !== undefined || edit.data.font)}
 						<Button variant="outline" size="sm" onclick={() => edit.change({})}>
 							Reset to the code
 						</Button>

@@ -334,6 +334,7 @@ export async function handleBlueprintsApi({
 							peopleChoices: undefined,
 							menuChoices: [],
 							formChoices: undefined,
+							collectionChoices: [],
 							sectionChoices: [],
 						}),
 				choices:

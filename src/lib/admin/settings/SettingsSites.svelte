@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Plus } from '@lucide/svelte';
+	import Plus from '@lucide/svelte/icons/plus';
 	import type { DeletedSite } from '../../server/settings/settings-types.ts';
 	import { homeOf, hostOf, type Site } from '../../sites.ts';
 	import { count, daysUntil } from '../format.ts';

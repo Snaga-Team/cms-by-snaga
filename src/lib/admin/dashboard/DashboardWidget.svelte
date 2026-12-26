@@ -1,5 +1,9 @@
 <script lang="ts">
-	import { ArrowRight, GripVertical, Maximize2, Settings2, X } from '@lucide/svelte';
+	import ArrowRight from '@lucide/svelte/icons/arrow-right';
+	import GripVertical from '@lucide/svelte/icons/grip-vertical';
+	import Maximize2 from '@lucide/svelte/icons/maximize-2';
+	import Settings2 from '@lucide/svelte/icons/settings-2';
+	import X from '@lucide/svelte/icons/x';
 	import { untrack } from 'svelte';
 	import type {
 		ActionsData,

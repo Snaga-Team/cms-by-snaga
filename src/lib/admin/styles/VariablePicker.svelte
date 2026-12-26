@@ -1,5 +1,7 @@
 <script lang="ts">
-	import { Check, Lock, Variable } from '@lucide/svelte';
+	import Check from '@lucide/svelte/icons/check';
+	import Lock from '@lucide/svelte/icons/lock';
+	import Variable from '@lucide/svelte/icons/variable';
 	import { Popover } from 'bits-ui';
 	import type { StyleProperty } from '../../style-properties.ts';
 	import { policies, useOfVariable, variableGroups, type VariableGroup } from '../../theme.ts';
@@ -122,7 +124,8 @@
 					This value is local. Choose a variable to keep it linked to the theme.
 				</p>
 			{/if}
-			{#if isOwn && current && policy.handle !== 'strict'}
+			<!-- A font has no value to copy: its files come with the variable. -->
+			{#if isOwn && current && !current.font && policy.handle !== 'strict'}
 				<Button
 					variant="outline"
 					class="self-start"

@@ -13,7 +13,7 @@ const logError = errorLog('Assets');
  * named by hash. A change of the crop needs none: it has the same original.
  */
 const versionSchema = assetSchema
-	.pick({ hash: true, size: true, width: true, height: true, edit: true })
+	.pick({ hash: true, size: true, width: true, height: true, edit: true, font: true })
 	.extend({
 		/** When it became the current one, and who made it. */
 		made: z.iso.datetime(),
@@ -61,7 +61,7 @@ export async function keepVersion(
 ): Promise<() => Promise<void>> {
 	const { disk, at } = await openStore(root, asset.container);
 	const folder = versionsFolder(asset.id);
-	const { hash, size, width, height, edit } = asset;
+	const { hash, size, width, height, edit, font } = asset;
 	if (withOriginal && !(await disk.names(folder)).includes(hash)) {
 		await disk.copy(at(asset.folder, asset.name), `${folder}/${hash}`);
 	}
@@ -72,6 +72,7 @@ export async function keepVersion(
 		width,
 		height,
 		edit,
+		font,
 		made: asset.changed ?? asset.created,
 		by: asset.changed ? asset.changedBy : asset.author,
 		until: new Date().toISOString(),

@@ -11,6 +11,8 @@ export const screens = {
 	Blueprints: () => import('./blueprints/Blueprints.svelte'),
 	CollectionSettings: () => import('./content/CollectionSettings.svelte'),
 	Collections: () => import('./content/Collections.svelte'),
+	Component: () => import('./visual/ComponentPage.svelte'),
+	Components: () => import('./visual/Components.svelte'),
 	Dashboard: () => import('./dashboard/Dashboard.svelte'),
 	DeletedAssets: () => import('./assets/DeletedAssets.svelte'),
 	DeletedEntries: () => import('./content/DeletedEntries.svelte'),
@@ -41,6 +43,7 @@ export const screens = {
 	TemplatePage: () => import('./templates/TemplatePage.svelte'),
 	Templates: () => import('./templates/Templates.svelte'),
 	Terms: () => import('./taxonomies/Terms.svelte'),
+	Theme: () => import('./styles/Theme.svelte'),
 	User: () => import('./access/User.svelte'),
 	Users: () => import('./access/Users.svelte'),
 	Utilities: () => import('./utilities/Utilities.svelte'),
@@ -196,6 +199,11 @@ export function matchScreen(address: Address): Match | undefined {
 		if (view === 'deleted') return deleted(path === 'templates' ? 'template' : 'shared section');
 		return open('Templates', { area: path }, { key: path });
 	}
+	if (path === 'components') return open('Components', {});
+	if (area === 'components' && count === 2) {
+		return open('Component', { handle: second! }, { key: path });
+	}
+	if (path === 'theme') return open('Theme', { me });
 	if (path === 'blueprints') return open('Blueprints', {});
 	if (path === 'blueprints/fieldsets') return open('Fieldsets', {});
 	if (area === 'blueprints' && count === 3) {

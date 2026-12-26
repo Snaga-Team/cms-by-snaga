@@ -1,15 +1,13 @@
 <script lang="ts">
-	import {
-		ChevronDown,
-		ChevronRight,
-		Eye,
-		EyeOff,
-		File,
-		Lock,
-		Search,
-		SquareDashed,
-		X,
-	} from '@lucide/svelte';
+	import ChevronDown from '@lucide/svelte/icons/chevron-down';
+	import ChevronRight from '@lucide/svelte/icons/chevron-right';
+	import Eye from '@lucide/svelte/icons/eye';
+	import EyeOff from '@lucide/svelte/icons/eye-off';
+	import File from '@lucide/svelte/icons/file';
+	import Lock from '@lucide/svelte/icons/lock';
+	import Search from '@lucide/svelte/icons/search';
+	import SquareDashed from '@lucide/svelte/icons/square-dashed';
+	import X from '@lucide/svelte/icons/x';
 	import { tick, untrack, type Component, type Snippet } from 'svelte';
 	import { SvelteSet } from 'svelte/reactivity';
 	import {

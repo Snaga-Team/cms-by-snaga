@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { CircleAlert } from '@lucide/svelte';
+	import CircleAlert from '@lucide/svelte/icons/circle-exclamation-point';
 	import { AlertDialog } from 'bits-ui';
 	import type { Snippet } from 'svelte';
 	import Button from './Button.svelte';

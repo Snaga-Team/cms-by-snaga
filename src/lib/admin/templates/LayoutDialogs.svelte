@@ -1,5 +1,7 @@
 <script lang="ts">
-	import { Check, Layers, Palette } from '@lucide/svelte';
+	import Check from '@lucide/svelte/icons/check';
+	import Layers from '@lucide/svelte/icons/layers';
+	import Palette from '@lucide/svelte/icons/palette';
 	import { labelOfNode } from '../../composition.ts';
 	import { labelOfProperty } from '../../style-properties.ts';
 	import { showValue } from '../../merge.ts';

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { ArrowRight } from '@lucide/svelte';
+	import ArrowRight from '@lucide/svelte/icons/arrow-right';
 	import { onMount } from 'svelte';
 	import { PAGE_BODY } from '../../composition.ts';
 	import { toast } from 'svelte-sonner';
@@ -16,8 +16,10 @@
 		edit: StyleEdit;
 		/** `isDone`: it was saved or published. */
 		onclose: (isDone: boolean) => void;
+		/** As for `Dialog`. */
+		inside?: HTMLElement | undefined;
 	}
-	let { edit, onclose }: Props = $props();
+	let { edit, onclose, inside }: Props = $props();
 
 	let review = $state.raw<StyleReview>();
 	let busy = $state(false);
@@ -78,6 +80,7 @@
 
 {#if review}
 	<Dialog
+		{inside}
 		bind:open={() => true, (open) => !open && !busy && onclose(false)}
 		title={isEverywhere ? 'Publish the look of all pages?' : `Publish ${review.title}?`}
 		class="max-w-140"

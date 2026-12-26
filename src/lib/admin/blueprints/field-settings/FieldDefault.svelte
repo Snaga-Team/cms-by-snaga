@@ -109,7 +109,14 @@
 					locale: '',
 					onterm: () => {},
 				}}
-				related={{ entries: [], people: undefined, forms: [], menus: [], onmenu: undefined }}
+				related={{
+					entries: [],
+					people: undefined,
+					forms: [],
+					menus: [],
+					onmenu: undefined,
+					collections: [],
+				}}
 			/>
 		{:else}
 			<p class="text-muted-foreground">

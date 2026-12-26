@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { Plus, X } from '@lucide/svelte';
+	import Plus from '@lucide/svelte/icons/plus';
+	import X from '@lucide/svelte/icons/x';
 	import { onMount, untrack } from 'svelte';
 	import type { SetPreview } from '../../server/globals/globals-types.ts';
 	import type { MenuView } from '../../server/navigation/menus-types.ts';

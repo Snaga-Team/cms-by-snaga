@@ -2,15 +2,17 @@ import type { ApiContext } from '../api-context.ts';
 import { json } from '@sveltejs/kit';
 import { z } from 'zod';
 import { stylesOf } from '../../styles.ts';
-import { variableGroupSchema } from '../../theme-config.ts';
+import { fontValueSchema, variableGroupSchema } from '../../theme-config.ts';
 import { can, canSection, type Access } from '../access/access.ts';
 import { listCollections } from '../storage/collections.ts';
 import { componentsOf } from '../visual/components.ts';
-import type { EntryData, Project } from '../content/entry-files.ts';
+import { HOME, type EntryData, type Project } from '../content/entry-files.ts';
 import type { SeenVersions, Versions } from '../content/entry-types.ts';
 import { readYaml } from '../storage/files.ts';
-import { SetConflictError } from '../globals/global-changes.ts';
-import { globalsError } from '../globals/globals-api.ts';
+import { requireNoErrors, SetConflictError } from '../globals/global-changes.ts';
+import { chooseSamples, globalsError, listSamples } from '../globals/globals-api.ts';
+import type { SampleChoices, SetSample } from '../globals/globals-types.ts';
+import { listLiveEntries } from '../content/live-entries.ts';
 import { NotEditorError, requireEditor, useLease } from '../templates/leases.ts';
 import { keepTrial } from '../visual/preview.ts';
 import { apiError, forbidden, notFound, readBody } from '../responses.ts';
@@ -18,6 +20,7 @@ import type { People } from '../content/review-api.ts';
 import {
 	baseStyles,
 	classStyles,
+	hasValue,
 	isStyleKind,
 	listStyles,
 	loadStyle,
@@ -33,15 +36,18 @@ import {
 	discardStyle,
 	hasStyle,
 	publishStyle,
+	publishVariables,
 	requireDefinition,
 	saveStyle,
 } from './style-changes.ts';
-import { findStyleUsage, reviewStyle } from './style-impact.ts';
-import { leaseSchema, seenSchema, showLease } from '../templates/templates-api.ts';
+import { fontErrors, showFontFiles } from './site-fonts.ts';
+import { findStyleUsage, reviewStyle, reviewVariables } from './style-impact.ts';
+import { leaseSchema, nameOfPerson, seenSchema, showLease } from '../templates/templates-api.ts';
 import type {
 	BaseView,
 	StyleLibrary,
 	StyleState,
+	StyleTrial,
 	VariableValues,
 	VariableView,
 } from './styles-types.ts';
@@ -67,6 +73,7 @@ const dataSchemas = {
 		group: variableGroupSchema.optional(),
 		value: text.optional(),
 		dark: text.optional(),
+		font: fontValueSchema.optional(),
 	}),
 };
 const publishSchema = z.strictObject({ seen: z.string() });
@@ -76,8 +83,10 @@ function clean(root: string, kind: StyleKind, handle: string, sent: object): Ent
 	const data = sent as EntryData;
 	if (kind === 'classes') return { ...data, styles: classStyles(data) };
 	if (kind === 'components') return { styles: stylesOf(data.styles) };
-	const { value, dark } = data;
-	const values = { ...(value !== undefined && { value, ...(dark !== undefined && { dark }) }) };
+	const { value, dark, font } = data;
+	const values = font
+		? { font }
+		: { ...(value !== undefined && { value, ...(dark !== undefined && { dark }) }) };
 	return themeOf(root).variables.has(handle)
 		? (values as EntryData)
 		: ({ title: data.title, group: data.group, ...values } as EntryData);
@@ -101,7 +110,8 @@ const stateOf = (
 	};
 };
 
-async function readLibrary({ root }: Project, mayManage: boolean): Promise<StyleLibrary> {
+async function readLibrary({ root }: Project, access: Access): Promise<StyleLibrary> {
+	const mayManage = canSection(access, 'templates', 'manage');
 	const classes = [...(await listStyles(root, 'classes', readYaml))]
 		.map(([handle, versions]) => {
 			const { data, ...state } = stateOf('classes', handle, versions);
@@ -129,7 +139,7 @@ async function readLibrary({ root }: Project, mayManage: boolean): Promise<Style
 			const { data, ...state } = stateOf('variables', handle, versions);
 			const now = variableFrom(base, data, handle);
 			if (!now) return [];
-			const values = ({ value, dark }: VariableValues) => ({ value, dark });
+			const values = ({ value, dark, font }: VariableValues) => ({ value, dark, font });
 			const live = versions?.live || base ? variableFrom(base, versions?.live?.data, handle) : base;
 			return [
 				{
@@ -137,12 +147,51 @@ async function readLibrary({ root }: Project, mayManage: boolean): Promise<Style
 					...now,
 					live: live && values(live),
 					developer: base && values(base),
-					isChanged: base !== undefined && data?.value !== undefined,
+					isChanged: base !== undefined && hasValue(data),
 				},
 			];
 		},
 	);
-	return { classes, bases: Object.fromEntries(bases), variables, policies, mayManage };
+	const fontFiles = await showFontFiles(
+		root,
+		[...own.values()].flatMap(({ live, draft }) => [live?.data, draft?.data]),
+	);
+	return {
+		classes,
+		bases: Object.fromEntries(bases),
+		variables,
+		policies,
+		mayManage,
+		files: fontFiles,
+		seesLibrary: canSection(access, 'assets', 'view'),
+	};
+}
+
+/**
+ * `GET styles/samples`: pages to see the variables on, in all languages of the person. Their ids are
+ * like `pages/about.en`. The home page goes first.
+ */
+async function findSamples(
+	project: Project,
+	access: Access,
+	query: URLSearchParams,
+): Promise<SampleChoices> {
+	const homes = new Set(
+		(await listLiveEntries(project)).flatMap(({ entry: { collection, key, locale, data } }) =>
+			data.slug === HOME ? [`${collection}/${key}.${locale}`] : [],
+		),
+	);
+	const { sites } = project.config;
+	const all: SetSample[] = [];
+	for (const { locale } of sites) {
+		for (const { id, title, isLive } of await listSamples(project, access, locale)) {
+			const label = sites.length > 1 ? `${title} · ${locale.toUpperCase()}` : title;
+			all.push({ id: `${id}.${locale}`, title: label, isLive });
+		}
+	}
+	const rank = ({ id, isLive }: SetSample) => (homes.has(id) ? 0 : isLive ? 1 : 2);
+	all.sort((a, b) => rank(a) - rank(b));
+	return chooseSamples(all, query.get('search') ?? '');
 }
 
 /** Answers `/admin/api/styles…`. The session is already checked, the rights are not. */
@@ -153,7 +202,8 @@ export async function handleStylesApi({
 	userId,
 	request,
 	path,
-}: Pick<ApiContext, 'project' | 'access' | 'userId' | 'request' | 'path'> & {
+	query,
+}: Pick<ApiContext, 'project' | 'access' | 'userId' | 'request' | 'path' | 'query'> & {
 	auth: Pick<People, 'account'>;
 }): Promise<Response> {
 	if (!(await maySeeStyles(project, access))) return notFound();
@@ -161,9 +211,29 @@ export async function handleStylesApi({
 	const { method } = request;
 	const mayManage = canSection(access, 'templates', 'manage');
 	const [, kind, handle, action, ...rest] = path.split('/');
-	const library = async () => json(await readLibrary(project, mayManage));
+	const library = async () => json(await readLibrary(project, access));
 	if (rest.length > 0) return notFound();
 	if (kind === undefined) return method === 'GET' ? library() : notFound();
+	if (kind === 'samples' && handle === undefined && method === 'GET') {
+		return json(await findSamples(project, access, query));
+	}
+	if (kind === 'drafts') {
+		const isReview = handle === undefined && method === 'GET';
+		const isPublish = handle === 'publish' && action === undefined && method === 'POST';
+		if (!isReview && !isPublish) return notFound();
+		if (!mayManage) return forbidden();
+		try {
+			if (isReview) {
+				return json(await reviewVariables(project, access, userId, nameOfPerson(people)));
+			}
+			const body = await readBody(request, publishSchema);
+			if (body.response) return body.response;
+			await publishVariables(project, access, userId, body.data.seen);
+			return await library();
+		} catch (error) {
+			return globalsError(error);
+		}
+	}
 	if (!isStyleKind(kind) || handle === undefined) return notFound();
 
 	const name = `${kind}/${handle}`;
@@ -180,7 +250,7 @@ export async function handleStylesApi({
 			const sent = await read();
 			if ('response' in sent) return sent.response;
 			await createStyle(project, kind, handle, sent.data);
-			return json(await readLibrary(project, mayManage), { status: 201 });
+			return json(await readLibrary(project, access), { status: 201 });
 		}
 		if (!(await hasStyle(root, kind, handle))) return notFound();
 		if (action === 'usage' && method === 'GET') {
@@ -214,12 +284,14 @@ export async function handleStylesApi({
 			const now = await loadStyle(root, kind, handle);
 			const known = [now?.live?.data, now?.draft?.data];
 			requireDefinition(root, kind, handle, sent.data, known);
+			requireNoErrors(await fontErrors(root, sent.data));
 			keepTrial(project, userId, name, sent.data);
-			return json({ kept: true });
+			const files = await showFontFiles(root, [sent.data]);
+			return json({ kept: true, files } satisfies StyleTrial);
 		}
 		if (action === 'preview' && method === 'DELETE') {
 			keepTrial(project, userId, name, undefined);
-			return json({ kept: false });
+			return json({ kept: false, files: {} } satisfies StyleTrial);
 		}
 		if (action === undefined && method === 'PUT') {
 			const body = await readBody(request, z.strictObject({ data: schema, seen: seenSchema }));
@@ -248,7 +320,7 @@ export async function handleStylesApi({
 	} catch (error) {
 		if (error instanceof SetConflictError) {
 			return apiError(409, 'conflict', 'The style changed after you opened it', {
-				current: await readLibrary(project, mayManage),
+				current: await readLibrary(project, access),
 			});
 		}
 		if (error instanceof NotEditorError) {

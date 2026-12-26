@@ -104,6 +104,20 @@ export interface SourceSet {
 	values: Record<string, unknown>;
 }
 
+/** A collection whose entries a Collection List can show. */
+export interface SourceList {
+	handle: string;
+	title: string;
+	fields: Field[];
+	/** Its entries have an address. */
+	hasPages: boolean;
+}
+/** Where properties of elements can take values from. Only what the person may see. */
+export interface SourcesView {
+	globals: SourceSet[];
+	collections: SourceList[];
+}
+
 /** A published section that a page can have. */
 export interface SectionChoice {
 	handle: string;

@@ -26,3 +26,11 @@ export type ViewMode = (typeof views)[number];
 export const getEditorView = (): ViewMode =>
 	views.find((view) => view === localStorage.getItem(VIEW)) ?? 'form';
 export const setEditorView = (view: ViewMode) => localStorage.setItem(VIEW, view);
+
+const THEME_PREVIEW = 'snaga-theme-preview';
+/** Whether the page of the site stands next to the variables in Theme. */
+export const getThemePreview = () => localStorage.getItem(THEME_PREVIEW) !== 'hidden';
+export function setThemePreview(isShown: boolean) {
+	if (isShown) localStorage.removeItem(THEME_PREVIEW);
+	else localStorage.setItem(THEME_PREVIEW, 'hidden');
+}

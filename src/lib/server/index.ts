@@ -10,7 +10,9 @@ import { registerDeletedAssetsCleanup } from './assets/asset-changes.ts';
 import { registerMovedAssetsCleanup } from './assets/asset-details.ts';
 import { registerDeletedEntriesCleanup } from './content/deleted.ts';
 import type { SiteComposition, SiteTheme } from '../site/composition.ts';
+import { hasListPage, hasQuery } from './visual/list-pages.ts';
 import { openComponents } from './visual/components.ts';
+import { fontsCss } from './styles/site-fonts.ts';
 import { openTheme, shownStyles, themeCss } from './styles/shared-styles.ts';
 import { openDisks } from './assets/disks.ts';
 import { findLiveEntries, type LiveEntry, type LiveValues } from './content/live-entries.ts';
@@ -22,7 +24,7 @@ import { isPreview, previewedAt } from './visual/preview-request.ts';
 import { createHandle, loadAdmin, type AdminData } from './handle.ts';
 import { findMenu, MENUS_KIND, type SiteMenu } from './navigation/menus.ts';
 import { findFiles, findImages, type SiteFile, type SiteImage } from './assets/public-assets.ts';
-import { findComposition, findLayout } from './visual/public-composition.ts';
+import { findComposition, findLayout, findListPage } from './visual/public-composition.ts';
 import {
 	findTerm,
 	findTermsIn,
@@ -53,6 +55,8 @@ import { registerDeletedTaxonomiesCleanup } from './taxonomies/taxonomy-changes.
 import { cmsVersion } from './utilities/updates.ts';
 import { withRole } from './access/users-api.ts';
 import { passwordResetMail, readMailer, type Mailer } from './access/mail.ts';
+import { searchSite, updateSearch } from './search/site-search.ts';
+import type { SearchQuestion, SiteSearch } from './search/site-search-types.ts';
 import { errorLog, note, useLog } from './log.ts';
 
 const logError = errorLog('Server');
@@ -66,13 +70,20 @@ export type { SiteFile, SiteImage } from './assets/public-assets.ts';
 export type { SiteForm } from './forms/public-forms.ts';
 export type { SiteEntry, SiteLink } from './content/public-relations.ts';
 export type { SiteMetadata } from './seo/seo.ts';
+export type {
+	ExcerptPart,
+	SearchQuestion,
+	SearchResult,
+	SiteSearch,
+} from './search/site-search-types.ts';
 export type { SiteTerm, SiteTermPage } from './taxonomies/public-terms.ts';
 
 export interface Cms {
 	config: SnagaConfig;
 	/**
 	 * Finds the live version behind a public URL. In a preview, which only people with the right to
-	 * see the entry get, it is the working copy. Nobody else ever gets a draft.
+	 * see the entry get, it is the working copy. Nobody else ever gets a draft. Undefined also when the
+	 * visitor asks for a page of its Collection List that is not there, such as `?page=99`.
 	 */
 	findLiveEntry(pathname: string): Promise<LiveEntry | undefined>;
 	/**
@@ -138,6 +149,12 @@ export interface Cms {
 	findSite(pathname: string): { locale: string; home: string };
 	/** Finds the term behind a public URL, if its taxonomy has a route, with its live entries. */
 	findTerm(pathname: string): Promise<SiteTermPage | undefined>;
+	/**
+	 * Published entries with all words of the query, in any form, the best first. People choose the
+	 * collections in Settings. Show `excerpt` as text, never with `{@html}`, and look at `status`: an
+	 * index that is not ready and too many searches are not the same as nothing found.
+	 */
+	search(question: SearchQuestion): Promise<SiteSearch>;
 	/** For `init` in `hooks.server.ts`: opens the database and stops a misconfigured server. */
 	init(): Promise<void>;
 	/** For `handle` in `hooks.server.ts`: protects `/admin` and answers `/admin/api`. */
@@ -198,8 +215,13 @@ export function createCms(config: SnagaConfig, root: string = process.cwd()): Cm
 		config,
 		async findLiveEntry(pathname) {
 			const previewed = previewedAt(pathname);
+			const [live] = previewed
+				? []
+				: await findLiveEntries({ root, config }, addressHere(config, pathname));
+			const found = previewed ?? live;
+			// A page of a list that is not there is no page at all.
+			if (found && !(await hasListPage({ root, config }, pathname, found))) return undefined;
 			if (previewed) return previewed;
-			const [found] = await findLiveEntries({ root, config }, addressHere(config, pathname));
 			// The list is shared and frozen, and a site can add something of its own to what it gets.
 			return found && { ...found, data: { ...found.data }, inherited: [...found.inherited] };
 		},
@@ -215,9 +237,20 @@ export function createCms(config: SnagaConfig, root: string = process.cwd()): Cm
 		findComposition: async (entry, field) =>
 			findComposition({ root, config }, await getAuth(), entry, field),
 		findLayout: async (entry) => findLayout({ root, config }, await getAuth(), entry),
-		findTheme: async () => ({ css: themeCss(await shownStyles(root), isPreview()) }),
+		findTheme: async () => {
+			const shared = await shownStyles(root);
+			const parts = [await fontsCss(root, shared.variables), themeCss(shared, isPreview())];
+			return { css: parts.filter(Boolean).join('\n') };
+		},
 		findMetadata: async (page) =>
-			findMetadata({ root, config }, await getAuth(), page, readOrigin()),
+			findMetadata(
+				{ root, config },
+				await getAuth(),
+				page,
+				readOrigin(),
+				'data' in page ? await findListPage({ root, config }, page) : undefined,
+				'data' in page && (await hasQuery({ root, config }, page)),
+			),
 		findScripts: (pathname) => findScripts({ root, config }, pathname),
 		richText: ({ data }, field) => richTextToHtml(valueAt(data, field)),
 		findTerm: (pathname) => findTerm({ root, config }, addressHere(config, pathname)),
@@ -227,6 +260,7 @@ export function createCms(config: SnagaConfig, root: string = process.cwd()): Cm
 				config.sites.find(({ locale }) => locale === shown) ?? siteHere(config, pathname);
 			return { locale: site.locale, home: homeOf(site) };
 		},
+		search: (question) => searchSite({ root, config }, question),
 		async init() {
 			openDisks(root, config);
 			isIndexingLocked();
@@ -247,6 +281,8 @@ export function createCms(config: SnagaConfig, root: string = process.cwd()): Cm
 			registerDeletedSitesCleanup(cleanup, project);
 			registerFormsCleanup(cleanup, project, submissions);
 			await cleanup.start();
+			// The site does not wait for the index, which can take a while to make.
+			void updateSearch(project);
 			note('info', 'Server', `Started, Snaga CMS ${cmsVersion}`);
 		},
 		handle: createHandle(getAuth, { root, config }, () => mailer, readGitSettings(process.env)),

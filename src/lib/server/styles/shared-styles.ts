@@ -7,7 +7,7 @@ import {
 	PAGE_BODY,
 	PAGE_BODY_ID,
 } from '../../composition.ts';
-import { themeSchema } from '../../theme-config.ts';
+import { fontValueSchema, themeSchema } from '../../theme-config.ts';
 import type { SnagaConfig } from '../../index.ts';
 import { isEmpty } from '../../is-empty.ts';
 import { labelFrom } from '../../blueprint-draft.ts';
@@ -28,6 +28,7 @@ import {
 	nameOfVariable,
 	samplesOf,
 	variableGroups,
+	valueOfFont,
 	variableIn,
 	type Policies,
 	type Variable,
@@ -40,6 +41,7 @@ import { InvalidFieldsError } from '../content/entry-errors.ts';
 import { loadVersions, type EntryData } from '../content/entry-files.ts';
 import type { Versions } from '../content/entry-types.ts';
 import { listFiles, readOrSkip, readPublic, readYaml, readYamlCached } from '../storage/files.ts';
+import { oncePerVisit } from '../one-visit.ts';
 import { styledIn } from '../visual/preview-request.ts';
 import { isCssValue, styleErrors, sheetOf } from './styles.ts';
 
@@ -127,6 +129,13 @@ export const classStyles = (data: EntryData | undefined): PartStyles =>
 	stylesOf({ [ROOT]: data?.styles })[ROOT] ?? {};
 export const baseStyles = (data: EntryData | undefined): ElementStyles => stylesOf(data?.styles);
 
+/** Without a value a variable of the developer is as in the code. */
+export const hasValue = (data: EntryData | undefined) =>
+	data?.value !== undefined || data?.font !== undefined;
+/** Undefined for a font that is written wrong too: the file may be edited by hand. */
+export const fontOf = (data: EntryData | undefined) =>
+	data?.font === undefined ? undefined : fontValueSchema.safeParse(data.font).data;
+
 /** The value of people, or of the developer where people gave none. */
 export function variableFrom(
 	developer: Variable | undefined,
@@ -140,12 +149,18 @@ export function variableFrom(
 		developer?.group ?? variableGroups.find((one) => one.handle === data?.group)?.handle;
 	const title = developer?.title ?? data?.title ?? labelFrom(handle);
 	if (!group) return undefined;
+	const font = fontOf(data);
+	if (font) return { title, group, value: valueOfFont(handle, font), font };
 	if (value === undefined) return developer;
 	return { title, group, value, dark: text(data?.dark) };
 }
 
 /** Why the values are not for this group. */
-export function variableErrors({ group, value, dark }: Variable): FieldError[] {
+export function variableErrors({ group, value, dark, font }: Variable): FieldError[] {
+	if (font) {
+		if (group !== 'typography') return [{ handle: 'font', message: 'Only typography has fonts' }];
+		return font.files.length === 0 ? [{ handle: 'font', message: 'Choose at least one file' }] : [];
+	}
 	const { noun } = variableGroups.find(({ handle }) => handle === group)!;
 	return Object.entries({ value, dark }).flatMap(([handle, one]) =>
 		one === undefined || fitsGroup(group, one)
@@ -207,12 +222,38 @@ export async function readShared(
 		variables: new Map(variables),
 	};
 }
-/** For the page that is asked for now: a preview can show more than what is live. */
-export function shownStyles(root: string): Promise<SharedStyles> {
+/** Several files that go live as one change, by the root of the site. */
+const swaps = new Map<string, { count: number; running: Promise<unknown> | undefined }>();
+/** Pages are drawn with all files as they were before `change` or as they are after it. */
+export async function swapStyles<T>(root: string, change: () => Promise<T>): Promise<T> {
+	const swap = swaps.get(root) ?? { count: 0, running: undefined };
+	swaps.set(root, swap);
+	swap.count++;
+	const result = change();
+	swap.running = result.catch(() => undefined);
+	try {
+		return await result;
+	} finally {
+		swap.running = undefined;
+	}
+}
+/**
+ * For the page that is asked for now: a preview can show more than what is live. The theme and the
+ * elements ask for it apart, and both get the same.
+ */
+export const shownStyles = (root: string): Promise<SharedStyles> =>
+	oncePerVisit(`styles ${root}`, () => readShown(root));
+async function readShown(root: string): Promise<SharedStyles> {
 	const trials = styledIn();
-	return trials
-		? readShared(root, 'draft', readOrSkip, trials)
-		: readShared(root, 'live', readPublic);
+	for (;;) {
+		while (swaps.get(root)?.running) await swaps.get(root)!.running;
+		const count = swaps.get(root)?.count;
+		const shared = await (trials
+			? readShared(root, 'draft', readOrSkip, trials)
+			: readShared(root, 'live', readPublic));
+		// Otherwise a part of the files may be from before the change.
+		if (swaps.get(root)?.count === count) return shared;
+	}
 }
 
 /** Styles of an element from the weakest: the base of its component, its classes, its own. */

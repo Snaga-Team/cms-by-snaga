@@ -38,6 +38,25 @@ export function formIds(value: unknown): string[] {
 	);
 }
 
+/**
+ * The collection in a field of type `collection`. A handle alone would look like any other text, and
+ * the server has to find it in every edit: a person chooses only what they may see.
+ */
+export interface CollectionUse {
+	entries_of: string;
+}
+export const collectionPattern = /^[a-z0-9_-]+$/;
+export function collectionHandles(value: unknown): string[] {
+	if (!Array.isArray(value)) return [];
+	return value.flatMap((item) =>
+		typeof item?.entries_of === 'string' && collectionPattern.test(item.entries_of)
+			? [item.entries_of as string]
+			: [],
+	);
+}
+/** The name of a collection among names of other things, whose ids look different. */
+export const collectionName = (handle: string) => `entries_of:${handle}`;
+
 export const linkKinds = [
 	'page',
 	'entry',

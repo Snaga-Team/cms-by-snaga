@@ -1,5 +1,7 @@
 <script lang="ts">
-	import { Layers as LayersIcon, Plus, Variable } from '@lucide/svelte';
+	import LayersIcon from '@lucide/svelte/icons/layers';
+	import Plus from '@lucide/svelte/icons/plus';
+	import Variable from '@lucide/svelte/icons/variable';
 	import type { ComponentProps } from 'svelte';
 	import type { CanvasView } from './canvas-view.svelte.ts';
 	import type { SharedStyles } from '../styles/shared-styles.svelte.ts';

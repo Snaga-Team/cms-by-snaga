@@ -1,6 +1,6 @@
 import { valueAt } from '../../structure.ts';
 import { termIds, textIn } from '../../taxonomy.ts';
-import { termIdsIn } from '../blueprints/references-in.ts';
+import { COLLECTION_LIST, type CompositionNode } from '../../composition.ts';
 import { listLiveEntries, type LiveValues } from '../content/live-entries.ts';
 import { type Project } from '../content/entry-files.ts';
 import {
@@ -68,6 +68,15 @@ export async function findTermsIn(
 	return terms;
 }
 
+/** The filter of a Collection List says what the list shows, not what its page is about. */
+function hasTerm(data: unknown, id: string): boolean {
+	if (typeof data !== 'object' || data === null) return false;
+	if ((data as Partial<CompositionNode>).component === COLLECTION_LIST) {
+		return hasTerm((data as Partial<CompositionNode>).slots, id);
+	}
+	return termIds(data).includes(id) || Object.values(data).some((value) => hasTerm(value, id));
+}
+
 export async function findTerm(
 	project: Project,
 	address: string,
@@ -77,7 +86,7 @@ export async function findTerm(
 	const { taxonomy, term, locale } = page;
 	const id = idOf(term);
 	const entries = (await listLiveEntries(project))
-		.filter(({ entry }) => entry.locale === locale && termIdsIn(entry.data).has(id))
+		.filter(({ entry }) => entry.locale === locale && hasTerm(entry.data, id))
 		.map(({ entry, address }) => ({ title: entry.data.title || entry.key, address }))
 		.sort((a, b) => a.title.localeCompare(b.title, locale));
 	return { ...showTerm(project, taxonomy, term, locale), locale, entries };

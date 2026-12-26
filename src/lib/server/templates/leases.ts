@@ -84,9 +84,12 @@ export function useLease(
 	return lease;
 }
 
+/** Id of the person who edits it now. Asking does not take it from anyone. */
+export const editorOf = (root: string, kind: { area: string }, handle: string) =>
+	current(nameOf(root, kind, handle), Date.now())?.by;
 /** Whether the person edits it now. */
 export const isEditor = (root: string, kind: { area: string }, handle: string, userId: string) =>
-	current(nameOf(root, kind, handle), Date.now())?.by === userId;
+	editorOf(root, kind, handle) === userId;
 
 /** Someone else edits it, so nothing is written. */
 export class NotEditorError extends Error {

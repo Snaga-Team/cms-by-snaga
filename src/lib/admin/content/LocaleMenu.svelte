@@ -1,5 +1,10 @@
 <script lang="ts">
-	import { ChevronDown, CircleAlert, CircleCheck, Clock, Globe, Plus } from '@lucide/svelte';
+	import ChevronDown from '@lucide/svelte/icons/chevron-down';
+	import CircleAlert from '@lucide/svelte/icons/circle-exclamation-point';
+	import CircleCheck from '@lucide/svelte/icons/circle-check';
+	import Clock from '@lucide/svelte/icons/clock';
+	import Globe from '@lucide/svelte/icons/globe';
+	import Plus from '@lucide/svelte/icons/plus';
 	import { DropdownMenu as Menu } from 'bits-ui';
 	import type { LocaleStatus } from '../../server/content/content-types.ts';
 	import { localeName } from './draft-form.svelte.ts';

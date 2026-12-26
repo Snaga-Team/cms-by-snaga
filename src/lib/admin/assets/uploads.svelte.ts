@@ -1,5 +1,12 @@
 import { toast } from 'svelte-sonner';
-import { assetTypeNames, assetTypes, formatSize, listTypes } from '../../asset-types.ts';
+import {
+	assetTypeNames,
+	assetTypes,
+	FONT_ADVICE,
+	formatSize,
+	isFont,
+	listTypes,
+} from '../../asset-types.ts';
 import type { AssetRow } from '../../server/assets/assets-types.ts';
 import type { Container } from '../../server/assets/assets.ts';
 import { changes } from '../changes.svelte.ts';
@@ -111,8 +118,13 @@ class Uploads {
 	/** What is already clear without sending the file. The server checks the contents. */
 	#problemOf(file: File): string {
 		const { types, maxSize } = this.container!;
-		const known = assetTypeNames.find((type) => assetTypes[type].mime === file.type);
-		if (file.type && (!known || !types.includes(known))) {
+		const name = file.name.toLowerCase();
+		if (/\.(ttf|otf|woff|ttc)$/.test(name) && types.some(isFont)) return FONT_ADVICE;
+		// Many systems do not know the type of a font, or call it in another way.
+		const known = name.endsWith('.woff2')
+			? 'woff2'
+			: assetTypeNames.find((type) => assetTypes[type].mime === file.type);
+		if ((file.type || known) && (!known || !types.includes(known))) {
 			return `Unsupported format. Use ${listTypes(types)}.`;
 		}
 		const limit = maxSize * 1024 * 1024;

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { Plus } from '@lucide/svelte';
+	import Plus from '@lucide/svelte/icons/plus';
 	import { onMount } from 'svelte';
 	import { fieldOf, type MenuItem as MenuEntry } from '../../menu.ts';
 	import type { MenuView } from '../../server/navigation/menus-types.ts';

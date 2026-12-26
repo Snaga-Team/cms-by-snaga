@@ -8,6 +8,7 @@ import {
 	InvalidFieldsError,
 	PageError,
 	StructureError,
+	ClosedSourceError,
 	TreeChangedError,
 } from './entry-errors.ts';
 import { type Entry } from './entry-files.ts';
@@ -52,8 +53,13 @@ export async function answer(
 			const taken = takenError(error);
 			return apiError(422, 'invalid', taken.message, { errors: [taken] });
 		}
-		if (error instanceof NotAllowedError || error instanceof StructureError)
+		if (
+			error instanceof NotAllowedError ||
+			error instanceof StructureError ||
+			error instanceof ClosedSourceError
+		) {
 			return forbidden(error.message);
+		}
 		if (error instanceof PageError) return apiError(409, 'blocked', error.message);
 		if (error instanceof TreeChangedError) {
 			const message = 'Someone changed the page tree. Look at it and move the page again.';

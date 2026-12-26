@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Plus } from '@lucide/svelte';
+	import Plus from '@lucide/svelte/icons/plus';
 	import { PAGE_BODY } from '../../composition.ts';
 	import type { FromPage } from '../../preview/messages.ts';
 	import type { PropState } from '../../translated-page.ts';

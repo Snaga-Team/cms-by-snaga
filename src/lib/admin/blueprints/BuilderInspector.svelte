@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Lock } from '@lucide/svelte';
+	import Lock from '@lucide/svelte/icons/lock';
 	import { labelOf, type RawSection } from '../../blueprint-draft.ts';
 	import { FLAT } from './blueprint-edit.ts';
 	import { infoOf } from '../../field-types.ts';

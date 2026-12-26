@@ -3,7 +3,7 @@ import { json } from '@sveltejs/kit';
 import { z } from 'zod';
 import { integrationsSchema, scriptsSchema, TEST_LOADER } from '../../scripts.ts';
 import { siteSchema } from '../../sites.ts';
-import { canSection, canSettings, type Access } from '../access/access.ts';
+import { can, canSection, canSettings, type Access } from '../access/access.ts';
 import { toRow } from '../assets/asset-answers.ts';
 import { findAssets } from '../assets/assets.ts';
 import { assetIdsIn } from '../blueprints/references-in.ts';
@@ -24,6 +24,7 @@ import {
 	type ProjectSettings,
 } from './project-settings.ts';
 import { apiError, diskError, forbidden, notFound, readBody } from '../responses.ts';
+import { updateSearch } from '../search/site-search.ts';
 import { listCollections } from '../storage/collections.ts';
 import { listLivePages, movedSchema } from '../seo/redirects.ts';
 import { choicesOf } from '../seo/seo-api.ts';
@@ -47,6 +48,7 @@ const bodySchema = z.strictObject({
 				.min(1)
 				.max(200),
 			integrations: integrationsSchema,
+			search: z.array(z.string()).max(1000),
 			scripts: scriptsSchema,
 		})
 		.partial(),
@@ -70,6 +72,14 @@ async function listPages(project: Project): Promise<PageChoice[]> {
 		if (locale === origin || !found.has(entry)) found.set(entry, { entry, address, title });
 	}
 	return [...found.values()];
+}
+
+/** Collections with pages that the person may see in some language. */
+async function listSearchable({ root, config }: Project, access: Access) {
+	return (await listCollections(root))
+		.filter(({ route }) => route !== undefined)
+		.filter(({ handle }) => config.sites.some(({ locale }) => can(access, 'view', handle, locale)))
+		.map(({ handle, title }) => ({ handle, title }));
 }
 
 /** Answers `/admin/api/settings`, `/admin/api/settings/pages` and `/admin/api/settings/deleted-sites/<locale>`. The session is already checked, the rights are not. */
@@ -132,6 +142,8 @@ export async function handleSettingsApi({
 	}
 	return answer(async () => {
 		await save(project, access, userId, primary, body.data);
+		// So that the first visitor does not have to wait. The person does not wait either.
+		if (others.search) void updateSearch(project);
 		return json(await read());
 	}, read);
 }
@@ -166,6 +178,8 @@ async function show(project: Project, access: Access, primary: string): Promise<
 	const { timeZone, format } = datesOf(data);
 	const logo = (data.logo ?? []).map(({ asset }) => ({ asset }));
 	const files = await findAssets(root, assetIdsIn(logo));
+	const searchable = await listSearchable(project, access);
+	const searched = new Set(data.search?.collections);
 	return {
 		version,
 		scriptsVersion: code?.version,
@@ -177,6 +191,7 @@ async function show(project: Project, access: Access, primary: string): Promise<
 			accent: data.accent ?? null,
 			sites: config.sites,
 			integrations: data.integrations ?? [],
+			search: searchable.map(({ handle }) => handle).filter((handle) => searched.has(handle)),
 			scripts: code?.scripts ?? [],
 		},
 		files: [...files.values()].map(toRow),
@@ -198,8 +213,25 @@ async function show(project: Project, access: Access, primary: string): Promise<
 			: [],
 		pages:
 			chosen.size > 0 ? (await listPages(project)).filter(({ entry }) => chosen.has(entry!)) : [],
+		searchable,
 		seesLibrary: canSection(access, 'assets', 'view'),
 	};
+}
+
+/** What the person cannot see stays as it is, and nothing tells them about it. */
+async function chooseSearch(
+	project: Project,
+	access: Access,
+	chosen: readonly string[],
+	{ search }: ProjectSettings,
+) {
+	const seen = new Set((await listSearchable(project, access)).map(({ handle }) => handle));
+	if (chosen.some((handle) => !seen.has(handle))) {
+		const message = 'A chosen collection is not there any more';
+		throw new InvalidFieldsError([{ handle: 'search', message }]);
+	}
+	const others = (search?.collections ?? []).filter((handle) => !seen.has(handle));
+	return { ...search, collections: [...new Set([...others, ...chosen])] };
 }
 
 const save = (
@@ -215,9 +247,14 @@ const save = (
 		if (now !== version) throw new FileChangedError('The settings changed');
 		const errors = await imageErrors({ root }, 'logo', changes.logo, data.logo);
 		if (errors.length > 0) throw new InvalidFieldsError(errors);
-		const { accent = data.accent, sites, scripts, ...rest } = changes;
+		const { accent = data.accent, sites, scripts, search, ...rest } = changes;
 		const isScriptsOnly = Object.keys(changes).every((name) => name === 'scripts');
-		const next = { ...data, ...rest, accent: accent ?? undefined };
+		const next = {
+			...data,
+			...rest,
+			...(search && { search: await chooseSearch(project, access, search, data) }),
+			accent: accent ?? undefined,
+		};
 		const write = (settings: ProjectSettings) =>
 			writeAll([
 				...(isScriptsOnly

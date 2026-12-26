@@ -1,14 +1,12 @@
 <script lang="ts">
-	import {
-		Check,
-		Clock,
-		CloudCheck,
-		Lock,
-		RefreshCw,
-		TriangleAlert,
-		Type,
-		type LucideIcon,
-	} from '@lucide/svelte';
+	import Check from '@lucide/svelte/icons/check';
+	import Clock from '@lucide/svelte/icons/clock';
+	import CloudCheck from '@lucide/svelte/icons/cloud-check';
+	import Lock from '@lucide/svelte/icons/lock';
+	import RefreshCw from '@lucide/svelte/icons/refresh-cw';
+	import TriangleAlert from '@lucide/svelte/icons/triangle-exclamation-point';
+	import Type from '@lucide/svelte/icons/type';
+	import type { LucideIcon } from '@lucide/svelte';
 
 	/** Where the edits are now. */
 	let { status }: { status: string } = $props();

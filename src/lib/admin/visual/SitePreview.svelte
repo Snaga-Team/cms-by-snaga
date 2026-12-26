@@ -1,6 +1,9 @@
 <script lang="ts" module>
-	/** Where the page of the entry is. A new object each time there is something new to show. */
-	export type PreviewTarget = { href: string | undefined } | 'unavailable';
+	/**
+	 * Where the page of the entry is. A new object each time there is something new to show.
+	 * `refused`: the server answered that the values are wrong, so there is nothing to show yet.
+	 */
+	export type PreviewTarget = { href: string | undefined } | 'unavailable' | 'refused';
 </script>
 
 <script lang="ts">
@@ -39,6 +42,8 @@
 		theme?: 'light' | 'dark' | undefined;
 		/** Elements that this person does not want to see. */
 		hidden?: string[];
+		/** Collection Lists that show their Empty slot. */
+		emptied?: string[] | undefined;
 		/** Drawn over the page instead of the plain frames. */
 		overlay?: Snippet<[Extract<FromPage, { type: 'view' }>]> | undefined;
 		/** Drawn over the page in any case. */
@@ -49,6 +54,8 @@
 		onshow?: () => void;
 		/** Asks for the target again. */
 		onretry: () => void;
+		/** What the person can do without the page. */
+		fallback?: string;
 		/** Undefined: there is nothing else to open. */
 		onform?: () => void;
 		/** Has to position it. */
@@ -66,11 +73,13 @@
 		size,
 		theme,
 		hidden = [],
+		emptied = [],
 		overlay,
 		others,
 		onevent,
 		onshow,
 		onretry,
+		fallback = 'Your work is still available in Form.',
 		onform,
 		class: className,
 	}: Props = $props();
@@ -163,6 +172,9 @@
 	});
 	$effect(() => {
 		if (status === 'ready') send(page()!, { type: 'hide', paths: hidden });
+	});
+	$effect(() => {
+		if (status === 'ready') send(page()!, { type: 'empty', paths: emptied });
 	});
 	let wasInteractive = false;
 	$effect(() => {
@@ -289,10 +301,12 @@
 		{#if status === 'ready' && !interactive}{@render others?.(boxes)}{/if}
 	{/if}
 	{#if target === 'unavailable' || (opened && status === 'failed')}
+		{@render notice('Preview unavailable', `The site did not respond. ${fallback}`, true)}
+	{:else if target === 'refused'}
 		{@render notice(
-			'Preview unavailable',
-			'The site did not respond. Your work is still available in Form.',
-			true,
+			'Nothing to show yet',
+			'Some values are wrong. Correct them, and the page appears here.',
+			false,
 		)}
 	{:else if target && href === undefined}
 		{@render notice(

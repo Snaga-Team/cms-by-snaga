@@ -10,13 +10,17 @@ import type { Mailer } from './access/mail.ts';
 import { previewIdIn, readShown, trialsOf } from './visual/preview.ts';
 import { inPreview, withoutScripts, type PreviewRequest } from './visual/preview-request.ts';
 import { afterForm, answerForm, createLimit } from './forms/public-forms.ts';
+import { isInTrials } from './styles/site-fonts.ts';
 import { servePublicAsset } from './assets/public-assets.ts';
 import { findRedirect } from './seo/redirects.ts';
 import { findShared, isShareId } from './visual/share-api.ts';
 import { serveIndexFile } from './seo/site-index.ts';
 import { clientAddress, originHere } from './settings/request-site.ts';
 import { maySeeStyles } from './styles/styles-api.ts';
-import { inVisit } from './content/live-entries.ts';
+import { inVisit } from './one-visit.ts';
+import { firstPageAddress, withListPage } from './visual/list-pages.ts';
+import { sampleSearch, searchSite, withVisitor } from './search/site-search.ts';
+import type { SearchQuestion } from './search/site-search-types.ts';
 import { errorLog } from './log.ts';
 
 const logError = errorLog('Server');
@@ -39,8 +43,9 @@ async function visit(
 		logError(error);
 		return undefined;
 	});
-	if (!found) return resolve(event);
-	const { status, to } = found;
+	const first = found ? undefined : await firstPageAddress(project, event.url);
+	if (!found && first === undefined) return resolve(event);
+	const { status, to } = found ?? { status: 301 as const, to: first };
 	if (to === undefined) {
 		const answer = await resolve(event);
 		// The site draws its own page of an error.
@@ -61,7 +66,9 @@ export function createSiteResponder(
 	getMailer: () => Mailer | undefined,
 ) {
 	const limit = createLimit();
-	return async (
+	const find = (question: SearchQuestion) => searchSite(project, question);
+	const sample = (question: Omit<SearchQuestion, 'query'>) => sampleSearch(project, question);
+	const respond = async (
 		event: RequestEvent,
 		resolve: Parameters<Handle>[0]['resolve'],
 		pathname: string,
@@ -85,9 +92,11 @@ export function createSiteResponder(
 			};
 		};
 		if (isAsset) {
-			return servePublicAsset(project.root, event.request, pathname, async (asset) =>
-				isShown(asset, await findShown()),
-			);
+			return servePublicAsset(project.root, event.request, pathname, async (asset) => {
+				const shown = await findShown();
+				if (isShown(asset, shown)) return true;
+				return !!shown?.styles && isInTrials(project.root, shown.styles, asset);
+			});
 		}
 		const answered = await answerForm(event, {
 			project,
@@ -103,17 +112,24 @@ export function createSiteResponder(
 		// Without the right it is an ordinary visit, and nothing tells that there is more to see.
 		if (id === undefined || !shown) {
 			const answer = () =>
-				afterForm(event.request, () => inVisit(() => visit(event, resolve, project)));
+				afterForm(event.request, () =>
+					inVisit(() => withListPage(event.url, () => visit(event, resolve, project), { find })),
+				);
 			return id === undefined ? answer() : withoutScripts(answer);
 		}
 		const answer = await withoutScripts(() =>
 			inPreview({ id, pathname: event.url.pathname, ...shown }, () =>
 				afterForm(event.request, () =>
 					inVisit(() =>
-						resolve(event, {
-							transformPageChunk: ({ html }) =>
-								isShareId(id) ? html : html.replace('<html', `<html ${PREVIEW_MARK}`),
-						}),
+						withListPage(
+							event.url,
+							() =>
+								resolve(event, {
+									transformPageChunk: ({ html }) =>
+										isShareId(id) ? html : html.replace('<html', `<html ${PREVIEW_MARK}`),
+								}),
+							{ find, sample: isShareId(id) ? undefined : sample },
+						),
 					),
 				),
 			),
@@ -127,4 +143,7 @@ export function createSiteResponder(
 		}
 		return response;
 	};
+	const answer: typeof respond = (event, ...rest) =>
+		withVisitor(clientAddress(event), () => respond(event, ...rest));
+	return answer;
 }

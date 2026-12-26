@@ -16,6 +16,8 @@ import {
 	linkIn,
 	urlProblem,
 	userIds,
+	collectionPattern,
+	type CollectionUse,
 	type EntryUse,
 	type FormUse,
 	type LinkUse,
@@ -152,6 +154,7 @@ export function typeError(field: Field, value: unknown): string | undefined {
 		case 'assets':
 			return fits(assetsSchema, 'must be a list of files');
 		case 'taxonomy':
+		case 'collection_terms':
 			return fits(termsSchema, 'must be a list of terms');
 		case 'entries':
 			return fits(entriesSchema, 'must be a list of entries');
@@ -163,6 +166,8 @@ export function typeError(field: Field, value: unknown): string | undefined {
 			return fits(linkSchema, 'must be one link');
 		case 'menu':
 			return fits(z.string().regex(/^[a-z][a-z0-9_]*$/), 'must be the handle of a menu');
+		case 'collection':
+			return fits(collectionUseSchema, 'must be one collection');
 		case 'color':
 			return fits(z.string().regex(colorPattern), 'must be a color such as #c0471a');
 		case 'group':
@@ -539,6 +544,10 @@ const usersSchema: z.ZodType<UserUse[]> = z.array(
 const formUsesSchema: z.ZodType<FormUse[]> = z.array(
 	z.strictObject({ form: z.string().regex(formIdPattern) }),
 );
+
+const collectionUseSchema: z.ZodType<CollectionUse[]> = z
+	.array(z.strictObject({ entries_of: z.string().regex(collectionPattern) }))
+	.length(1);
 
 const linkSchema: z.ZodType<LinkUse[]> = z
 	.array(

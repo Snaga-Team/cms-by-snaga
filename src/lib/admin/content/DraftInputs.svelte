@@ -2,6 +2,7 @@
 	import type { DraftForm } from './draft-form.svelte.ts';
 	import { spanOf } from '../spans.ts';
 	import { partsOf } from '../../composition.ts';
+	import { collectionHandles } from '../../relations.ts';
 	import { showValue } from '../../merge.ts';
 	import { isEmpty } from '../../is-empty.ts';
 	import { hasWords } from '../../translated-page.ts';
@@ -52,6 +53,13 @@
 		const all = states && form.translated.get(`${field}.${id}`);
 		return all?.find((one) => one.field.handle === prop)?.state;
 	};
+	/** The collection of the list that the property belongs to. */
+	function collectionBeside({ type, handle }: Field) {
+		if (type !== 'collection_terms') return undefined;
+		const { field, id } = partsOf(handle);
+		const path = id === undefined ? 'collection' : `${field}.${id}.collection`;
+		return collectionHandles(form.read(path, form.shown))[0];
+	}
 	const isFixed = (field: Field) =>
 		readonly ||
 		!mayEdit ||
@@ -138,6 +146,8 @@
 			people: form.peopleChoices,
 			forms: form.formChoices,
 			menus: form.menuChoices,
+			collections: form.collectionChoices,
+			collection: collectionBeside(field),
 			onmenu: form.editMenu,
 		}}
 	>

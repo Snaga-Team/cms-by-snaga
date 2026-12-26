@@ -1,5 +1,5 @@
 <script lang="ts" generics="T extends TreeRow & { title: string }">
-	import { GripVertical } from '@lucide/svelte';
+	import GripVertical from '@lucide/svelte/icons/grip-vertical';
 	import type { TreeDrag } from './tree-drag.svelte.ts';
 	import type { TreeRow } from './tree-drag.ts';
 

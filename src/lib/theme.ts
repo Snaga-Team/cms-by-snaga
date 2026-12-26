@@ -21,11 +21,38 @@ export type Policies = Record<VariableGroup, Policy>;
 
 /** Names of variables, classes and the like. They become names of files and parts of CSS. */
 export const isStyleHandle = (name: string) => /^[a-z][a-z0-9_]{0,59}$/.test(name);
+/** What the browser takes while the font is on its way, and when it never comes. */
+export const fontFallbacks = ['sans-serif', 'serif', 'monospace'] as const;
+type FontFallback = (typeof fontFallbacks)[number];
+export interface FontFile {
+	/** Id of a file in Assets. */
+	asset: string;
+	/** `400`, or `100 900`. What the file says about itself when missing. */
+	weight?: string | undefined;
+	style?: 'normal' | 'italic' | undefined;
+}
+/** The value of a variable that is a font of the site. */
+export interface FontValue {
+	files: FontFile[];
+	fallback: FontFallback;
+}
+export function isFontWeight(text: string): boolean {
+	const [from = NaN, to = from, ...rest] = text.split(' ').map(Number);
+	const isWeight = (value: number) => Number.isInteger(value) && value >= 1 && value <= 1000;
+	return rest.length === 0 && isWeight(from) && isWeight(to) && from <= to;
+}
+/** The family in `@font-face`. No name from a file or from a person gets into the CSS. */
+export const familyOfVariable = (handle: string) => `snaga-${handle}`;
+export const valueOfFont = (handle: string, { fallback }: FontValue) =>
+	`"${familyOfVariable(handle)}", ${fallback}`;
+
 export interface Variable {
 	title: string;
 	group: VariableGroup;
 	value: string;
 	dark?: string | undefined;
+	/** Then the value is made from it. */
+	font?: FontValue | undefined;
 }
 
 const groupPatterns: [RegExp, VariableGroup][] = [

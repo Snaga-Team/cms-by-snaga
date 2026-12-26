@@ -1,6 +1,7 @@
+import type { AssetRow } from '../assets/assets-types.ts';
 import type { SeenVersions, Versions } from '../content/entry-types.ts';
 import type { ElementStyles, PartStyles } from '../../styles.ts';
-import type { Policies, VariableGroup } from '../../theme.ts';
+import type { FontValue, Policies, VariableGroup } from '../../theme.ts';
 
 export interface StyleState {
 	handle: string;
@@ -27,6 +28,7 @@ export interface BaseView extends StyleState {
 export interface VariableValues {
 	value: string;
 	dark?: string | undefined;
+	font?: FontValue | undefined;
 }
 
 export interface VariableView extends StyleState, VariableValues {
@@ -38,6 +40,12 @@ export interface VariableView extends StyleState, VariableValues {
 	isChanged: boolean;
 }
 
+/** The answer to a definition that is tried out. */
+export interface StyleTrial {
+	kept: boolean;
+	files: Record<string, AssetRow>;
+}
+
 /** `GET /admin/api/styles`. */
 export interface StyleLibrary {
 	classes: ClassView[];
@@ -46,4 +54,7 @@ export interface StyleLibrary {
 	variables: VariableView[];
 	policies: Policies;
 	mayManage: boolean;
+	/** Files of the fonts by id. One that is not here is gone from the library. */
+	files: Record<string, AssetRow>;
+	seesLibrary: boolean;
 }

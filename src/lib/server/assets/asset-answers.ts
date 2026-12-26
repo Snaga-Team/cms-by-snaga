@@ -28,6 +28,7 @@ export function uploadError(
 		return apiError(422, 'damaged', 'The file is damaged or too large to open');
 	}
 	if (error instanceof UploadError) {
+		if (error.code === 'font') return apiError(422, error.code, error.message);
 		return error.code === 'unsupported'
 			? apiError(422, error.code, `Unsupported format. Use ${listTypes(types)}.`)
 			: apiError(error.code === 'too-large' ? 413 : 422, error.code, `${error.message}.`);

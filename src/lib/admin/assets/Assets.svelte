@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { FolderPlus, Upload } from '@lucide/svelte';
+	import FolderPlus from '@lucide/svelte/icons/folder-plus';
+	import Upload from '@lucide/svelte/icons/upload';
 	import { untrack } from 'svelte';
 	import { toast } from 'svelte-sonner';
 	import type { ContainerSettings } from '../../server/assets/container-changes.ts';

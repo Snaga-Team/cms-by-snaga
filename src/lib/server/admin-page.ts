@@ -7,6 +7,8 @@ import { adminPolicy } from './access/security-headers.ts';
 import { findBranding, type Branding } from './settings/branding.ts';
 import type { SnagaConfig } from '../index.ts';
 import type { Project } from './content/entry-files.ts';
+import { maySeeStyles } from './styles/styles-api.ts';
+import { maySeeComponents } from './visual/demos.ts';
 import { homeOf, hostOf } from '../sites.ts';
 import { SSO_PAGE, type SsoView } from './access/sso.ts';
 import { type Preferences, type SavedPreferences } from './utilities/preferences.ts';
@@ -20,6 +22,12 @@ const OPEN_PAGES = new Set([
 	'/admin/shared',
 ]);
 
+/**
+ * These are no sections of a role. Theme belongs to those who see shared styles, and Components to
+ * those who see something made of them.
+ */
+export type AdminSection = Section | 'theme' | 'components';
+
 export interface AdminData extends Omit<Branding, 'name'> {
 	/** Name of the project from Settings. */
 	siteName: string;
@@ -32,7 +40,7 @@ export interface AdminData extends Omit<Branding, 'name'> {
 	/** Undefined on the screens before sign-in. */
 	user: User | undefined;
 	/** Sections the user may open, besides Dashboard. */
-	sections: Section[];
+	sections: AdminSection[];
 	/** Where to go after sign-in. */
 	returnTo: string;
 	/** Domains of the site when there are several, with the languages on them. */
@@ -49,7 +57,7 @@ export type SignedInData = AdminData & { user: User };
 const locals = (event: RequestEvent) =>
 	event.locals as {
 		snagaUser?: User;
-		snagaSections?: Section[];
+		snagaSections?: AdminSection[];
 		snagaBranding?: Branding;
 		snagaPreferences?: SavedPreferences | undefined;
 	};
@@ -92,7 +100,12 @@ export async function adminPage(
 	locals(event).snagaBranding = await findBranding(project);
 	if (session) {
 		locals(event).snagaUser = session.user;
-		locals(event).snagaSections = visibleSections(await readAccess(project.root, session.user));
+		const access = await readAccess(project.root, session.user);
+		locals(event).snagaSections = [
+			...visibleSections(access),
+			...((await maySeeStyles(project, access)) ? (['theme'] as const) : []),
+			...((await maySeeComponents(project, access)) ? (['components'] as const) : []),
+		];
 	}
 	const preferences = session && auth.preferences.of(session.user.id);
 	locals(event).snagaPreferences = preferences;

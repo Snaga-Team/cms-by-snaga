@@ -36,6 +36,8 @@ const settingsSchema = z.looseObject({
 	sites: sitesSchema.optional(),
 	/** Google Analytics and Tag Manager, by site. */
 	integrations: integrationsSchema.optional(),
+	/** Handles of the collections that visitors search. */
+	search: z.looseObject({ collections: z.array(z.string()).optional() }).optional(),
 	/** Deleted languages. Their files are kept until the time is over. */
 	deleted_sites: z
 		.array(siteSchema.extend({ deleted: z.iso.datetime(), by: z.string().optional() }))
@@ -64,6 +66,7 @@ export function serializeSettings(data: ProjectSettings): string {
 		accent,
 		sites,
 		integrations,
+		search,
 		deleted_sites,
 		...rest
 	} = data;
@@ -75,6 +78,7 @@ export function serializeSettings(data: ProjectSettings): string {
 		accent,
 		sites,
 		...(integrations?.length && { integrations }),
+		...(search?.collections?.length && { search }),
 		...(deleted_sites?.length && { deleted_sites }),
 		...rest,
 	};

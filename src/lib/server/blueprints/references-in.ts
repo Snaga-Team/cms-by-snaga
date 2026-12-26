@@ -1,5 +1,5 @@
 import { assetIdPattern } from '../../asset-types.ts';
-import { entryIds, formIds } from '../../relations.ts';
+import { collectionHandles, entryIds, formIds } from '../../relations.ts';
 import { termIds } from '../../taxonomy.ts';
 
 /** How a list in a field names other things. */
@@ -14,6 +14,7 @@ const kinds = {
 	entry: entryIds,
 	/** A place where a form stands, by the id of the form. */
 	form: formIds,
+	entries_of: collectionHandles,
 };
 
 type Kind = keyof typeof kinds;
@@ -33,6 +34,9 @@ export const termIdsIn = (data: unknown) => idsIn('term', data);
 export const entryIdsIn = (data: unknown) => idsIn('entry', data);
 
 export const formIdsIn = (data: unknown) => idsIn('form', data);
+
+/** Collections that lists of entries show. */
+export const collectionsIn = (data: unknown) => idsIn('entries_of', data);
 
 /** A crop was made for the former picture. */
 function swapped({ crop: _, ...item }: Record<string, unknown>, kind: Kind, to: string) {

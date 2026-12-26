@@ -1,6 +1,6 @@
 import { tick, untrack } from 'svelte';
 import { bindingsOf } from '../../bindings.ts';
-import { SHARED } from '../../composition.ts';
+import { own, SHARED } from '../../composition.ts';
 import { statesOf } from '../../conditions.ts';
 import { isEmpty } from '../../is-empty.ts';
 import { WRITING_MARK, type FromPage, type ToPage } from '../../preview/messages.ts';
@@ -93,10 +93,19 @@ export class PageWriting {
 			texts.find(({ value }) => wordsOf(value).includes(words))
 		);
 	}
+	/** The text comes from another place, so the way to it is shown instead. */
+	#boundAt(path: string): string | undefined {
+		const element = elementOf(this.#of.form, path);
+		if (!element) return undefined;
+		const bound = bindingsOf(element.node);
+		const isText = ({ type }: Field) => ['text', 'textarea', 'rich_text'].includes(type);
+		const field = element.info?.fields.find((one) => isText(one) && own(bound, one.handle));
+		return field && `${element.path}.${field.handle}`;
+	}
 	open(path: string, clicked: string) {
 		const { form } = this.#of;
 		const found = this.#textAt(path, clicked);
-		if (!found) return void form.focusField(path);
+		if (!found) return void form.focusField(this.#boundAt(path) ?? path);
 		form.focus(path);
 		this.#start(found);
 	}

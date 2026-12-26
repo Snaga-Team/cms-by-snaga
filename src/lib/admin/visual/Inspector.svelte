@@ -4,11 +4,16 @@
 </script>
 
 <script lang="ts">
-	import { Link2, Plus, Settings2 } from '@lucide/svelte';
+	import Eye from '@lucide/svelte/icons/eye';
+	import Link2 from '@lucide/svelte/icons/link-horizontal';
+	import Plus from '@lucide/svelte/icons/plus';
+	import Settings2 from '@lucide/svelte/icons/settings-2';
 	import type { ComponentProps } from 'svelte';
 	import {
 		BODY,
 		CHILDREN,
+		COLLECTION_LIST,
+		EMPTY_SLOT,
 		leftoversOf,
 		missingText,
 		nodeAt,
@@ -24,7 +29,7 @@
 	import { count } from '../format.ts';
 	import { elementOf } from './elements.ts';
 	import type { Snippet } from 'svelte';
-	import { bindingsOf, mayBind, suppliedTo, type Source } from '../../bindings.ts';
+	import { bindingsOf, isOwnRule, mayBind, suppliedTo, type Source } from '../../bindings.ts';
 	import type { Field } from '../../server/blueprints/blueprint-schema.ts';
 	import type { Sources } from '../templates/sources.svelte.ts';
 	import type { PageForm } from '../templates/template-form.svelte.ts';
@@ -105,7 +110,8 @@
 	const slots = $derived(
 		Object.entries(chosen?.info?.slots ?? {}).map(([handle, { label, max = Infinity }]) => ({
 			handle,
-			label: handle === CHILDREN ? 'Content' : label,
+			// One without a name of its own is called by its handle, which says nothing to people.
+			label: handle === CHILDREN && label === labelFrom(CHILDREN) ? 'Content' : label,
 			inside: own(chosen!.node.slots ?? {}, handle) ?? [],
 			max,
 		})),
@@ -124,6 +130,7 @@
 	/** Handle of the property: `text` of `editor.hero.text`. */
 	const propOf = ({ handle }: Field) => partsOf(handle).prop!;
 	const bound = $derived(chosen ? bindingsOf(chosen.node) : {});
+	const place = $derived(chosen?.card);
 	const mayChange = $derived(mayDesign && structure.mayArrange(chosen?.field));
 	/** The property in a dialog. */
 	let binding = $state.raw<Field>();
@@ -138,7 +145,7 @@
 		if (!source) return '';
 		return isEmpty(sources.valueOf(source))
 			? 'The fallback becomes its own value. The source will stay unchanged.'
-			: `Use the current value of ${sources.nameOf(source)} as its own. The source will stay unchanged.`;
+			: `Use the current value of ${sources.nameOf(source, place)} as its own. The source will stay unchanged.`;
 	});
 	function unbind() {
 		const source = unbinding && own(bound, propOf(unbinding));
@@ -312,6 +319,20 @@
 								</p>
 							{/if}
 						</div>
+						{#if handle === EMPTY_SLOT && chosen.node.component === COLLECTION_LIST && first}
+							{const isShown = $derived(structure.emptied.has(chosen.path))}
+							<Button
+								variant="outline"
+								size="icon"
+								class={['size-10!', isShown && 'bg-secondary!']}
+								aria-label="Show {label} on the canvas"
+								aria-pressed={isShown}
+								title={isShown ? 'Show the entries again' : `Show ${label} on the canvas`}
+								onclick={() => structure.toggleEmpty(chosen.path)}
+							>
+								<Eye aria-hidden="true" />
+							</Button>
+						{/if}
 						{#if mayAdd}
 							<Button
 								variant="outline"
@@ -337,6 +358,7 @@
 		prop={field}
 		{source}
 		{sources}
+		card={place}
 		names={form.names}
 		fallback={input}
 		onsource={'entry' in source && form.sourceField(source.entry)
@@ -347,7 +369,7 @@
 	/>
 {/snippet}
 {#snippet button(field: Field)}
-	{#if mayChange && mayBind(field)}
+	{#if mayChange && mayBind(field) && !isOwnRule(chosen!.node.component, propOf(field))}
 		<Button
 			variant="ghost"
 			size="icon"
@@ -368,6 +390,7 @@
 		prop={field}
 		current={own(bound, propOf(field))}
 		{sources}
+		card={place}
 		files={form.files}
 		seesLibrary={rest.seesLibrary}
 		onfiles={form.learnFiles}

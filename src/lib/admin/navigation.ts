@@ -1,30 +1,30 @@
-import {
-	Blocks,
-	ClipboardList,
-	FileText,
-	GitBranch,
-	Globe,
-	Images,
-	Import,
-	LayoutDashboard,
-	LayoutTemplate,
-	LibraryBig,
-	ListTree,
-	Puzzle,
-	SearchCheck,
-	Settings,
-	Shield,
-	Tags,
-	Users,
-	Wrench,
-} from '@lucide/svelte';
-import type { Section } from '../server/access/access.ts';
+import Blocks from '@lucide/svelte/icons/blocks';
+import ClipboardList from '@lucide/svelte/icons/clipboard-list';
+import Component from '@lucide/svelte/icons/component';
+import FileText from '@lucide/svelte/icons/file-text';
+import GitBranch from '@lucide/svelte/icons/git-branch';
+import Globe from '@lucide/svelte/icons/globe';
+import Images from '@lucide/svelte/icons/images';
+import Import from '@lucide/svelte/icons/import';
+import LayoutDashboard from '@lucide/svelte/icons/layout-dashboard';
+import LayoutTemplate from '@lucide/svelte/icons/layout-template';
+import LibraryBig from '@lucide/svelte/icons/library-big';
+import ListTree from '@lucide/svelte/icons/list-tree';
+import Palette from '@lucide/svelte/icons/palette';
+import Puzzle from '@lucide/svelte/icons/puzzle';
+import SearchCheck from '@lucide/svelte/icons/search-check';
+import Settings from '@lucide/svelte/icons/settings';
+import Shield from '@lucide/svelte/icons/shield';
+import Tags from '@lucide/svelte/icons/tags';
+import Users from '@lucide/svelte/icons/users';
+import Wrench from '@lucide/svelte/icons/wrench';
+import type { AdminSection } from '../server/admin-page.ts';
 
 interface NavigationGroup {
 	label?: string;
 	/** An empty path is Dashboard. */
 	items: {
-		path: Section | '';
+		path: AdminSection | '';
 		label: string;
 		icon: typeof Settings;
 		/** The section has no screen yet: what it will do. */
@@ -56,6 +56,8 @@ export const navigation: NavigationGroup[] = [
 		items: [
 			{ path: 'templates', label: 'Templates', icon: LayoutTemplate },
 			{ path: 'blueprints', label: 'Blueprints', icon: Blocks },
+			{ path: 'components', label: 'Components', icon: Component },
+			{ path: 'theme', label: 'Theme', icon: Palette },
 		],
 	},
 	{

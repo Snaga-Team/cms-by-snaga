@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Ellipsis } from '@lucide/svelte';
+	import Ellipsis from '@lucide/svelte/icons/ellipsis';
 	import type { StyleUsage } from '../../server/styles/style-impact.ts';
 	import { PAGE_BODY } from '../../composition.ts';
 	import { api } from '../api.ts';

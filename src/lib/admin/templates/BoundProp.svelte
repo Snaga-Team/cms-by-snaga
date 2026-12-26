@@ -1,11 +1,13 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import { Link2, SquareArrowOutUpRight } from '@lucide/svelte';
+	import Link2 from '@lucide/svelte/icons/link-horizontal';
+	import SquareArrowOutUpRight from '@lucide/svelte/icons/square-arrow-up-right-exit';
 	import type { Source } from '../../bindings.ts';
 	import { showValue, type Names } from '../../merge.ts';
 	import { isEmpty } from '../../is-empty.ts';
 	import type { Field } from '../../server/blueprints/blueprint-schema.ts';
-	import type { Sources } from './sources.svelte.ts';
+	import type { CardPlace, Sources } from './sources.svelte.ts';
+	import Alert from '../ui/Alert.svelte';
 	import Button from '../ui/Button.svelte';
 
 	/** A property that takes its value from somewhere else, and the way there. */
@@ -14,6 +16,7 @@
 		prop: Field;
 		source: Source;
 		sources: Sources;
+		card: CardPlace;
 		names: Names;
 		/** Edits the own value: it is shown while the source has nothing. */
 		fallback: Snippet<[Field]>;
@@ -23,13 +26,15 @@
 		onchange: (() => void) | undefined;
 		onunbind: (() => void) | undefined;
 	}
-	let { prop, source, sources, names, fallback, onsource, onchange, onunbind }: Props = $props();
+	let { prop, source, sources, card, names, fallback, onsource, onchange, onunbind }: Props =
+		$props();
 
-	const name = $derived(sources.nameOf(source));
-	const isClosed = $derived(sources.isClosed(source));
+	const name = $derived(sources.nameOf(source, card));
+	const isClosed = $derived(sources.isClosed(source, card));
+	const problem = $derived(sources.problemOf(prop, source, card));
 	const found = $derived(sources.valueOf(source));
 	const value = $derived(isEmpty(found) ? '' : showValue(found, names));
-	const href = $derived(sources.hrefOf(source));
+	const href = $derived(sources.hrefOf(source, card));
 </script>
 
 <section aria-label={prop.label} class="flex flex-col gap-3">
@@ -42,6 +47,10 @@
 		<p class="text-muted-foreground">
 			This source is closed to your role or no longer exists. Its value is not shown here.
 		</p>
+	{:else if problem}
+		<Alert variant="warning">{problem}. Choose another source.</Alert>
+	{:else if 'item' in source}
+		<p class="text-muted-foreground">Each card shows the value of its own entry.</p>
 	{:else}
 		{#if value}
 			<p class="line-clamp-4 text-base font-semibold wrap-anywhere">{value}</p>

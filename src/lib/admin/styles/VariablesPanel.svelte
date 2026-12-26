@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Lock } from '@lucide/svelte';
+	import Lock from '@lucide/svelte/icons/lock';
 	import type { StyleLibrary } from '../../server/styles/styles-types.ts';
 	import { breakpoints } from '../../styles.ts';
 	import { policies, variableGroups, type VariableGroup } from '../../theme.ts';
@@ -29,9 +29,10 @@
 	class="flex min-h-0 flex-col border-r bg-card text-card-foreground"
 	aria-labelledby="variables"
 >
-	<h2 id="variables" class="flex min-h-13 shrink-0 items-center border-b px-4 text-base font-bold">
-		Site variables
-	</h2>
+	<div class="flex min-h-13 shrink-0 items-center justify-between gap-2 border-b px-4">
+		<h2 id="variables" class="text-base font-bold">Site variables</h2>
+		<Button variant="ghost" size="sm" href="/admin/theme">Open Theme</Button>
+	</div>
 	<div class="min-h-0 flex-1 overflow-y-auto p-3">
 		<SearchInput
 			class="mb-3"

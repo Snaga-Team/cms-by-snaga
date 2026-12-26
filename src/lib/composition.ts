@@ -52,6 +52,13 @@ export interface Slot {
 	defaults: NewElement[];
 }
 
+/** Values that a developer has prepared. */
+export interface Example {
+	label: string;
+	props: Values;
+	slots: Record<string, NewElement[]>;
+}
+
 /** What the editor and the server know about a component. How it looks is up to the site. */
 export interface ComponentInfo {
 	label: string;
@@ -59,6 +66,9 @@ export interface ComponentInfo {
 	group: string;
 	/** Code of SVG. Undefined: the icon of the CMS. */
 	icon?: string | undefined;
+	/** For the section Components, as `examples`. */
+	description?: string | undefined;
+	examples?: Example[] | undefined;
 	/** The only components it can be directly inside of. Undefined: it stands anywhere. */
 	parents?: string[] | undefined;
 	fields: Field[];
@@ -83,6 +93,24 @@ export const SHARED = 'shared_section';
  */
 export const PAGE_BODY = 'page_body';
 export const PAGE_BODY_ID = 'page-body';
+/** Kept here, and not in `components.ts`, which takes its names from this file. */
+export const COLLECTION_LIST = 'collection_list';
+/** Its slot that is shown in the place of the cards when there are no entries. */
+export const EMPTY_SLOT = 'empty';
+/** Shows what the visitor has searched for, not a collection. */
+export const isSearchList = ({ component, props }: Pick<CompositionNode, 'component' | 'props'>) =>
+	component === COLLECTION_LIST && isValues(props) && props.source === 'search';
+/** The field that leads to such a list. */
+export const SEARCH = 'search';
+/** The list has links to the entries that it does not show. */
+export const hasPages = ({ component, props }: Pick<CompositionNode, 'component' | 'props'>) =>
+	component === COLLECTION_LIST && props?.pages === true;
+/**
+ * What its card cannot have, at any depth. A list in a list would multiply the page. A shared section
+ * and Body bring elements that are not known here, and a list can be among them.
+ */
+const NOT_IN_CARD = [COLLECTION_LIST, SHARED, BODY];
+export const fitsInCard = (component: string) => !NOT_IN_CARD.includes(component);
 /** Links in a link are not HTML: a browser would tear them apart. */
 const LINKS = ['button', 'link', 'link_block'];
 /** Far more than a page needs. It keeps the server safe from an endless request. */
@@ -354,7 +382,14 @@ export function compositionErrors(
 	checkStyles: (styles: unknown) => string[] = () => [],
 ): CompositionError[] {
 	const errors: CompositionError[] = [];
-	const visit = (node: CompositionNode, inLink: boolean, around?: string) => {
+	const visit = (
+		node: CompositionNode,
+		inLink: boolean,
+		inList: boolean,
+		/** In the Empty slot of a list there is no entry. */
+		hasEntry: boolean,
+		around?: string,
+	) => {
 		const { id, component, props = {}, slots = {}, bind = {} } = node;
 		const label = labelOfComponent(components, component);
 		const add = (message: string, extra?: number) =>
@@ -369,8 +404,16 @@ export function compositionErrors(
 			add(`${label} cannot be among the elements`);
 		}
 		if (inLink && LINKS.includes(component)) add(`${label} cannot be inside a Link Block`);
+		if (inList && !fitsInCard(component)) add(`${label} cannot be inside a Collection List`);
 		if (info.parents && !(around !== undefined && info.parents.includes(around))) {
 			add(`${label} can only be inside ${listComponents(components, info.parents)}`);
+		}
+		for (const [prop, source] of Object.entries(isValues(bind) ? bind : {})) {
+			if (hasEntry || !isValues(source) || !('item' in source)) continue;
+			const name = info.fields.find(({ handle }) => handle === prop)?.label ?? labelFrom(prop);
+			add(
+				`${label}: ${name} shows an entry of a list, so it can only be in a Collection List, in its Item`,
+			);
 		}
 		// What the source gives is known only on the page, so here nothing is missing.
 		const fields = info.fields.map((field) =>
@@ -398,11 +441,23 @@ export function compositionErrors(
 						message: `${labelOfComponent(components, child.component)} does not fit in ${slot.label} of ${label}. It takes ${listComponents(components, accepts)}`,
 					});
 				}
-				visit(child, inLink || component === 'link_block', component);
+				visit(
+					child,
+					inLink || component === 'link_block',
+					inList || component === COLLECTION_LIST,
+					component === COLLECTION_LIST ? handle === CHILDREN : hasEntry,
+					component,
+				);
 			}
 		}
 	};
-	for (const node of nodes) visit(node, false);
+	for (const node of nodes) visit(node, false, false, false);
+	// The address of the page has one number.
+	const paged = elementsIn(nodes).filter(({ node }) => hasPages(node));
+	for (const { node } of paged.length > 1 ? paged : []) {
+		const message = `${labelOfComponent(components, node.component)}: only one list on a page can have pages`;
+		errors.push({ handle: node.id, message, prop: 'pages' });
+	}
 	return errors;
 }
 
@@ -455,14 +510,18 @@ export const sectionsIn = (nodes: readonly CompositionNode[]) =>
 			: [];
 	});
 
+/** A field of an entry in a list, or its address, which starts with `@`. */
+export const itemName = (item: string) => `${labelFrom(item.replace('@', ''))} of the entry`;
 const showBindings = (bind: Record<string, Source>): string[] =>
 	Object.entries(isValues(bind) ? bind : {}).map(([prop, source]) => {
 		const from =
 			'entry' in source
 				? labelFrom(source.entry)
-				: 'global' in source
-					? `${labelFrom(source.global)} / ${labelFrom(source.field)}`
-					: 'a file';
+				: 'item' in source
+					? itemName(source.item)
+					: 'global' in source
+						? `${labelFrom(source.global)} / ${labelFrom(source.field)}`
+						: 'a file';
 		return `${labelFrom(prop)} uses ${from}`;
 	});
 /** `Padding top 40px (Label, Tablet, Hover)`: only what is not usual has a place in brackets. */

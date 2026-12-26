@@ -1,5 +1,7 @@
 <script lang="ts">
-	import { Moon, Sun, SunMoon } from '@lucide/svelte';
+	import Moon from '@lucide/svelte/icons/moon';
+	import Sun from '@lucide/svelte/icons/sun';
+	import SunMoon from '@lucide/svelte/icons/sun-moon';
 	import { Popover } from 'bits-ui';
 	import { MediaQuery } from 'svelte/reactivity';
 	import type { CanvasView } from '../visual/canvas-view.svelte.ts';

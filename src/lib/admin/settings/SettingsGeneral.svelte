@@ -7,6 +7,7 @@
 	import type { SettingsForm } from './settings-form.svelte.ts';
 	import Button from '../ui/Button.svelte';
 	import Card from '../ui/Card.svelte';
+	import CheckboxRow from '../ui/CheckboxRow.svelte';
 	import Field from '../ui/Field.svelte';
 	import Input from '../ui/Input.svelte';
 	import Select from '../ui/Select.svelte';
@@ -28,6 +29,14 @@
 		value,
 		label: dateWriter({ timeZone: 'UTC', format: value }).date('2026-12-17'),
 	}));
+	/** In the order of the list, so ticking a box twice changes nothing. */
+	const chooseSearched = (handle: string, on: boolean) =>
+		form.set(
+			'search',
+			form.view.searchable
+				.map((one) => one.handle)
+				.filter((one) => (one === handle ? on : form.values.search.includes(one))),
+		);
 	const [origin, ...others] = $derived(form.values.sites.map(({ locale }) => locale));
 	const summary = $derived([
 		{ label: 'Origin', value: `${siteName(origin!)} · ${origin}` },
@@ -93,6 +102,35 @@
 				</Field>
 			</div>
 		</section>
+	</Card>
+	<Card as="section" aria-labelledby="settings-search-title">
+		<h2 id="settings-search-title" class="font-display text-2xl font-semibold">
+			Search on the site
+		</h2>
+		<p class="mt-1 text-muted-foreground">
+			Visitors find published entries of these collections. Entries that are closed to search
+			engines are left out.
+		</p>
+		{#if form.view.searchable.length > 0}
+			<fieldset id="settings-search" tabindex="-1" class="mt-4 flex flex-col gap-3">
+				<legend class="sr-only">Collections that visitors search</legend>
+				{#each form.view.searchable as { handle, title } (handle)}
+					<CheckboxRow
+						class="w-fit font-medium"
+						checked={form.values.search.includes(handle)}
+						onCheckedChange={(on) => chooseSearched(handle, on)}
+						disabled={!mayEdit}
+					>
+						{title}
+					</CheckboxRow>
+				{/each}
+			</fieldset>
+		{:else}
+			<p class="mt-4">There are no collections with pages.</p>
+		{/if}
+		{#if form.errors.search}
+			<p class="mt-3 text-danger-text">{form.errors.search}</p>
+		{/if}
 	</Card>
 	<Card as="section" aria-labelledby="settings-sites">
 		<div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">

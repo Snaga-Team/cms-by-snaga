@@ -1,5 +1,8 @@
 <script lang="ts">
-	import { ArrowDown, ArrowUp, ImageOff, X } from '@lucide/svelte';
+	import ArrowDown from '@lucide/svelte/icons/arrow-down';
+	import ArrowUp from '@lucide/svelte/icons/arrow-up';
+	import ImageOff from '@lucide/svelte/icons/image-off';
+	import X from '@lucide/svelte/icons/x';
 	import { tick } from 'svelte';
 	import {
 		assetProblem,

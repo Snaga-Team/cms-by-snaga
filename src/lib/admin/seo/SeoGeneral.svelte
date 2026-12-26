@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { Plus, X } from '@lucide/svelte';
+	import Plus from '@lucide/svelte/icons/plus';
+	import X from '@lucide/svelte/icons/x';
 	import { tick } from 'svelte';
 	import { ANY_CONTAINER, assetTypes, isImage, type AssetType } from '../../asset-types.ts';
 

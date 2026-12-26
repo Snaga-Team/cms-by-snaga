@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { Bell } from '@lucide/svelte';
+	import Bell from '@lucide/svelte/icons/bell';
 	import { DropdownMenu as Menu } from 'bits-ui';
 	import type { NotificationView } from '../../server/content/notifications-types.ts';
 	import { api, type ApiResult } from '../api.ts';

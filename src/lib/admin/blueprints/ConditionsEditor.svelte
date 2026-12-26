@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { X } from '@lucide/svelte';
+	import X from '@lucide/svelte/icons/x';
 	import { labelOf, type RawField } from '../../blueprint-draft.ts';
 	import {
 		isGroup,

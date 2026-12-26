@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { RotateCcw, SlidersHorizontal } from '@lucide/svelte';
+	import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
+	import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal';
 	import { propertiesOf, type StyleRow } from '../../style-properties.ts';
 	import type { Cell, Design } from './design.svelte.ts';
 	import type { SharedStyles } from './shared-styles.svelte.ts';

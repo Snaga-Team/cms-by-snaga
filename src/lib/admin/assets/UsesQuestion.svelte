@@ -1,6 +1,6 @@
 <!-- A question over the step before it. -->
 <script lang="ts">
-	import type { Trash2 } from '@lucide/svelte';
+	import type Trash2 from '@lucide/svelte/icons/trash';
 
 	let { icon: Icon, color, text }: { icon: typeof Trash2; color: string; text: string } = $props();
 </script>

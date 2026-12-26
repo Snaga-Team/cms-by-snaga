@@ -1,5 +1,7 @@
 <script lang="ts">
-	import { ArrowLeft, KeyRound, LoaderCircle } from '@lucide/svelte';
+	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
+	import KeyRound from '@lucide/svelte/icons/key-round';
+	import LoaderCircle from '@lucide/svelte/icons/loader-circle';
 	import { onMount } from 'svelte';
 	import { api } from '../api.ts';
 	import AuthFrame from './AuthFrame.svelte';

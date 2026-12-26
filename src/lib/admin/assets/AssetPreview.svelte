@@ -1,7 +1,8 @@
 <script lang="ts">
-	import { FileText } from '@lucide/svelte';
-	import { isImage } from '../../asset-types.ts';
+	import FileText from '@lucide/svelte/icons/file-text';
+	import { isFont, isImage } from '../../asset-types.ts';
 	import type { AssetRow } from '../../server/assets/assets-types.ts';
+	import FontSample from './FontSample.svelte';
 
 	interface Props {
 		asset: AssetRow;
@@ -24,7 +25,20 @@
 			class="size-full object-cover"
 			onerror={() => (broken = src)}
 		/>
+	{:else if isFont(asset.type)}
+		{#if variant === 'web'}
+			<FontSample
+				{asset}
+				text="The quick brown fox jumps over the lazy dog 0123456789"
+				class="px-4 text-center text-2xl wrap-anywhere"
+				fallback={icon}
+			/>
+		{:else}
+			<FontSample {asset} text="Aa" class="text-xl" fallback={icon} />
+		{/if}
 	{:else}
-		<FileText class="size-8" aria-hidden="true" />
+		{@render icon()}
 	{/if}
 </div>
+
+{#snippet icon()}<FileText class="size-8" aria-hidden="true" />{/snippet}

@@ -1,7 +1,15 @@
 import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { Readable } from 'node:stream';
-import { assetTypes, assetUses, defaultAlt, isImage, type AssetUse } from '../../asset-types.ts';
+import {
+	assetTypes,
+	assetUses,
+	defaultAlt,
+	isFont,
+	isImage,
+	type AssetUse,
+	type FontFacts,
+} from '../../asset-types.ts';
 import { findAssets, openVariant, localOriginal, type Asset } from './assets.ts';
 import { valueAt } from '../../structure.ts';
 import type { LiveValues } from '../content/live-entries.ts';
@@ -100,6 +108,29 @@ export async function findFiles(
 					name: file.name,
 					size: file.size,
 				},
+	);
+}
+
+/** Addresses of fonts by id. A file that is gone, or is no font, has none. */
+export async function findFontAddresses(
+	root: string,
+	ids: ReadonlySet<string>,
+): Promise<Map<string, { href: string; font: FontFacts | undefined }>> {
+	const files = await findAssets(root, ids, { stale: true });
+	return new Map(
+		[...files].flatMap(([id, file]) =>
+			isFont(file.type)
+				? [
+						[
+							id,
+							{
+								href: addressOf(file, `file.${assetTypes[file.type].extension}`),
+								font: file.font,
+							},
+						] as const,
+					]
+				: [],
+		),
 	);
 }
 

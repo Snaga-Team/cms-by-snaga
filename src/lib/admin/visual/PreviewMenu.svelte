@@ -1,5 +1,8 @@
 <script lang="ts">
-	import { ExternalLink, Globe, Link, Play } from '@lucide/svelte';
+	import ExternalLink from '@lucide/svelte/icons/external-link';
+	import Globe from '@lucide/svelte/icons/globe';
+	import Link from '@lucide/svelte/icons/link';
+	import Play from '@lucide/svelte/icons/play';
 	import { Popover } from 'bits-ui';
 	import Button from '../ui/Button.svelte';
 	import Switch from '../ui/Switch.svelte';

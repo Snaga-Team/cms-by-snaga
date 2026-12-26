@@ -1,10 +1,10 @@
-import { AsyncLocalStorage } from 'node:async_hooks';
+import { stat as statFile } from 'node:fs';
 import { readdir, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { changeMark, freeze, isMissing, readPublic } from '../storage/files.ts';
 import { hiddenLocales } from '../settings/hidden-locales.ts';
 import { readBlueprint } from '../blueprints/blueprint-read.ts';
-import { listCollections } from '../storage/collections.ts';
+import { listCollections, type Collection } from '../storage/collections.ts';
 import { inherit, inheritedFields, originOnly, withoutBases } from './translations.ts';
 import {
 	type Entry,
@@ -18,6 +18,11 @@ import {
 	readTree,
 } from './entry-files.ts';
 import { readAddresses } from './addresses.ts';
+import { PAGES } from '../../admin-path.ts';
+import { errorLog } from '../log.ts';
+import { oncePerVisit } from '../one-visit.ts';
+
+const logError = errorLog('Collections');
 
 /** Something with a page on the site, at its public path. */
 interface LivePlace {
@@ -29,29 +34,21 @@ interface LivePlace {
 interface LiveList {
 	readonly places: readonly LivePlace[];
 	readonly at: ReadonlyMap<string, readonly LivePlace[]>;
+	/** Published entries of collections without a route, by the handle of the collection. */
+	readonly unrouted: ReadonlyMap<string, readonly LiveEntry[]>;
 }
-type Read = (project: Project) => Promise<LivePlace[]>;
+interface Found {
+	places: LivePlace[];
+	unrouted: Map<string, LiveEntry[]>;
+}
+type Read = (project: Project) => Promise<Found>;
 
-/** By the folder of the site. */
-const visits = new AsyncLocalStorage<Map<string, Promise<LiveList>>>();
 let reads = 0;
 /** How many times all entries of a site were gone through. */
 export const liveReads = () => reads;
 
-/**
- * Everything on the page of one visit sees the same list of live entries. Only for a visit of the
- * site, which changes nothing: after a change the list would be the old one.
- */
-export const inVisit = <T>(answer: () => T): T => visits.run(new Map(), answer);
-
-function shareLive(project: Project, read: Read): Promise<LiveList> {
-	const visit = visits.getStore();
-	const known = visit?.get(project.root);
-	if (known) return known;
-	const list = findList(project, read);
-	visit?.set(project.root, list);
-	return list;
-}
+const shareLive = (project: Project, read: Read): Promise<LiveList> =>
+	oncePerVisit(`entries ${project.root}`, () => findList(project, read));
 
 /** How long a change that was made past the CMS can stay unseen. */
 const TRUSTED = 1000;
@@ -110,9 +107,10 @@ async function look(
 		return known.list;
 	}
 	reads++;
-	const places = await read(project);
+	const { places, unrouted } = await read(project);
 	freeze(places);
-	const list = { places, at: Map.groupBy(places, ({ address }) => address) };
+	for (const entries of unrouted.values()) freeze(entries);
+	const list = { places, unrouted, at: Map.groupBy(places, ({ address }) => address) };
 	// Two edits in one tick of the file system clock look the same, as in `readYamlCached`.
 	if (Date.now() - newest > 1000) kept.set(root, { sites, stamp, list, at, mark });
 	return list;
@@ -121,7 +119,43 @@ async function look(
 /** Everything that addresses and live values are made from. */
 const SOURCES = ['collections', 'blueprints/collections', 'fieldsets', 'content'];
 
-async function stampOf(root: string): Promise<{ stamp: string; newest: number }> {
+/** Opening thousands of files at once can hit the limit of the system. */
+const AT_ONCE = 100;
+
+/** Callbacks take half the time of promises here, and visitors wait for thousands of files. */
+const stampsOf = (root: string, paths: string[]) =>
+	new Promise<{ stamps: string[]; newest: number }>((resolve, reject) => {
+		const stamps = new Array<string>(paths.length);
+		let newest = 0;
+		let next = 0;
+		let left = paths.length;
+		if (left === 0) resolve({ stamps, newest });
+		const lookAtNext = () => {
+			const place = next++;
+			const path = paths[place];
+			if (path === undefined) return;
+			statFile(`${root}/${path}`, (error, file) => {
+				if (error && !isMissing(error)) {
+					next = paths.length;
+					reject(error);
+					return;
+				}
+				if (!error) newest = Math.max(newest, file.ctimeMs);
+				stamps[place] = error
+					? path
+					: `${path} ${file.ino} ${file.size} ${file.mtimeMs} ${file.ctimeMs}`;
+				if (--left === 0) resolve({ stamps, newest });
+				else lookAtNext();
+			});
+		};
+		for (let count = 0; count < AT_ONCE; count++) lookAtNext();
+	});
+
+/** Tells one state of the files in these folders from another. Without drafts and deleted files. */
+export async function stampOf(
+	root: string,
+	folders: readonly string[] = SOURCES,
+): Promise<{ stamp: string; newest: number }> {
 	const paths: string[] = [];
 	const walk = async (folder: string): Promise<void> => {
 		const items = await readdir(join(root, folder), { withFileTypes: true }).catch((error) => {
@@ -140,22 +174,9 @@ async function stampOf(root: string): Promise<{ stamp: string; newest: number }>
 			else paths.push(path);
 		}
 	};
-	await Promise.all(SOURCES.map(walk));
+	await Promise.all(folders.map(walk));
 	paths.sort();
-	const stamps: string[] = [];
-	let newest = 0;
-	// In parts: opening thousands of files at once can hit the limit of the system.
-	for (let start = 0; start < paths.length; start += 100) {
-		const part = paths.slice(start, start + 100).map(async (path) => {
-			const file = await stat(join(root, path)).catch((error: unknown) => {
-				if (isMissing(error)) return undefined;
-				throw error;
-			});
-			if (file) newest = Math.max(newest, file.ctimeMs);
-			return `${path} ${file?.ino} ${file?.size} ${file?.mtimeMs} ${file?.ctimeMs}`;
-		});
-		stamps.push(...(await Promise.all(part)));
-	}
+	const { stamps, newest } = await stampsOf(root, paths);
 	return { stamp: stamps.join('\n'), newest };
 }
 
@@ -199,28 +220,75 @@ export async function requireLiveEntries(project: Project): Promise<readonly Liv
 	return listLiveEntries(project);
 }
 
-async function readLiveEntries(project: Project): Promise<LivePlace[]> {
-	const found: LivePlace[] = [];
+async function readLiveEntries(project: Project): Promise<Found> {
+	const places: LivePlace[] = [];
+	const unrouted = new Map<string, LiveEntry[]>();
 	for (const collection of await listCollections(project.root)) {
-		if (!collection.route) continue;
-		const refs = await listRefs(project.root, collection.handle);
-		const entries = await loadEntries(project.root, refs, (root, ref) =>
-			loadEntry(root, ref, readPublic),
-		);
-		const addresses = await readAddresses(project, collection, undefined, entries, readPublic);
-		const locked = originOnly(await readBlueprint(project.root, collection));
-		const isOrigin = ({ locale }: Entry) => locale === project.config.sites[0]!.locale;
-		const origins = new Map(entries.filter(isOrigin).map(({ key, live }) => [key, live?.data]));
-		for (const entry of entries) {
-			const { key, locale, live } = entry;
-			const address = live && addresses.live({ key, locale }, live.data.slug);
-			if (!address) continue;
-			const ref = { collection: collection.handle, key, locale };
-			const origin = isOrigin(entry) ? undefined : { data: origins.get(key) };
-			const shown = showLive(live.data, origin, locked);
-			found.push({ entry: { ...ref, ...shown }, address, modified: live.modified });
+		if (collection.route) {
+			places.push(...(await readPlaces(project, collection)));
+			continue;
+		}
+		try {
+			const entries = await readPublished(project.root, collection);
+			const show = await shower(project, collection, entries);
+			unrouted.set(collection.handle, entries.flatMap(show));
+		} catch (error) {
+			// Only lists need them, so a broken file here must not stop the whole site.
+			logError(error);
 		}
 	}
+	return { places, unrouted };
+}
+
+const readPublished = async (root: string, { handle }: Collection) =>
+	loadEntries(root, await listRefs(root, handle), (root, ref) => loadEntry(root, ref, readPublic));
+
+/** Tells what the site has for an entry. `entries`: all of the collection. */
+async function shower(project: Project, collection: Collection, entries: readonly Entry[]) {
+	const locked = originOnly(await readBlueprint(project.root, collection));
+	const isOrigin = ({ locale }: Entry) => locale === project.config.sites[0]!.locale;
+	const origins = new Map(entries.filter(isOrigin).map(({ key, live }) => [key, live?.data]));
+	return (entry: Entry): LiveEntry[] => {
+		const { key, locale, live } = entry;
+		if (!live) return [];
+		const origin = isOrigin(entry) ? undefined : { data: origins.get(key) };
+		const ref = { collection: collection.handle, key, locale };
+		return [{ ...ref, ...showLive(live.data, origin, locked) }];
+	};
+}
+
+async function readPlaces(project: Project, collection: Collection): Promise<LivePlace[]> {
+	const entries = await readPublished(project.root, collection);
+	const addresses = await readAddresses(project, collection, undefined, entries, readPublic);
+	const show = await shower(project, collection, entries);
+	return entries.flatMap((one) => {
+		const { key, locale, live } = one;
+		const address = live && addresses.live({ key, locale }, live.data.slug);
+		return address ? show(one).map((entry) => ({ entry, address, modified: live.modified })) : [];
+	});
+}
+
+/** The same list answers with the same array, so its order can be kept with it too. */
+const chosen = new WeakMap<LiveList, Map<string, readonly LiveEntry[]>>();
+/**
+ * Published entries of a collection in one language, in no order. Of a collection with a route only
+ * those that have a page. None for pages, which are a tree, and for a collection that is gone.
+ */
+export async function listLiveIn(
+	project: Project,
+	handle: string,
+	locale: string,
+): Promise<readonly LiveEntry[]> {
+	if (handle === PAGES) return [];
+	const live = await shareLive(project, readLiveEntries);
+	const known = chosen.get(live) ?? new Map<string, readonly LiveEntry[]>();
+	chosen.set(live, known);
+	const name = `${handle} ${locale}`;
+	const before = known.get(name);
+	if (before) return before;
+	const entries = live.unrouted.get(handle) ?? live.places.map(({ entry }) => entry);
+	const found = entries.filter((one) => one.collection === handle && one.locale === locale);
+	known.set(name, found);
 	return found;
 }
 

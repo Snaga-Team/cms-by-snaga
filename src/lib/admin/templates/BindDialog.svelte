@@ -1,5 +1,7 @@
 <script lang="ts">
-	import { File, Lock, Type } from '@lucide/svelte';
+	import File from '@lucide/svelte/icons/file';
+	import Lock from '@lucide/svelte/icons/lock';
+	import Type from '@lucide/svelte/icons/type';
 	import type { Component } from 'svelte';
 	import { ANY_CONTAINER } from '../../asset-types.ts';
 	import type { FileText, Source } from '../../bindings.ts';
@@ -8,7 +10,7 @@
 	import type { AssetRow } from '../../server/assets/assets-types.ts';
 	import type { Field } from '../../server/blueprints/blueprint-schema.ts';
 	import { iconOf } from '../blueprints/field-icons.ts';
-	import { textNames, type Choice, type Sources } from './sources.svelte.ts';
+	import { textNames, type CardPlace, type Choice, type Sources } from './sources.svelte.ts';
 	import Button from '../ui/Button.svelte';
 	import Caption from '../ui/Caption.svelte';
 	import Dialog from '../ui/Dialog.svelte';
@@ -21,6 +23,7 @@
 		prop: Field;
 		current: Source | undefined;
 		sources: Sources;
+		card: CardPlace;
 		files: Record<string, AssetRow>;
 		seesLibrary: boolean;
 		onfiles: (rows: AssetRow[]) => void;
@@ -32,6 +35,7 @@
 		prop,
 		current,
 		sources,
+		card,
 		files,
 		seesLibrary,
 		onfiles,
@@ -41,7 +45,9 @@
 	let query = $state('');
 	const wanted = $derived(query.trim().toLowerCase());
 	const matching = (choices: Choice[], set = '') =>
-		choices.filter(({ field }) => `${set} ${field.label}`.toLowerCase().includes(wanted));
+		choices.filter(({ label }) => `${set} ${label}`.toLowerCase().includes(wanted));
+	const list = $derived(sources.itemChoices(prop, card));
+	const items = $derived(list ? matching(list.choices, list.title) : []);
 	const entry = $derived(matching(sources.entryChoices(prop)));
 	const globals = $derived(
 		sources
@@ -65,8 +71,8 @@
 		'flex min-h-9 w-full cursor-pointer items-center gap-3 px-2 py-1 text-left hover:bg-muted aria-pressed:bg-muted disabled:cursor-default disabled:text-muted-foreground disabled:hover:bg-transparent';
 </script>
 
-{#snippet row({ source, field, refused }: Choice)}
-	{const Icon = $derived(refused ? Lock : iconOf(field.type))}
+{#snippet row({ source, label, type, refused }: Choice)}
+	{const Icon = $derived(refused ? Lock : iconOf(type))}
 	<li>
 		<button
 			type="button"
@@ -77,7 +83,7 @@
 		>
 			<Icon class="size-4 shrink-0" aria-hidden="true" />
 			<span class="min-w-0">
-				{field.label} · {infoOf(field.type)?.label ?? field.type}
+				{label} · {infoOf(type)?.label ?? type}
 				{#if refused}<span class="block text-xs">{refused}</span>{/if}
 			</span>
 		</button>
@@ -103,11 +109,21 @@
 			bind:value={query}
 		/>
 		<div class="flex max-h-96 flex-col gap-4 overflow-y-auto">
+			{#if items.length > 0}
+				<section aria-labelledby="bind-item">
+					<Caption as="h3" tracked id="bind-item" class="px-2">Each entry of {list!.title}</Caption>
+					<ul class="mt-1">
+						{#each items as choice (JSON.stringify(choice.source))}{@render row(choice)}{/each}
+					</ul>
+				</section>
+			{/if}
 			{#if entry.length > 0}
 				<section aria-labelledby="bind-entry">
-					<Caption as="h3" tracked id="bind-entry" class="px-2">Current entry</Caption>
+					<Caption as="h3" tracked id="bind-entry" class="px-2">
+						{card ? 'This page' : 'Current entry'}
+					</Caption>
 					<ul class="mt-1">
-						{#each entry as choice (choice.field.handle)}{@render row(choice)}{/each}
+						{#each entry as choice (JSON.stringify(choice.source))}{@render row(choice)}{/each}
 					</ul>
 				</section>
 			{/if}
@@ -115,7 +131,7 @@
 				<section aria-labelledby="bind-{handle}">
 					<Caption as="h3" tracked id="bind-{handle}" class="px-2">Globals / {title}</Caption>
 					<ul class="mt-1">
-						{#each choices as choice (choice.field.handle)}{@render row(choice)}{/each}
+						{#each choices as choice (JSON.stringify(choice.source))}{@render row(choice)}{/each}
 					</ul>
 				</section>
 			{/each}
@@ -139,7 +155,7 @@
 						{@render plain('Static value', Type, current === undefined, () => choose(undefined))}
 					</ul>
 				</section>
-			{:else if entry.length + globals.length + assets.length === 0}
+			{:else if items.length + entry.length + globals.length + assets.length === 0}
 				<p class="px-2 text-muted-foreground" role="status">No sources match.</p>
 			{/if}
 		</div>

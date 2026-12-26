@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { rm } from 'node:fs/promises';
 import { stringify } from 'yaml';
 import { z } from 'zod';
-import { assetIdPattern, isImage } from '../../asset-types.ts';
+import { assetIdPattern, isFont, isImage } from '../../asset-types.ts';
 import { editProblem, plainEdit, sameEdit, type ImageEdit } from '../../image-edit.ts';
 import type { Cleanup } from '../cleanup.ts';
 import type { Project } from '../content/entry-files.ts';
@@ -21,6 +21,7 @@ import {
 	readLibrary,
 	receive,
 	requireOriginal,
+	requireType,
 	sameName,
 	storeOf,
 	UploadError,
@@ -30,9 +31,9 @@ import {
 } from './assets.ts';
 import { DAY, KEPT_DAYS } from '../content/deleted.ts';
 import { disksOf, type Disk, type Listing } from './disks.ts';
+import { readFont } from './fonts.ts';
 import { inWriteQueue } from '../storage/files.ts';
 import {
-	detectType,
 	lookOf,
 	prepareVariants,
 	readDimensions,
@@ -233,7 +234,7 @@ export function eraseAsset(root: string, id: string): Promise<void> {
 	});
 }
 
-type NewContents = Pick<Asset, 'hash' | 'size' | 'width' | 'height' | 'edit'>;
+type NewContents = Pick<Asset, 'hash' | 'size' | 'width' | 'height' | 'edit' | 'font'>;
 
 /**
  * Gives a file another look and keeps the one it had. `bring` puts a new original in its place. Runs
@@ -242,7 +243,7 @@ type NewContents = Pick<Asset, 'hash' | 'size' | 'width' | 'height' | 'edit'>;
 async function change(
 	root: string,
 	asset: Asset,
-	{ hash, size, width, height, edit }: NewContents,
+	{ hash, size, width, height, edit, font }: NewContents,
 	by: string,
 	bring?: (disk: Disk, path: string) => Promise<void>,
 ): Promise<Asset> {
@@ -250,7 +251,12 @@ async function change(
 	const path = at(asset.folder, asset.name);
 	const forget = await keepVersion(root, asset, bring !== undefined);
 	const changed = new Date().toISOString();
-	const next: Asset = { ...asset, hash, size, width, height, edit, changed, changedBy: by };
+	const next: Asset = {
+		...asset,
+		...{ hash, size, width, height, edit, font },
+		changed,
+		changedBy: by,
+	};
 	try {
 		await bring?.(disk, path);
 		await disk.write(`${path}.yaml`, describeAsset(next));
@@ -282,10 +288,9 @@ export async function replaceContents(
 	try {
 		const { hash, size } = await receive(body, temporary, container.maxSize * 1024 * 1024);
 		// Another format would need another name.
-		if ((await detectType(temporary)) !== type) {
-			throw new UploadError('unsupported', 'Unsupported format');
-		}
+		await requireType(temporary, [type]);
 		const dimensions = await readDimensions(temporary, type);
+		const font = isFont(type) ? await readFont(temporary) : undefined;
 		const edit = dimensions && (await presetEdit(container, temporary, dimensions));
 		if (isImage(type)) await prepareVariants(root, temporary, { hash, edit });
 
@@ -293,7 +298,7 @@ export async function replaceContents(
 			const asset = await requireAsset(root, container.handle, id);
 			await guard(asset);
 			if (asset.hash === hash) throw new UploadError('same', 'The file has the same contents');
-			return change(root, asset, { hash, size, ...dimensions, edit }, by, (disk, path) =>
+			return change(root, asset, { hash, size, ...dimensions, edit, font }, by, (disk, path) =>
 				disk.put(temporary, path),
 			);
 		});

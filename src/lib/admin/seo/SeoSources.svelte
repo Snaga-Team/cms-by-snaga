@@ -1,5 +1,7 @@
 <script lang="ts">
-	import { GripVertical, Plus, X } from '@lucide/svelte';
+	import GripVertical from '@lucide/svelte/icons/grip-vertical';
+	import Plus from '@lucide/svelte/icons/plus';
+	import X from '@lucide/svelte/icons/x';
 	import { tick } from 'svelte';
 	import type { SeoDefaultsForm, SourceList, SourceRow } from './seo-defaults.svelte.ts';
 	import Button from '../ui/Button.svelte';

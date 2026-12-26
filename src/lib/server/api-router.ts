@@ -35,6 +35,7 @@ import {
 	SECTIONS_API,
 	TEMPLATES_API,
 } from './templates/templates-api.ts';
+import { handleComponentsApi } from './visual/demos-api.ts';
 import { handleStylesApi } from './styles/styles-api.ts';
 import { handleTaxonomiesApi } from './taxonomies/taxonomies-api.ts';
 import { handleInviteApi, handleProfileApi, handleUsersApi } from './access/users-api.ts';
@@ -84,6 +85,7 @@ const AREAS = new Map<string, ApiHandler>([
 	['taxonomies', handleTaxonomiesApi],
 	['blueprints', handleBlueprintsApi],
 	['styles', handleStylesApi],
+	['components', handleComponentsApi],
 	['forms', handleFormsApi],
 	['templates', templates],
 	['sections', sections],

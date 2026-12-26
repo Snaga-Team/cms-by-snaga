@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { GripVertical } from '@lucide/svelte';
+	import GripVertical from '@lucide/svelte/icons/grip-vertical';
 	import type { Component, Snippet } from 'svelte';
 	import RowButton from '../ui/RowButton.svelte';
 

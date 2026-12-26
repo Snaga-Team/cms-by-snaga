@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Plus } from '@lucide/svelte';
+	import Plus from '@lucide/svelte/icons/plus';
 	import type { RoleList, RoleRow } from '../../server/access/roles-types.ts';
 	import { api, type ApiResult } from '../api.ts';
 	import { count, formatAgo } from '../format.ts';

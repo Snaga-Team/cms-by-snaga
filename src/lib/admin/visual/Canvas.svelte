@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { ChevronRight, Lock } from '@lucide/svelte';
+	import ChevronRight from '@lucide/svelte/icons/chevron-right';
+	import Lock from '@lucide/svelte/icons/lock';
 	import { untrack, type ComponentProps } from 'svelte';
 	import { bindingsOf } from '../../bindings.ts';
 	import { elementsIn, own, PAGE_BODY } from '../../composition.ts';
@@ -149,6 +150,8 @@
 	});
 
 	const chosen = $derived(isVisual ? elementOf(form, selected) : undefined);
+	/** Also the list whose Empty slot has the chosen element: it could not be seen otherwise. */
+	const emptied = $derived([...structure.emptied, ...(chosen?.emptyOf ? [chosen.emptyOf] : [])]);
 	const label = $derived(
 		chosen?.label ?? (selected && form.labelOf(form.fieldAt(selected)?.handle ?? selected)),
 	);
@@ -357,6 +360,7 @@
 				size={isCanvas ? size : undefined}
 				theme={isVisual ? view.theme : undefined}
 				hidden={isVisual ? [...structure.hidden] : []}
+				emptied={isVisual ? emptied : undefined}
 				overlay={isVisual ? frames : undefined}
 				{others}
 				{onevent}

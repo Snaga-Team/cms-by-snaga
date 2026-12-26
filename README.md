@@ -26,7 +26,7 @@ The site comes from [snaga-site-template](https://github.com/KolpakovK/snaga-sit
 ## Add to an existing site
 
 ```sh
-pnpm add github:KolpakovK/cms-by-snaga#v0.1.0 sharp
+pnpm add github:KolpakovK/cms-by-snaga#v0.2.0 sharp
 ```
 
 SvelteKit takes no routes from a package, so the site has a few thin files.

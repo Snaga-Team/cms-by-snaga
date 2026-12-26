@@ -158,6 +158,8 @@ export async function readChoices(
 	const wanted = new Set(
 		allFields(andComponents(fields)).flatMap((field) => {
 			if (field.type === 'taxonomy') return [field.taxonomy];
+			// Of any collection that a list can show.
+			if (field.type === 'collection_terms') return taxonomies.map(({ handle }) => handle);
 			// Only a term with a page can be linked.
 			return field.type === 'link' && (field.targets?.includes('term') ?? true)
 				? taxonomies.filter(({ route }) => route).map(({ handle }) => handle)
@@ -282,7 +284,7 @@ export async function answerChecks(context: EntryContext): Promise<Response> {
 		return json({
 			issues: [
 				...errors.map(toIssue),
-				...(await findWarnings(project, target.locale, found)),
+				...(await findWarnings(project, target, found)),
 				...(collection.route && collection.seo?.fields !== false
 					? await findSeoWarnings(project, people, target, found.data)
 					: []),

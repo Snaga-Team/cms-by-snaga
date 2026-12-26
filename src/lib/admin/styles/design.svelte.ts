@@ -9,6 +9,7 @@ import {
 	classesOf,
 	cssOf,
 	entriesOf,
+	followsRoot,
 	partMark,
 	ROOT,
 	sourcesOf,
@@ -201,7 +202,10 @@ export class Design {
 		this.#of = of;
 		$effect(() => {
 			// The states of the outer part are for all of them.
-			const mark = partMark(of.element.node.id, this.hasRoot ? ROOT : this.part);
+			const mark = partMark(
+				of.element.node.id,
+				this.hasRoot && followsRoot(this.part) ? ROOT : this.part,
+			);
 			of.view.forced = this.at === 'default' ? undefined : { mark, state: this.at };
 			return () => (of.view.forced = undefined);
 		});

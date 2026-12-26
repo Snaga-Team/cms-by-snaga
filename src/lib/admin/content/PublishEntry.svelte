@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { EntryAddress } from '../../api-routes.ts';
-	import { ArrowUpRight, Check } from '@lucide/svelte';
+	import ArrowUpRight from '@lucide/svelte/icons/arrow-up-right';
+	import Check from '@lucide/svelte/icons/check';
 	import { untrack } from 'svelte';
 	import { SvelteSet } from 'svelte/reactivity';
 	import { thingOf } from '../../admin-path.ts';

@@ -7,7 +7,7 @@
 	import type { EntryAddress } from '../../api-routes.ts';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { ArrowUpRight } from '@lucide/svelte';
+	import ArrowUpRight from '@lucide/svelte/icons/arrow-up-right';
 	import { onDestroy, onMount, tick, untrack } from 'svelte';
 	import { toast } from 'svelte-sonner';
 	import { adminPath, thingOf } from '../../admin-path.ts';

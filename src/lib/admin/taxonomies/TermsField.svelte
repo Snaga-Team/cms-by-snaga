@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { Plus, X } from '@lucide/svelte';
+	import Plus from '@lucide/svelte/icons/plus';
+	import X from '@lucide/svelte/icons/x';
 	import { termIds, textIn } from '../../taxonomy.ts';
 	import type { Field as FieldDefinition } from '../../server/blueprints/blueprint-schema.ts';
 	import type { TermName } from '../../server/content/content-types.ts';

@@ -1,5 +1,6 @@
 import { assetUses } from '../../asset-types.ts';
 import { CLOSED, robotsContent } from '../../indexing.ts';
+import { PAGE_PARAM } from '../../list-pages.ts';
 import type { JsonLd } from '../../json-ld.ts';
 import type { Auth } from '../access/auth.ts';
 import type { SeoDefaults } from '../storage/collections.ts';
@@ -15,6 +16,12 @@ import { createTexts } from './seo-texts.ts';
 import type { SeoOwner } from './seo-types.ts';
 import { isIndexingLocked, visibilityOf } from './site-index.ts';
 
+/** The second page of a list and the next ones: each is a page of its own for search engines. */
+interface ListPage {
+	number: number;
+	/** `Page` in the language of the page. */
+	name: string;
+}
 /** What a social network shows next to a link. */
 interface SiteCard {
 	title: string;
@@ -82,12 +89,19 @@ export function describePages(
 		return {
 			visibility,
 			canonical,
+			isOwn: canonical === address,
 			alternates: address && visibility.index && canonical === address ? alternatesOf(address) : [],
 		};
 	}
 
 	/** `siteUrl` makes addresses complete: search engines and networks do not take others. */
-	async function metadata(page: SeoSubject, siteUrl?: string): Promise<SiteMetadata> {
+	async function metadata(
+		page: SeoSubject,
+		siteUrl?: string,
+		listPage?: ListPage,
+		/** What a visitor has searched for is no page for search engines. */
+		isAnswer = false,
+	): Promise<SiteMetadata> {
 		const complete = (address: string) => (siteUrl ? new URL(address, siteUrl).href : address);
 		const texts = { ...(await general(page)).general, ...(await custom(page)) };
 		const show = async (reader: 'social' | 'x'): Promise<SiteCard> => {
@@ -103,17 +117,25 @@ export function describePages(
 			};
 		};
 		const [icon] = assetUses(settings.favicon);
-		const { visibility, canonical, alternates } = await indexing(page, siteUrl);
+		const { visibility, canonical: found, isOwn, alternates } = await indexing(page, siteUrl);
+		const isFurther = listPage !== undefined && isOwn;
+		const canonical = found && isFurther ? `${found}?${PAGE_PARAM}=${listPage.number}` : found;
 		return {
-			title: texts.meta_title,
+			title: listPage
+				? `${texts.meta_title} — ${listPage.name} ${listPage.number}`
+				: texts.meta_title,
 			description: texts.meta_description || undefined,
 			icon: icon && (await findIcon(project, icon.asset)),
 			siteName: await siteName(page.locale),
 			social: await show('social'),
 			x: { ...(await show('x')), ...xSettings() },
-			canonical: canonical && complete(canonical),
-			robots: robotsContent(visibility),
-			alternates: alternates.map(({ locale, address }) => ({ locale, href: complete(address) })),
+			canonical: isAnswer ? undefined : canonical && complete(canonical),
+			robots: robotsContent(isAnswer ? { ...visibility, index: false } : visibility),
+			// Another language can have fewer pages.
+			alternates: (listPage || isAnswer ? [] : alternates).map(({ locale, address }) => ({
+				locale,
+				href: complete(address),
+			})),
 			verification: isHome(page) ? (settings.verification ?? []) : [],
 			schemas: (await structured(page, siteUrl)).schemas,
 		};
@@ -138,9 +160,16 @@ export async function findMetadata(
 	people: Pick<Auth, 'account'>,
 	page: SeoSubject,
 	siteUrl?: string,
+	listPage?: ListPage,
+	isAnswer?: boolean,
 ): Promise<SiteMetadata> {
 	const { data } = await readSeo(project.root, readPublic);
-	const metadata = await describePages(project, people, data).metadata(page, siteUrl);
+	const metadata = await describePages(project, people, data).metadata(
+		page,
+		siteUrl,
+		listPage,
+		isAnswer,
+	);
 	// The last word: nothing that people set is asked.
 	return isIndexingLocked() ? { ...metadata, robots: CLOSED, alternates: [] } : metadata;
 }

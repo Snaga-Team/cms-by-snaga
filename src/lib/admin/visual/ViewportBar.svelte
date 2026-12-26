@@ -1,5 +1,7 @@
 <script lang="ts">
-	import { Monitor, Smartphone, TabletSmartphone } from '@lucide/svelte';
+	import Monitor from '@lucide/svelte/icons/monitor';
+	import Smartphone from '@lucide/svelte/icons/smartphone';
+	import TabletSmartphone from '@lucide/svelte/icons/tablet-smartphone';
 	import type { CanvasView } from './canvas-view.svelte.ts';
 	import { showZoom } from './canvas.ts';
 	import { breakpoints } from '../../styles.ts';

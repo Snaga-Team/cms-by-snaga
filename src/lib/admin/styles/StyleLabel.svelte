@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { RotateCcw } from '@lucide/svelte';
+	import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
 	import { Popover } from 'bits-ui';
 	import type { StyleProperty } from '../../style-properties.ts';
 	import type { Design } from './design.svelte.ts';

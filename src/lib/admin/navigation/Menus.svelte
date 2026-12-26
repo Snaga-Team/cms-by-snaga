@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { Plus } from '@lucide/svelte';
+	import Plus from '@lucide/svelte/icons/plus';
 	import type { MenuList } from '../../server/navigation/menus-types.ts';
 	import { api, type ApiResult } from '../api.ts';
 	import { changes } from '../changes.svelte.ts';

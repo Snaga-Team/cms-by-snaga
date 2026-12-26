@@ -322,6 +322,10 @@ const fieldSchemas = {
 		.refine(hasOneSource, SOURCES),
 	/** The handle of a menu. The component gets the menu as the site shows it. */
 	menu: z.object({ ...common, type: z.literal('menu') }),
+	/** The collection whose entries a list shows. */
+	collection: z.object({ ...common, type: z.literal('collection') }),
+	/** Terms that the entries of that list have. */
+	collection_terms: z.object({ ...common, type: z.literal('collection_terms') }),
 	/** Elements and components of a page. */
 	visual_editor: z.object({
 		...common,

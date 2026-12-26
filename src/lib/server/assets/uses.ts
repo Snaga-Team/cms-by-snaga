@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { SEO, SETTINGS } from '../../admin-path.ts';
+import { SEO, SETTINGS, THEME } from '../../admin-path.ts';
 import { can, canSection, canSeo, type Access } from '../access/access.ts';
 import { readBlueprint } from '../blueprints/blueprint-read.ts';
 import { listCollections } from '../storage/collections.ts';
@@ -58,6 +58,9 @@ function mayUse(access: Access, action: 'view' | 'edit' | 'publish', place: Refe
 	if (collection === SETTINGS) {
 		return canSection(access, 'settings', action === 'view' ? 'view' : 'manage');
 	}
+	if (collection === THEME) {
+		return canSection(access, 'templates', action === 'view' ? 'view' : 'manage');
+	}
 	if (collection !== SEO) return can(access, action, collection, locale);
 	const isView = action === 'view';
 	const [area, handle] = key.split('/');
@@ -113,6 +116,7 @@ export async function describeUses(
 		[`${SEO}/social_image`, 'Social image'],
 		[`${SEO}/x_image`, 'X image'],
 		[`${SETTINGS}/logo`, 'Logo'],
+		[`${THEME}/font`, 'Font'],
 	]);
 	for (const collection of await listCollections(root)) {
 		if (!references.some((use) => use.collection === collection.handle)) continue;

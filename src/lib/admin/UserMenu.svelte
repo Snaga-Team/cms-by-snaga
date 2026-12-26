@@ -1,6 +1,9 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { ChevronDown, Monitor, Moon, Sun } from '@lucide/svelte';
+	import ChevronDown from '@lucide/svelte/icons/chevron-down';
+	import Monitor from '@lucide/svelte/icons/monitor';
+	import Moon from '@lucide/svelte/icons/moon';
+	import Sun from '@lucide/svelte/icons/sun';
 	import { DropdownMenu as Menu } from 'bits-ui';
 	import { toast } from 'svelte-sonner';
 	import type { AdminData } from '../server/handle.ts';

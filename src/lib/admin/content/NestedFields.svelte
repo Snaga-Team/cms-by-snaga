@@ -1,5 +1,8 @@
 <script lang="ts">
-	import { ArrowDown, ArrowUp, Plus, X } from '@lucide/svelte';
+	import ArrowDown from '@lucide/svelte/icons/arrow-down';
+	import ArrowUp from '@lucide/svelte/icons/arrow-up';
+	import Plus from '@lucide/svelte/icons/plus';
+	import X from '@lucide/svelte/icons/x';
 	import { tick, type ComponentProps } from 'svelte';
 	import { page } from '$app/state';
 	import { statesOf } from '../../conditions.ts';

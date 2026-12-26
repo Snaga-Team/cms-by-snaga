@@ -15,6 +15,8 @@ export interface SettingsValues {
 	/** The origin first. A new list deletes languages that are not in it. */
 	sites: Site[];
 	integrations: Integration[];
+	/** Handles of the collections that visitors search, those that the person may see. */
+	search: string[];
 	/** Empty for who may not see them. */
 	scripts: CustomScript[];
 }
@@ -46,5 +48,7 @@ export interface SettingsView {
 	/** Where a script can stand, and the names of the pages that are chosen. */
 	collections: { handle: string; title: string }[];
 	pages: PageChoice[];
+	/** Collections with pages that the person may see. */
+	searchable: { handle: string; title: string }[];
 	seesLibrary: boolean;
 }

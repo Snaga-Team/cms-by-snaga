@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { LayoutGrid, Plus } from '@lucide/svelte';
+	import LayoutGrid from '@lucide/svelte/icons/layout-grid';
+	import Plus from '@lucide/svelte/icons/plus';
 	import { tick } from 'svelte';
 	import { toast } from 'svelte-sonner';
 	import type { DashboardView } from '../../server/dashboard/dashboard-types.ts';

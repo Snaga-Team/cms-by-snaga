@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { Link as LinkIcon, Plus } from '@lucide/svelte';
+	import LinkIcon from '@lucide/svelte/icons/link';
+	import Plus from '@lucide/svelte/icons/plus';
 	import { isNested, labelOf } from '../../blueprint-draft.ts';
 	import { page } from '$app/state';
 	import type { BlueprintView } from '../../server/blueprints/blueprint-types.ts';

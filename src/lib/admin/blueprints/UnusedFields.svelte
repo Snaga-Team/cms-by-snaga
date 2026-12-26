@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Lock } from '@lucide/svelte';
+	import Lock from '@lucide/svelte/icons/lock';
 	import { infoOf } from '../../field-types.ts';
 	import type { UnusedValues } from '../../server/blueprints/schema-changes-types.ts';
 	import { FLAT, handleProblem } from './blueprint-edit.ts';

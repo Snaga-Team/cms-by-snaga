@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { Plus } from '@lucide/svelte';
+	import Plus from '@lucide/svelte/icons/plus';
 	import type { TermList, TermRow } from '../../server/taxonomies/taxonomies-types.ts';
 	import { api, type ApiResult } from '../api.ts';
 	import { changes } from '../changes.svelte.ts';

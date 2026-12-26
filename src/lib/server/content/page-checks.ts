@@ -2,16 +2,31 @@ import { assetUses, defaultAlt, isImage } from '../../asset-types.ts';
 import { labelFrom } from '../../blueprint-draft.ts';
 import { isSample } from '../../components.ts';
 import { bindingsOf } from '../../bindings.ts';
-import { elementsIn, isComposition, labelOfNode, leftoversOf, own } from '../../composition.ts';
+import {
+	elementsIn,
+	isComposition,
+	isSearchList,
+	labelOfNode,
+	leftoversOf,
+	own,
+	SEARCH,
+} from '../../composition.ts';
 import { statesOf } from '../../conditions.ts';
 import { seoHandles, socialHandles } from '../../field-types.ts';
 import { indexHandles } from '../../indexing.ts';
 import { formInside, isStructure, valuesInside } from '../../structure.ts';
 import { findAssets, type Asset } from '../assets/assets.ts';
-import { assetIdsIn } from '../blueprints/references-in.ts';
+import { listCollections } from '../storage/collections.ts';
+import { collectionHandles, linkIn } from '../../relations.ts';
+import { termIds } from '../../taxonomy.ts';
+import { findTerms } from '../taxonomies/taxonomies.ts';
+import { assetIdsIn, termIdsIn } from '../blueprints/references-in.ts';
 import { type Field } from '../blueprints/blueprint-schema.ts';
 import type { FieldError } from '../blueprints/blueprint-types.ts';
-import { originOf, type Project } from './entry-files.ts';
+import { originOf, type EntryRef, type Project } from './entry-files.ts';
+import { readSettings } from '../settings/project-settings.ts';
+import { findOn, listsOn, pagedOf, TEMPLATE_SCOPE } from '../visual/list-pages.ts';
+import { listLiveEntries } from './live-entries.ts';
 import { type Blockers } from './publishing.ts';
 import type { PageIssue } from './page-checks-types.ts';
 
@@ -36,13 +51,70 @@ export function toIssue(error: FieldError): PageIssue {
 
 type Values = Record<string, unknown>;
 
+/** Why visitors would find nothing with the elements of this page. It stops nothing. */
+async function findSearchWarnings(
+	project: Project,
+	entry: EntryRef & { data: Values },
+	lists: Awaited<ReturnType<typeof listsOn>>,
+): Promise<PageIssue[]> {
+	const fields = await findOn(project, entry, SEARCH);
+	const results = lists.filter(({ node }) => isSearchList(node));
+	if (fields.length + results.length === 0) return [];
+	const { data: settings } = await readSettings(project.root);
+	const known = new Set((await listCollections(project.root)).map(({ handle }) => handle));
+	const isChosen = (settings.search?.collections ?? []).some((handle) => known.has(handle));
+	const live = (await listLiveEntries(project)).flatMap(({ entry: one }) =>
+		one.locale === entry.locale ? one : [],
+	);
+	const issues: PageIssue[] = [];
+	const add = (path: string, name: string, message: string) => {
+		const where = path === TEMPLATE_SCOPE ? ' in the template' : '';
+		issues.push({
+			check: 'fields',
+			kind: 'warning',
+			path,
+			message: `${name}${where}: ${message}`,
+		});
+	};
+	for (const { node, path } of fields) {
+		const own = path.endsWith(`.${node.id}`) ? `${path}.page` : path;
+		const [collection = '', key = ''] = (linkIn(node.props?.page)?.entry ?? '').split('/');
+		const isHere = collection === entry.collection && key === entry.key;
+		const target = isHere
+			? entry
+			: live.find((one) => one.collection === collection && one.key === key);
+		if (!target) {
+			add(own, 'Search', 'it leads to no published page, so the site does not show it');
+		} else if (
+			!(isHere ? lists : await listsOn(project, target)).some(({ node }) => isSearchList(node))
+		) {
+			add(
+				own,
+				'Search',
+				'the page with results has no Collection List with the source Search results',
+			);
+		}
+	}
+	if (!isChosen) {
+		const { node, path } = [...results, ...fields][0]!;
+		add(
+			path,
+			node.component === SEARCH ? 'Search' : 'Collection List',
+			'no collections are searched. Choose them in Settings → General',
+		);
+	}
+	return issues;
+}
+
 /** What is worth a look and stops nothing: data the site no longer shows, and pictures without alt. */
 export async function findWarnings(
 	project: Project,
-	locale: string,
+	ref: EntryRef,
 	{ blueprint, data }: Pick<Blockers, 'blueprint' | 'data'>,
 ): Promise<PageIssue[]> {
+	const { locale } = ref;
 	const files = await findAssets(project.root, assetIdsIn(data));
+	const collections = new Set((await listCollections(project.root)).map(({ handle }) => handle));
 	const lacksAlt = (file: Asset | undefined) =>
 		file !== undefined && isImage(file.type) && !defaultAlt(file, locale, originOf(project)).trim();
 	const issues: PageIssue[] = [];
@@ -64,6 +136,14 @@ export async function findWarnings(
 						message: `${label}: ${file!.name} has no alternative text`,
 					});
 				}
+			} else if (field.type === 'collection') {
+				if (collectionHandles(value).every((handle) => collections.has(handle))) continue;
+				issues.push({
+					check: 'fields',
+					kind: 'warning',
+					path,
+					message: `${label}: the collection no longer exists, so the site shows nothing here`,
+				});
 			} else if (isStructure(field)) {
 				valuesInside(field.type, value).forEach((inside, index) => {
 					const isGroup = field.type === 'group';
@@ -103,5 +183,31 @@ export async function findWarnings(
 		}
 	};
 	visit(blueprint.fields, data, '', '');
+	// Two in the elements of the page itself are an error already.
+	const lists = await listsOn(project, { ...ref, data });
+	const known = await findTerms(project.root, termIdsIn(lists.map(({ node }) => node.props)));
+	for (const { node, path } of lists) {
+		if (isSearchList(node)) continue;
+		const gone = termIds(node.props?.terms).filter((id) => !known.has(id)).length;
+		if (gone === 0) continue;
+		const isOwn = path !== TEMPLATE_SCOPE;
+		issues.push({
+			check: 'fields',
+			kind: 'warning',
+			path: isOwn && path.endsWith(`.${node.id}`) ? `${path}.terms` : path,
+			message: `Collection List${isOwn ? '' : ' in the template'}: ${gone === 1 ? 'a chosen term no longer exists' : `${gone} chosen terms no longer exist`}. Choose others, or the list can stay without entries`,
+		});
+	}
+	issues.push(...(await findSearchWarnings(project, { ...ref, data }, lists)));
+	const [, ...others] = pagedOf(lists);
+	for (const { path } of others) {
+		issues.push({
+			check: 'structure',
+			kind: 'warning',
+			path,
+			message:
+				'Collection List: another list on this page has pages, so this one shows only its first entries. Look in the template and in shared sections too',
+		});
+	}
 	return issues;
 }

@@ -1,5 +1,6 @@
 import { toast } from 'svelte-sonner';
 import { sorted } from '../../composition.ts';
+import type { AssetRow } from '../../server/assets/assets-types.ts';
 import type { EntryData } from '../../server/content/entry-files.ts';
 import type { SeenVersions } from '../../server/content/entry-types.ts';
 import type { StyleKind } from '../../server/styles/shared-styles.ts';
@@ -7,7 +8,7 @@ import type { StyleReview } from '../../server/styles/style-impact.ts';
 import type { StyleLibrary, VariableView } from '../../server/styles/styles-types.ts';
 import type { LeaseView } from '../../server/templates/templates-types.ts';
 import type { ElementStyles, PartStyles } from '../../styles.ts';
-import { variableIn, type VariableGroup } from '../../theme.ts';
+import { valueOfFont, variableIn, type FontValue, type VariableGroup } from '../../theme.ts';
 import { api, type FieldError } from '../api.ts';
 import { EditorLease } from '../templates/lease.svelte.ts';
 
@@ -129,8 +130,11 @@ export class StyleEdit {
 			const sent = this.data;
 			const result = await api('POST', `${this.#path}/preview`, sent);
 			if (this.#isClosed || sent !== this.data) return;
-			if (result.ok) this.#refresh();
-			else if (result.status === 409) void this.lease.act('hold');
+			if (result.ok) {
+				// After a reload the browser has only the ids.
+				this.#shared.learnFiles(Object.values(result.data.files));
+				this.#refresh();
+			} else if (result.status === 409) void this.lease.act('hold');
 			else if (result.status === 422) this.errors = result.errors;
 		}, PAUSE);
 	}
@@ -259,6 +263,12 @@ export class SharedStyles {
 			if (!this.#isClosed) refresh();
 		};
 	}
+	#learned = $state.raw<Record<string, AssetRow>>({});
+	/** Files of fonts by id, also those that are only chosen. */
+	readonly files = $derived.by(() => ({ ...this.#learned, ...this.library?.files }));
+	learnFiles = (rows: readonly AssetRow[]) => {
+		this.#learned = { ...this.#learned, ...Object.fromEntries(rows.map((row) => [row.id, row])) };
+	};
 	load = async () => {
 		const result = await api('GET', 'styles');
 		if (result.ok) this.library = result.data;
@@ -289,11 +299,17 @@ export class SharedStyles {
 				(this.library?.variables ?? []).map((one): [string, VariableView] => {
 					const data = this.#dataOf('variables', one.handle);
 					if (!data) return [one.handle, one];
-					const { value, dark } =
+					const title = String(data.title ?? one.title);
+					if (data.font) {
+						const font = data.font as FontValue;
+						const value = valueOfFont(one.handle, font);
+						return [one.handle, { ...one, title, value, dark: undefined, font }];
+					}
+					const { value, dark, font } =
 						data.value === undefined && one.developer
 							? one.developer
 							: (data as unknown as VariableView);
-					return [one.handle, { ...one, title: String(data.title ?? one.title), value, dark }];
+					return [one.handle, { ...one, title, value, dark, font }];
 				}),
 			),
 	);
@@ -317,8 +333,8 @@ export class SharedStyles {
 		}
 		const found = variables.find((one) => one.handle === handle);
 		if (!found) return { data: {}, seen: {} };
-		const { title, group, value, dark, seen, developer, isChanged } = found;
-		const values = { value, ...(dark !== undefined && { dark }) };
+		const { title, group, value, dark, font, seen, developer, isChanged } = found;
+		const values = font ? { font } : { value, ...(dark !== undefined && { dark }) };
 		return {
 			data: developer ? (isChanged ? values : {}) : { title, group, ...values },
 			seen,

@@ -1,6 +1,17 @@
 <script lang="ts">
-	import { Check, CircleAlert, FileText, LoaderCircle } from '@lucide/svelte';
-	import { assetTypes, formatSize, isImage, listTypes } from '../../asset-types.ts';
+	import Check from '@lucide/svelte/icons/check';
+	import CircleAlert from '@lucide/svelte/icons/circle-exclamation-point';
+	import FileText from '@lucide/svelte/icons/file-text';
+	import LoaderCircle from '@lucide/svelte/icons/loader-circle';
+	import {
+		acceptedFiles,
+		assetTypes,
+		describeFont,
+		formatSize,
+		isFont,
+		isImage,
+		listTypes,
+	} from '../../asset-types.ts';
 	import type { AssetList } from '../../server/assets/assets-types.ts';
 	import type { Container } from '../../server/assets/assets.ts';
 	import { api } from '../api.ts';
@@ -63,6 +74,7 @@
 					? [
 							assetTypes[asset.type].label,
 							asset.width && `${asset.width} × ${asset.height} px`,
+							asset.font && describeFont(asset.font),
 							formatSize(asset.size),
 						]
 							.filter(Boolean)
@@ -154,7 +166,7 @@
 					type="file"
 					multiple
 					hidden
-					accept={container?.types.map((type) => assetTypes[type].mime).join(',')}
+					accept={container && acceptedFiles(container.types)}
 					onchange={(event) => {
 						choose(event.currentTarget.files);
 						// The same file can be chosen again after it was removed.
@@ -162,6 +174,12 @@
 					}}
 				/>
 			</div>
+			{#if container?.types.some(isFont)}
+				<p class="text-muted-foreground">
+					A font on the site can be downloaded by any visitor, and the file is kept in the Git of
+					the site. Check that its license allows both.
+				</p>
+			{/if}
 		{/if}
 
 		{#if uploads.items.length > 0}

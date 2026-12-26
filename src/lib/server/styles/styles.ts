@@ -94,7 +94,12 @@ export function sheetOf(
 ): Sheet | undefined {
 	const layers = all
 		.map((styles): ElementStyles =>
-			Object.fromEntries(Object.entries(styles).filter(([part]) => Object.hasOwn(parts, part))),
+			// In the order of the component: a later part can be a special case of an earlier one.
+			Object.fromEntries(
+				Object.keys(parts).flatMap((part) =>
+					Object.hasOwn(styles, part) ? [[part, styles[part]!]] : [],
+				),
+			),
 		)
 		.filter((styles) => Object.keys(styles).length > 0);
 	if (layers.length === 0) return undefined;

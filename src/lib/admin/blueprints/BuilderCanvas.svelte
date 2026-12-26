@@ -1,14 +1,12 @@
 <script lang="ts">
-	import {
-		Asterisk,
-		CircleAlert,
-		EyeOff,
-		Globe,
-		Link as LinkIcon,
-		Lock,
-		Plus,
-		Split,
-	} from '@lucide/svelte';
+	import Asterisk from '@lucide/svelte/icons/asterisk';
+	import CircleAlert from '@lucide/svelte/icons/circle-exclamation-point';
+	import EyeOff from '@lucide/svelte/icons/eye-off';
+	import Globe from '@lucide/svelte/icons/globe';
+	import LinkIcon from '@lucide/svelte/icons/link';
+	import Lock from '@lucide/svelte/icons/lock';
+	import Plus from '@lucide/svelte/icons/plus';
+	import Split from '@lucide/svelte/icons/split';
 	import { labelOf, type RawField } from '../../blueprint-draft.ts';
 	import { infoOf, widthOf } from '../../field-types.ts';
 	import {

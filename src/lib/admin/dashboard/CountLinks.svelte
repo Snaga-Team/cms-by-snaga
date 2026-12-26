@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { ArrowRight } from '@lucide/svelte';
+	import ArrowRight from '@lucide/svelte/icons/arrow-right';
 	import type { CountLink } from '../../server/dashboard/dashboard-types.ts';
 
 	let { rows, label }: { rows: CountLink[]; label: string } = $props();

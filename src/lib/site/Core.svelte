@@ -4,7 +4,7 @@
 		...['heading', 'paragraph', 'text', 'rich_text', 'list', 'blockquote'],
 		...['button', 'link', 'link_block', 'divider', 'spacer'],
 		...['image', 'video', 'icon', 'svg', 'rectangle', 'ellipse'],
-		'form',
+		...['form', 'collection_list', 'search'],
 	];
 	export const isCore = (component: string) => names.includes(component);
 </script>
@@ -14,7 +14,9 @@
 	import type { SiteImage } from '../server/assets/public-assets.ts';
 	import type { SiteForm } from '../server/forms/public-forms.ts';
 	import type { SiteLink } from '../server/content/public-relations.ts';
+	import { QUERY_PARAM } from '../list-pages.ts';
 	import { svgPicture } from '../svg.ts';
+	import type { SiteNode } from './composition.ts';
 	import Form from './Form.svelte';
 
 	/** The built-in elements. Their fields are in `components.ts`. */
@@ -25,8 +27,26 @@
 		slot: Snippet<[string]>;
 		slots: string[];
 		styles: Record<string, string>;
+		cards?: SiteNode['cards'];
+		/** Elements of one card, by its place. */
+		card?: Snippet<[number]>;
+		pages?: SiteNode['pages'];
+		message?: string | undefined;
+		excerpts?: SiteNode['excerpts'];
 	}
-	let { component, props, children, slot, slots, styles }: Props = $props();
+	let {
+		component,
+		props,
+		children,
+		slot,
+		slots,
+		styles,
+		cards = [],
+		card,
+		pages,
+		message,
+		excerpts = {},
+	}: Props = $props();
 
 	const text = $derived((name: string) => props[name] as string | undefined);
 	/** In a variable, so that a style of the element is stronger. */
@@ -40,16 +60,63 @@
 	const name = $derived(['snaga-' + component.replaceAll('_', '-'), styles.root]);
 </script>
 
+{#snippet words(name: string)}
+	{#if excerpts[name]}
+		{#each excerpts[name] as { text, isMatch }, index (index)}{#if isMatch}<mark>
+					{text}
+				</mark>{:else}{text}{/if}{/each}
+	{:else}{text(name)}{/if}
+{/snippet}
+
 {#if component === 'section'}
 	<section class={name}>{@render children()}</section>
 {:else if ['container', 'div', 'row', 'column', 'grid'].includes(component)}
 	<div class={name}>{@render children()}</div>
+{:else if component === 'collection_list' && slots.includes('empty')}
+	<!-- No list: a screen reader would announce one without items. -->
+	<div class={name}><div class="snaga-empty">{@render slot('empty')}</div></div>
+{:else if component === 'collection_list' && message !== undefined}
+	<div class={name}><p class="snaga-empty">{message}</p></div>
+{:else if component === 'collection_list'}
+	<!-- Without anything in the card it is empty, as other containers: the editor makes room in it. -->
+	<div class={name} role="list">
+		{#if cards.some(({ nodes }) => nodes.length > 0)}{#each cards as { key }, index (key)}<div
+					class={styles.item}
+					role="listitem"
+				>
+					{@render card?.(index)}
+				</div>{/each}{/if}
+	</div>
+	{#if pages}
+		<nav class={['snaga-pages', styles.list_pages]} aria-label={pages.name}>
+			{#if pages.previous}
+				<a href={pages.previous.href} rel="prev" class={styles.list_page}>{pages.previous.label}</a>
+			{/if}
+			{#each pages.numbers as one, index (index)}
+				{#if one}
+					<a
+						href={one.href}
+						class={[styles.list_page, one.isCurrent && styles.list_page_current]}
+						aria-label={`${pages.name} ${one.number}`}
+						aria-current={one.isCurrent ? 'page' : undefined}
+					>
+						{one.number}
+					</a>
+				{:else}<span aria-hidden="true">…</span>{/if}
+			{/each}
+			{#if pages.next}
+				<a href={pages.next.href} rel="next" class={styles.list_page}>{pages.next.label}</a>
+			{/if}
+		</nav>
+	{/if}
 {:else if component === 'heading'}
-	<svelte:element this={`h${text('level') ?? 2}`} class={name}>{text('text')}</svelte:element>
+	<svelte:element this={`h${text('level') ?? 2}`} class={name}>
+		{@render words('text')}
+	</svelte:element>
 {:else if component === 'paragraph'}
-	<p class={name}>{text('text')}</p>
+	<p class={name}>{@render words('text')}</p>
 {:else if component === 'text'}
-	<span class={name}>{text('text')}</span>
+	<span class={name}>{@render words('text')}</span>
 {:else if component === 'rich_text'}
 	<!-- Made on the server from known marks only. -->
 	<div class={name}>{@html text('content') ?? ''}</div>
@@ -108,6 +175,26 @@
 		submit={text('submit')}
 		{styles}
 	/>
+{:else if component === 'search' && props.page}
+	{const label = $derived(text('label') || 'Search')}
+	{const [action, params] = $derived((props.page as SiteLink).href.split('?'))}
+	<form class={name} role="search" {action}>
+		<!-- A form without a script drops what its address has after the question mark. -->
+		{#each new URLSearchParams(params) as [name, value], index (index)}
+			<input type="hidden" {name} {value} />
+		{/each}
+		<label>
+			<span class={styles.label}>{label}</span>
+			<input
+				type="search"
+				name={QUERY_PARAM}
+				value={text('query')}
+				aria-label={label}
+				class={styles.input}
+			/>
+		</label>
+		<button class={styles.button}>{text('button') || 'Search'}</button>
+	</form>
 {:else if component === 'rectangle' || component === 'ellipse'}
 	<div
 		class={name}
@@ -134,6 +221,58 @@
 			display: flex;
 			flex-direction: column;
 			gap: 1rem;
+		}
+		:where(.snaga-collection-list) {
+			display: grid;
+			gap: 1rem;
+		}
+		/* The whole width, whatever columns the cards have. */
+		:where(.snaga-empty) {
+			grid-column: 1 / -1;
+			flex: 1 0 100%;
+		}
+		:where(p.snaga-empty) {
+			margin: 0;
+		}
+		:where(.snaga-search) {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: flex-end;
+			gap: 0.5rem;
+		}
+		:where(.snaga-search label) {
+			display: flex;
+			flex: 1 1 12rem;
+			flex-direction: column;
+			gap: 0.25rem;
+		}
+		:where(.snaga-search input, .snaga-search button) {
+			box-sizing: border-box;
+			padding: 0.5rem;
+			border: 1px solid;
+			background: transparent;
+			color: inherit;
+			font: inherit;
+		}
+		:where(.snaga-search input) {
+			width: 100%;
+		}
+		:where(.snaga-search button) {
+			padding-inline: 1rem;
+			cursor: pointer;
+		}
+		:where(.snaga-pages) {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 0.25rem 1rem;
+			margin-block-start: 1rem;
+		}
+		:where(.snaga-pages a) {
+			color: inherit;
+		}
+		:where(.snaga-pages [aria-current]) {
+			font-weight: bold;
+			text-decoration: none;
 		}
 		:where(.snaga-grid) {
 			display: grid;

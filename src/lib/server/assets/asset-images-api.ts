@@ -117,7 +117,7 @@ async function showVersions(root: string, people: People, asset: Asset): Promise
 	];
 	const { versions, originals } = await listVersions(root, asset);
 	for (const version of versions) {
-		const { id, hash, size, width, height, edit, made, by } = version;
+		const { id, hash, size, width, height, edit, font, made, by } = version;
 		rows.push({
 			...row,
 			hash,
@@ -125,6 +125,7 @@ async function showVersions(root: string, people: People, asset: Asset): Promise
 			width,
 			height,
 			edit,
+			font,
 			look: lookOf(version),
 			version: id,
 			made,

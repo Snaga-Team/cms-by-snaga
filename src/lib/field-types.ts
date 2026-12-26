@@ -64,6 +64,10 @@ export const fieldTypes = {
 	repeater: type('Repeater', 'Structure', 100),
 	/** Only for components: a section says which menu it has. */
 	menu: type('Menu', 'Structure'),
+	/** Only for `collection_list`: whose entries it shows. */
+	collection: type('Collection', 'Relationships'),
+	/** Only there too: terms of any taxonomy that the entries of the collection have. */
+	collection_terms: type('Terms', 'Relationships'),
 	visual_editor: type('Visual Editor', 'Structure', 100),
 	color: type('Color', 'Advanced'),
 	code: type('Code', 'Advanced', 100),
@@ -75,7 +79,7 @@ export type FieldType = keyof typeof fieldTypes;
 
 /** What a blueprint can have. */
 export const offeredTypes = (Object.keys(fieldTypes) as FieldType[]).filter(
-	(one) => one !== 'menu',
+	(one) => !['menu', 'collection', 'collection_terms'].includes(one),
 );
 
 export const infoOf = (name: string): TypeInfo | undefined =>

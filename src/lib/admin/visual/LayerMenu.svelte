@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { EllipsisVertical } from '@lucide/svelte';
+	import EllipsisVertical from '@lucide/svelte/icons/ellipsis-vertical';
 	import { DropdownMenu as Menu } from 'bits-ui';
 	import { wrappers } from '../../arrangement.ts';
 	import { CHILDREN, labelOfComponent } from '../../composition.ts';

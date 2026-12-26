@@ -1,5 +1,8 @@
 <script lang="ts">
-	import { ArrowUpRight, ChevronDown, PanelLeft, Search } from '@lucide/svelte';
+	import ArrowUpRight from '@lucide/svelte/icons/arrow-up-right';
+	import ChevronDown from '@lucide/svelte/icons/chevron-down';
+	import PanelLeft from '@lucide/svelte/icons/panel-left';
+	import Search from '@lucide/svelte/icons/search';
 	import { Tooltip as TooltipPrimitive } from 'bits-ui';
 	import type { Snippet } from 'svelte';
 	import type { SignedInData } from '../server/handle.ts';

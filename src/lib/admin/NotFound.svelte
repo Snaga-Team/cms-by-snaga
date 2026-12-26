@@ -9,6 +9,7 @@
 		thing:
 			| 'Page'
 			| 'Collection'
+			| 'Component'
 			| 'Blueprint'
 			| 'Taxonomy'
 			| 'Global set'

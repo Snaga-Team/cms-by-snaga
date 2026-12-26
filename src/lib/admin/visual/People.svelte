@@ -1,5 +1,11 @@
 <script lang="ts">
-	import { ArrowLeft, Clock, Info, MousePointer2, Type, Users, X } from '@lucide/svelte';
+	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
+	import Clock from '@lucide/svelte/icons/clock';
+	import Info from '@lucide/svelte/icons/info';
+	import MousePointer2 from '@lucide/svelte/icons/mouse-pointer-2';
+	import Type from '@lucide/svelte/icons/type';
+	import Users from '@lucide/svelte/icons/users';
+	import X from '@lucide/svelte/icons/x';
 	import { Popover } from 'bits-ui';
 	import { tick } from 'svelte';
 	import type { CopyPerson } from '../../server/visual/copy-types.ts';

@@ -1,5 +1,6 @@
 import { goto, refreshAll } from '$app/navigation';
 import { page } from '$app/state';
+import { tick } from 'svelte';
 import { canvas } from './editing.svelte.ts';
 import {
 	boxOf,
@@ -12,6 +13,7 @@ import {
 } from './elements.ts';
 import {
 	BODY_MARK,
+	DEMO_MARK,
 	EMPTY_MARK,
 	FIELD_MARK,
 	HIDDEN_MARK,
@@ -26,10 +28,20 @@ import {
 	type Waiting,
 } from './messages.ts';
 import { STATE_MARK } from '../styles.ts';
+import { States } from './states.ts';
 import { Writing } from './writing.ts';
 
 /** Containers of the CMS that wait for their first element. */
-const EMPTY = `:where(${['section', 'container', 'div', 'row', 'column', 'grid', 'link-block']
+const EMPTY = `:where(${[
+	'section',
+	'container',
+	'div',
+	'row',
+	'column',
+	'grid',
+	'link-block',
+	'collection-list',
+]
 	.map((name) => `.snaga-${name}`)
 	.join()}):empty`;
 const ROOMY = `:where([${EMPTY_MARK}]):empty`;
@@ -77,8 +89,10 @@ export function connect(editor: Window): () => void {
 	let pointer = { x: 0, y: 0 };
 	let isMeasuring = false;
 	const elements = new PageElements();
+	const states = new States();
 
 	let hidden: string[] = [];
+	let emptied: string[] = [];
 	let marked: string[] = [];
 	const style = document.createElement('style');
 	style.textContent = `[${HIDDEN_MARK}] { display: none !important; }`;
@@ -86,6 +100,14 @@ export function connect(editor: Window): () => void {
 	room.textContent = ROOM;
 	document.head.append(style, room);
 	/** Again and again, because the site makes its elements anew when they change. */
+	/** The chosen element can come to the page with it, or go. */
+	async function empty() {
+		const next = interactive ? [] : emptied;
+		if (next.join() === canvas.emptied.join()) return;
+		canvas.emptied = next;
+		await tick();
+		show(selected);
+	}
 	function hide() {
 		const wanted = new Set(
 			(interactive ? [] : hidden).flatMap((path) => {
@@ -222,9 +244,15 @@ export function connect(editor: Window): () => void {
 	}
 	/** The page looks the same, but nothing in it works: a click chooses a field. */
 	function block(event: Event) {
-		if (interactive) return;
-		event.preventDefault();
 		const target = event.target instanceof Element ? event.target : undefined;
+		if (interactive) {
+			// A component that is tried works, but it does not lead away from its page.
+			const leads =
+				event.type === 'submit' || target?.closest('a[href]:not([href^="#"])') != undefined;
+			if (leads && target?.closest(`[${DEMO_MARK}]`)) event.preventDefault();
+			return;
+		}
+		event.preventDefault();
 		event.stopImmediatePropagation();
 		if (writing?.place.contains(target ?? null)) return;
 		const isDirect = event instanceof MouseEvent && (event.ctrlKey || event.metaKey);
@@ -322,6 +350,7 @@ export function connect(editor: Window): () => void {
 		frame = requestAnimationFrame(look);
 		if (hidden.length > 0) hide();
 		if (forced) force();
+		states.apply();
 		const empty = findEmpty();
 		if (interactive) return;
 		const hovered = under?.isConnected ? pathUnder(under) : undefined;
@@ -388,6 +417,7 @@ export function connect(editor: Window): () => void {
 				finish();
 				({ interactive, pick: how } = message);
 				canvas.editing = !interactive;
+				void empty();
 				under = undefined;
 				last = '';
 				lastGaze = '';
@@ -399,11 +429,15 @@ export function connect(editor: Window): () => void {
 			} else if (message?.type === 'hide') {
 				hidden = message.paths;
 				hide();
+			} else if (message?.type === 'empty') {
+				emptied = message.paths;
+				void empty();
 			} else if (message?.type === 'mark') marked = message.paths;
 			else if (message?.type === 'force') {
 				({ forced } = message);
 				force();
-			} else if (message?.type === 'scroll') scrollBy({ top: message.by, behavior: 'instant' });
+			} else if (message?.type === 'states') states.show(message.states);
+			else if (message?.type === 'scroll') scrollBy({ top: message.by, behavior: 'instant' });
 			else if (message?.type === 'look') {
 				const middle = message.centre * document.documentElement.scrollHeight;
 				scrollTo({ top: middle - innerHeight / 2, behavior: 'instant' });
@@ -420,8 +454,10 @@ export function connect(editor: Window): () => void {
 		hide();
 		forced = undefined;
 		force();
+		states.show([]);
 		interactive = true;
 		canvas.editing = false;
+		canvas.emptied = [];
 		findEmpty();
 		style.remove();
 		room.remove();

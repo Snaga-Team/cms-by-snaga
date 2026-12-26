@@ -7,6 +7,11 @@ export class StructureError extends Error {
 	override message = 'Your role allows editing the content of elements, not adding or moving them.';
 }
 
+/** After the edit an element would show a source that the person may not see. */
+export class ClosedSourceError extends Error {
+	override name = 'ClosedSourceError';
+}
+
 export class InvalidFieldsError extends Error {
 	override name = 'InvalidFieldsError';
 	readonly errors: FieldError[];

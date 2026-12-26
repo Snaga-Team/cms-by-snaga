@@ -4,7 +4,9 @@
 </script>
 
 <script lang="ts">
-	import { Crop as CropIcon, Focus, RotateCcw } from '@lucide/svelte';
+	import CropIcon from '@lucide/svelte/icons/crop';
+	import Focus from '@lucide/svelte/icons/focus';
+	import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
 	import { toast } from 'svelte-sonner';
 	import { formatSize } from '../../asset-types.ts';
 	import {

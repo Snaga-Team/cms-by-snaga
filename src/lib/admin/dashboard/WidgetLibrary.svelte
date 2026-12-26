@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Plus } from '@lucide/svelte';
+	import Plus from '@lucide/svelte/icons/plus';
 	import { widgets, type WidgetType } from '../../widgets.ts';
 	import Button from '../ui/Button.svelte';
 	import { captionClass } from '../ui/Caption.svelte';

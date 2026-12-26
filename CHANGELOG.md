@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.2.0
+
+Lists of entries, search for visitors, and the look of the site in one place.
+
+- Collection List shows published entries of a collection. Build the card once and fill it from the fields of each entry.
+- A list can have pages, a filter by terms and its own empty state.
+- Visitors can search the site: a search field and a page of results, both built in the visual editor.
+- The new section Theme edits the variables of the site next to a real page. The preview can be hidden.
+- Publish all shows all drafts of variables and publishes them together, so visitors see either the old theme or the new one.
+- Assets accept WOFF2 fonts, and a variable of the theme can hold them. Visitors get them from your site, with no font CDN.
+- A catalog shows every component in the look of the site: its values, slots, width and theme. A link opens the same for a colleague.
+- Components of the site can have a `description` and `examples` in `snaga.config.ts`.
+- The admin opens in development with an ad blocker on, and its first page loads much faster there.
+
+When you update:
+
+- To use fonts, create a container in Assets that allows WOFF2. The site needs `<Theme>` in its layout; the site template has it.
+- Behind a reverse proxy, set `ADDRESS_HEADER`. Without it all visitors share one limit on searches, as they do on sign-in and forms.
+
 ## 0.1.1
 
 A better visual editor, and more for components of the site.

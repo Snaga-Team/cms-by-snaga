@@ -1,5 +1,8 @@
 <script lang="ts">
-	import { ChevronDown, Plus, RefreshCw, Upload } from '@lucide/svelte';
+	import ChevronDown from '@lucide/svelte/icons/chevron-down';
+	import Plus from '@lucide/svelte/icons/plus';
+	import RefreshCw from '@lucide/svelte/icons/refresh-cw';
+	import Upload from '@lucide/svelte/icons/upload';
 	import { PAGES } from '../../admin-path.ts';
 	import type { ActionsData } from '../../server/dashboard/dashboard-types.ts';
 	import { clearCache } from '../utilities/clear-cache.ts';

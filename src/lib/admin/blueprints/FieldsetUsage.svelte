@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { ChevronRight, Link as LinkIcon } from '@lucide/svelte';
+	import ChevronRight from '@lucide/svelte/icons/chevron-right';
+	import LinkIcon from '@lucide/svelte/icons/link';
 	import type { FieldsetUsage } from '../../server/blueprints/blueprint-types.ts';
 	import { api, type ApiResult } from '../api.ts';
 	import { builderPath } from './blueprint-place.ts';

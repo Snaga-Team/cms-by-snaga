@@ -3,7 +3,7 @@ import { elementsIn, sectionsIn, sorted, type CompositionNode } from '../../comp
 import { labelFrom } from '../../blueprint-draft.ts';
 import { classesOf, entriesOf, ROOT, showPlace, type StyleEntry } from '../../styles.ts';
 import { labelOfProperty, type StyleProperty } from '../../style-properties.ts';
-import { variableIn } from '../../theme.ts';
+import { variableIn, type Variable, type VariableGroup } from '../../theme.ts';
 import type { Access } from '../access/access.ts';
 import type { FieldError } from '../blueprints/blueprint-types.ts';
 import type { EntryData, Project } from '../content/entry-files.ts';
@@ -15,12 +15,16 @@ import {
 	type SectionHolder,
 } from '../templates/section-impact.ts';
 import type { SectionPage } from '../templates/section-impact-types.ts';
+import { findFontFiles, fontErrors, fontErrorsIn, showFont, type FontNames } from './site-fonts.ts';
 import {
 	definedIn,
 	definitionErrors,
+	fontOf,
+	hasValue,
 	listStyles,
 	loadStyle,
 	readShared,
+	STYLES,
 	themeOf,
 	titleOfStyle,
 	variableErrors,
@@ -29,6 +33,7 @@ import {
 	variableProblems,
 	type StyleKind,
 } from './shared-styles.ts';
+import { editorOf } from '../templates/leases.ts';
 import { hashOf } from '../templates/template-impact.ts';
 import {
 	listVariants,
@@ -53,36 +58,37 @@ export interface StyleUsage {
 	hidden: number;
 }
 interface Found extends StyleUsage {
-	/** Properties that have the variable. */
-	properties: Set<StyleProperty>;
+	/** Properties that have each of the variables. */
+	properties: Map<string, Set<StyleProperty>>;
 	/** Everything, for telling whether it changed. */
 	all: unknown;
 }
 
-const hasVariable = (handle: string) => (entry: StyleEntry) => variableIn(entry.value) === handle;
-
-/** Everything that the definition reaches, in what the site shows and in drafts. */
+/** Everything that the definitions reach together, in what the site shows and in drafts. */
 async function findStyleUses(
 	project: Project,
 	access: Access,
 	kind: StyleKind,
-	handle: string,
+	handles: readonly string[],
 ): Promise<Found> {
 	const { root } = project;
-	const properties = new Set<StyleProperty>();
+	const properties = new Map(handles.map((handle) => [handle, new Set<StyleProperty>()]));
+	/** Whether one of them has a variable that is asked about. */
+	const note = (entries: readonly StyleEntry[]) => {
+		const found = entries.flatMap(({ property, value }) => {
+			const of = properties.get(variableIn(value) ?? '');
+			return of ? [of.add(property)] : [];
+		});
+		return found.length > 0;
+	};
 	/** Classes and components that bring the variable to their elements. */
 	const through = { classes: new Set<string>(), components: new Set<string>() };
 	const styles: string[] = [];
-	if (kind === 'classes') through.classes.add(handle);
-	else if (kind === 'components') through.components.add(handle);
+	if (kind !== 'variables') for (const handle of handles) through[kind].add(handle);
 	else {
 		for (const area of ['classes', 'components'] as const) {
 			for (const [name, { live, draft }] of await listStyles(root, area, readYaml)) {
-				const found = [live, draft]
-					.flatMap((file) => definedIn(area, file?.data))
-					.filter(hasVariable(handle));
-				if (found.length === 0) continue;
-				for (const { property } of found) properties.add(property);
+				if (!note([live, draft].flatMap((file) => definedIn(area, file?.data)))) continue;
 				through[area].add(name);
 				styles.push(
 					area === 'classes' ? titleOfStyle(name, (draft ?? live)?.data) : labelFrom(name),
@@ -91,10 +97,8 @@ async function findStyleUses(
 		}
 	}
 	const uses = (node: CompositionNode) => {
-		const own = kind === 'variables' ? entriesOf(node.styles).filter(hasVariable(handle)) : [];
-		for (const { property } of own) properties.add(property);
 		return (
-			own.length > 0 ||
+			(kind === 'variables' && note(entriesOf(node.styles))) ||
 			through.components.has(node.component) ||
 			Object.values(classesOf(node.classes))
 				.flat()
@@ -152,7 +156,7 @@ export async function findStyleUsage(
 	kind: StyleKind,
 	handle: string,
 ): Promise<{ usage: StyleUsage; isUsed: boolean }> {
-	const { properties: _, all: __, ...usage } = await findStyleUses(project, access, kind, handle);
+	const { properties: _, all: __, ...usage } = await findStyleUses(project, access, kind, [handle]);
 	return { usage, isUsed: usage.elements + usage.styles.length > 0 };
 }
 
@@ -177,6 +181,7 @@ function changesOf(
 	before: EntryData | undefined,
 	after: EntryData,
 	titleOf: (variable: string) => string,
+	files: FontNames,
 ): StyleChangeRow[] {
 	const show = (value: unknown) => {
 		const variable = variableIn(value);
@@ -186,8 +191,15 @@ function changesOf(
 		new Map(
 			kind === 'variables'
 				? [
-						['Light', data?.value],
-						['Dark', data?.dark],
+						...(fontOf(data)
+							? [
+									['Font', showFont(fontOf(data)!, files)],
+									['Fallback', fontOf(data)!.fallback],
+								]
+							: [
+									['Light', data?.value],
+									['Dark', data?.dark],
+								]),
 					].flatMap(([label, value]) =>
 						value === undefined ? [] : [[String(label), String(value)] as const],
 					)
@@ -210,6 +222,38 @@ function changesOf(
 	return rows.filter((row) => row.before !== row.after);
 }
 
+/** Why the variable cannot go live with this value. */
+function valueErrors(
+	developer: Variable | undefined,
+	data: EntryData,
+	handle: string,
+	properties: ReadonlySet<StyleProperty>,
+): FieldError[] {
+	const next = variableFrom(developer, data, handle);
+	if (!next) return [{ handle: 'value', message: 'Give it a value' }];
+	const wrong = variableErrors(next);
+	if (wrong.length > 0) return wrong;
+	return [...properties]
+		.filter((property) => !variableFits(next, property))
+		.map((property) => ({
+			handle: next.font ? 'font' : 'value',
+			message: `Something has it as ${labelOfProperty(property)}, where this value does not work`,
+		}));
+}
+/** For a variable of the developer the way back is a value too. */
+const wholeValue = (developer: Variable | undefined, data: EntryData | undefined) =>
+	developer && !hasValue(data) ? { ...data, value: developer.value, dark: developer.dark } : data;
+const hiddenErrors = ({ hidden }: Pick<StyleUsage, 'hidden'>): FieldError[] =>
+	hidden > 0
+		? [
+				{
+					handle: '',
+					message:
+						'Some pages with this style are closed to your role. Someone who can see all of them has to publish it',
+				},
+			]
+		: [];
+
 /**
  * `data`: what the person has not saved yet. Without it, the draft. The person has to see every page
  * that the change reaches, as with shared sections.
@@ -225,26 +269,14 @@ export async function reviewStyle(
 	const versions = await loadStyle(root, kind, handle);
 	const after = data ?? (versions?.draft ?? versions?.live)?.data;
 	if (!after) return undefined;
-	const { properties, all, ...usage } = await findStyleUses(project, access, kind, handle);
+	const { properties, all, ...usage } = await findStyleUses(project, access, kind, [handle]);
 	const developer = themeOf(root).variables.get(handle);
 	const shared = await readShared(root, 'live', readYaml);
 
 	const errors = definitionErrors(root, kind, handle, after);
 	if (kind === 'variables') {
-		const next = variableFrom(developer, after, handle);
-		if (!next) errors.push({ handle: 'value', message: 'Give it a value' });
-		else {
-			const wrong = variableErrors(next);
-			errors.push(...wrong);
-			for (const property of wrong.length > 0 ? [] : properties) {
-				if (variableFits(next, property)) continue;
-				const label = labelOfProperty(property);
-				errors.push({
-					handle: 'value',
-					message: `Something has it as ${label}, where this value does not work`,
-				});
-			}
-		}
+		errors.push(...valueErrors(developer, after, handle, properties.get(handle)!));
+		errors.push(...(await fontErrors(root, after)));
 	} else {
 		const drafts = new Map(
 			[...(await listStyles(root, 'variables', readYaml))].flatMap(([name, { live, draft }]) =>
@@ -254,19 +286,10 @@ export async function reviewStyle(
 		const problems = variableProblems(shared.variables, definedIn(kind, after), drafts);
 		errors.push(...[...new Set(problems)].map((message) => ({ handle: 'styles', message })));
 	}
-	if (usage.hidden > 0) {
-		errors.push({
-			handle: '',
-			message:
-				'Some pages with this style are closed to your role. Someone who can see all of them has to publish it',
-		});
-	}
+	errors.push(...hiddenErrors(usage));
 	const before = versions?.live?.data;
-	/** For a variable of the developer the way back is a value too. */
-	const whole = (data: EntryData | undefined): EntryData | undefined =>
-		kind === 'variables' && developer && data?.value === undefined
-			? { ...data, value: developer.value, dark: developer.dark }
-			: data;
+	const whole = (data: EntryData | undefined) =>
+		kind === 'variables' ? wholeValue(developer, data) : data;
 	return {
 		title:
 			kind === 'components' ? labelFrom(handle) : (developer?.title ?? titleOfStyle(handle, after)),
@@ -278,10 +301,89 @@ export async function reviewStyle(
 					whole(before),
 					whole(after)!,
 					(name) => shared.variables.get(name)?.title ?? name,
+					await findFontFiles(root, [before, after]),
 				),
 		isNew: !versions?.live,
 		errors,
 		// Without the version of the draft: what is saved and what was looked at have the same data.
 		seen: hashOf([versions?.live?.version, sorted(after), all]),
+	};
+}
+
+/** `GET styles/drafts`: what publishing all drafts of variables changes. */
+export interface VariablesReview {
+	variables: {
+		handle: string;
+		title: string;
+		group: VariableGroup | undefined;
+		changes: StyleChangeRow[];
+		errors: FieldError[];
+	}[];
+	/** Someone else edits them now, so they stay drafts. */
+	held: { handle: string; title: string; editor: string }[];
+	/** Of all of them together. */
+	usage: StyleUsage;
+	/** What stops all of them. */
+	errors: FieldError[];
+	seen: string;
+}
+
+export async function reviewVariables(
+	project: Project,
+	access: Access,
+	userId: string,
+	nameOf: (userId: string) => string,
+): Promise<VariablesReview> {
+	const { root } = project;
+	const developers = themeOf(root).variables;
+	const drafts = [...(await listStyles(root, 'variables', readYaml))].flatMap(
+		([handle, { live, draft }]) => {
+			if (!draft) return [];
+			const title = developers.get(handle)?.title ?? titleOfStyle(handle, draft.data);
+			const editor = editorOf(root, STYLES, `variables/${handle}`);
+			return [{ handle, title, live, draft, editor: editor === userId ? undefined : editor }];
+		},
+	);
+	const mine = drafts.filter(({ editor }) => editor === undefined);
+	const { properties, all, ...usage } = await findStyleUses(
+		project,
+		access,
+		'variables',
+		mine.map(({ handle }) => handle),
+	);
+	const files = await findFontFiles(
+		root,
+		mine.flatMap(({ live, draft }) => [live?.data, draft.data]),
+	);
+	const variables = mine.map(({ handle, title, live, draft }) => {
+		const developer = developers.get(handle);
+		const [before, after] = [wholeValue(developer, live?.data), wholeValue(developer, draft.data)!];
+		return {
+			handle,
+			title,
+			group: variableFrom(developer, draft.data, handle)?.group,
+			changes: changesOf('variables', before, after, (name) => name, files),
+			errors: [
+				...definitionErrors(root, 'variables', handle, draft.data),
+				...valueErrors(developer, draft.data, handle, properties.get(handle)!),
+				...fontErrorsIn(draft.data, files),
+			],
+		};
+	});
+	return {
+		variables,
+		held: drafts.flatMap(({ handle, title, editor }) =>
+			editor === undefined ? [] : [{ handle, title, editor: nameOf(editor) }],
+		),
+		usage,
+		errors: hiddenErrors(usage),
+		seen: hashOf([
+			drafts.map(({ handle, live, draft, editor }) => [
+				handle,
+				editor ?? [live?.version, draft.version],
+			]),
+			variables,
+			all,
+		]),
 	};
 }

@@ -1,8 +1,17 @@
 import { join } from 'node:path';
 import { PAGES } from '../../admin-path.ts';
-import { bindingErrors, allBindings, type SourceFields } from '../../bindings.ts';
+import {
+	allBindings,
+	bindingErrors,
+	SEARCH_LIST,
+	searchFields,
+	type ListFields,
+	type SourceFields,
+} from '../../bindings.ts';
 import {
 	bodyErrors,
+	CHILDREN,
+	COLLECTION_LIST,
 	compositionProblem,
 	isComposition,
 	own,
@@ -277,7 +286,17 @@ async function readSources(
 	nodes: readonly CompositionNode[],
 	entry: SourceFields['entry'],
 ): Promise<SourceFields> {
-	const sources = allBindings(nodes).map(({ source }) => source);
+	const bindings = allBindings(nodes);
+	const sources = bindings.map(({ source }) => source);
+	const shown = new Set(bindings.flatMap(({ source, list }) => ('item' in source ? list : [])));
+	const collections = (await listCollections(root)).filter(({ handle }) => shown.has(handle));
+	const lists: [string, ListFields][] = await Promise.all(
+		collections.map(async (one) => {
+			const { fields } = await readBlueprint(root, one);
+			return [one.handle, { fields, hasPages: one.route !== undefined }] as const;
+		}),
+	);
+	if (shown.has(SEARCH_LIST)) lists.push([SEARCH_LIST, { fields: searchFields, hasPages: true }]);
 	const sets = new Set(sources.flatMap((one) => ('global' in one ? [one.global] : [])));
 	const ids = new Set(sources.flatMap((one) => ('file' in one ? [one.file[0].asset] : [])));
 	const globals = await Promise.all(
@@ -288,7 +307,12 @@ async function readSources(
 		}),
 	);
 	const files = [...(await findAssets(root, ids))].map(([id, { type }]) => [id, type]);
-	return { entry, globals: Object.fromEntries(globals), files: Object.fromEntries(files) };
+	return {
+		entry,
+		lists: Object.fromEntries(lists),
+		globals: Object.fromEntries(globals),
+		files: Object.fromEntries(files),
+	};
 }
 
 /** Bindings in the elements of an entry or of a template that have lost their source. */
@@ -457,25 +481,42 @@ export async function boundErrors(
 	const collection = (await listCollections(root)).find((one) => one.handle === handle);
 	const layouts = [
 		...(await listSets(root, TEMPLATES_KIND)).map((set) => ({ kind: TEMPLATES_KIND, set })),
-		// They have no entry to take a value from.
-		...(area === 'globals'
-			? (await listSets(root, SECTIONS_KIND)).map((set) => ({ kind: SECTIONS_KIND, set }))
-			: []),
+		...(await listSets(root, SECTIONS_KIND)).map((set) => ({ kind: SECTIONS_KIND, set })),
 	];
 	for (const { kind, set } of layouts) {
-		// Pages choose a template themselves, so any of them can be theirs.
-		const isUsed = area === 'globals' || collection?.template === set.handle || handle === PAGES;
-		if (!isUsed) continue;
+		// Pages choose a template themselves, so any of them can be theirs. A section has no entry.
+		const isTheirs =
+			kind === TEMPLATES_KIND && (collection?.template === set.handle || handle === PAGES);
 		for (const { live } of (await listVariants(root, kind, set.handle)).values()) {
-			for (const { node, prop, source } of allBindings(live ? nodesOf(live.data) : [])) {
+			for (const { node, prop, source, list } of allBindings(live ? nodesOf(live.data) : [])) {
 				const isOurs =
-					area === 'globals' ? 'global' in source && source.global === handle : 'entry' in source;
+					area === 'globals'
+						? 'global' in source && source.global === handle
+						: 'item' in source
+							? list === handle
+							: 'entry' in source && isTheirs;
 				if (!isOurs) continue;
-				const name = 'entry' in source ? source.entry : 'field' in source ? source.field : '';
+				const name =
+					'entry' in source
+						? source.entry
+						: 'item' in source
+							? source.item
+							: 'field' in source
+								? source.field
+								: '';
+				const alone = { ...node, slots: {}, bind: { [prop]: source } };
+				const around = {
+					id: 'list',
+					component: COLLECTION_LIST,
+					props: { collection: [{ entries_of: handle }] },
+					slots: { [CHILDREN]: [alone] },
+				};
 				// What did not fit before is not the fault of this change.
 				const isBroken = (fields: readonly Field[]) =>
-					bindingErrors(components, [{ ...node, slots: {}, bind: { [prop]: source } }], {
+					bindingErrors(components, ['item' in source ? around : alone], {
 						entry: [fields],
+						// Only fields change here.
+						lists: { [handle]: { fields, hasPages: true } },
 						globals: { [handle]: fields },
 						files: {},
 					}).length > 0;

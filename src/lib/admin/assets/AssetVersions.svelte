@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { toast } from 'svelte-sonner';
-	import { formatSize } from '../../asset-types.ts';
+	import { describeFont, formatSize } from '../../asset-types.ts';
 	import { imageFormats, siteSize } from '../../image-edit.ts';
 	import type { VersionRow } from '../../server/assets/asset-images-types.ts';
 	import type { AssetRow } from '../../server/assets/assets-types.ts';
@@ -34,9 +34,10 @@
 		void load();
 	});
 
-	const details = ({ width, height, edit, size }: VersionRow) => {
+	const details = ({ width, height, edit, font, size }: VersionRow) => {
 		const original = width && height ? { width, height } : undefined;
 		return [
+			font && describeFont(font),
 			original && `${width} × ${height} px`,
 			formatSize(size),
 			original && edit

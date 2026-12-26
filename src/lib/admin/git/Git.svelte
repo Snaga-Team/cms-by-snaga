@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { BadgeCheck } from '@lucide/svelte';
+	import BadgeCheck from '@lucide/svelte/icons/badge-check';
 	import { toast } from 'svelte-sonner';
 	import type {
 		GitCommit,

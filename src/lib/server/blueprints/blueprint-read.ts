@@ -190,13 +190,12 @@ export async function readBlueprint(root: string, collection: Collection): Promi
 	return {
 		...rest,
 		tabs: hasSeo ? withSeoTab(rest.tabs ?? [], true) : rest.tabs,
-		fields: [
-			...complete,
-			...layoutFields(collection),
-			...(hasSeo ? [...seoFields(), ...socialFields(), ...indexFields()] : []),
-		],
+		fields: [...complete, ...layoutFields(collection), ...(hasSeo ? seoTabFields() : [])],
 	};
 }
+
+/** What the SEO tab of an entry has. */
+export const seoTabFields = (): Field[] => [...seoFields(), ...socialFields(), ...indexFields()];
 
 /** Of everything that has a page of its own. */
 export const seoFields = (): Field[] =>

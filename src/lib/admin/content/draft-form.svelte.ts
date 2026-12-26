@@ -29,6 +29,7 @@ import type { EntryVersions, TermName } from '../../server/content/content-types
 import type { EntryName, RelatedChoices } from '../../server/content/related-types.ts';
 import { apiAs, type ApiResult, type FieldError } from '../api.ts';
 import { changesOf, rebase, same, showValue, type Names, type Values } from '../../merge.ts';
+import { collectionName } from '../../relations.ts';
 import { isEmpty } from '../../is-empty.ts';
 import { languageName } from '../../language-names.ts';
 
@@ -85,6 +86,7 @@ export class DraftForm<Address extends string = string> {
 	readonly peopleChoices: RelatedChoices['peopleChoices'];
 	readonly menuChoices: RelatedChoices['menuChoices'];
 	readonly formChoices: RelatedChoices['formChoices'];
+	readonly collectionChoices: RelatedChoices['collectionChoices'];
 	readonly sectionChoices: RelatedChoices['sectionChoices'];
 	readonly editMenu: Options['editMenu'];
 	readonly #options: Options;
@@ -123,6 +125,7 @@ export class DraftForm<Address extends string = string> {
 		this.peopleChoices = view.peopleChoices;
 		this.menuChoices = view.menuChoices;
 		this.formChoices = view.formChoices;
+		this.collectionChoices = view.collectionChoices;
 		this.sectionChoices = view.sectionChoices;
 		this.#options = options;
 		this.editMenu = options.editMenu;
@@ -144,11 +147,16 @@ export class DraftForm<Address extends string = string> {
 			{ name: name ?? (note ? `Closed entry in ${note}` : 'Unknown person') },
 		]);
 		const forms = (this.formChoices ?? []).map(({ id, title }) => [id, { name: title }]);
+		const collections = this.collectionChoices.map(({ handle, title }) => [
+			collectionName(handle),
+			{ name: title },
+		]);
 		return {
 			...this.files,
 			...this.terms,
 			...Object.fromEntries(related),
 			...Object.fromEntries(forms),
+			...Object.fromEntries(collections),
 		};
 	});
 	/** With what a translation takes from the origin, as the site shows it. */
@@ -306,7 +314,12 @@ export class DraftForm<Address extends string = string> {
 	}
 	/** Entries that a field found or asked about. */
 	learnEntries = (entries: EntryName[]) => this.#learnRelated(entries, []);
-	protected learn({ files, terms, entries, people }: EntryVersions) {
+	protected learn({
+		files,
+		terms,
+		entries,
+		people,
+	}: Pick<EntryVersions, 'files' | 'terms' | 'entries' | 'people'>) {
 		this.#learnRelated(entries, people);
 		this.learnFiles(files);
 		this.learnTerms(terms);

@@ -1,5 +1,7 @@
 <script lang="ts">
-	import { Component as BaseIcon, Plus, X } from '@lucide/svelte';
+	import BaseIcon from '@lucide/svelte/icons/component';
+	import Plus from '@lucide/svelte/icons/plus';
+	import X from '@lucide/svelte/icons/x';
 	import { labelOfProperty } from '../../style-properties.ts';
 	import { ROOT, entriesOf, type StyleEntry } from '../../styles.ts';
 	import type { Design } from './design.svelte.ts';

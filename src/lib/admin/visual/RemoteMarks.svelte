@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { MousePointer2 } from '@lucide/svelte';
+	import MousePointer2 from '@lucide/svelte/icons/mouse-pointer-2';
 	import type { Box } from '../../preview/messages.ts';
 	import type { CopyPerson } from '../../server/visual/copy-types.ts';
 	import { breakpointOf } from './canvas.ts';

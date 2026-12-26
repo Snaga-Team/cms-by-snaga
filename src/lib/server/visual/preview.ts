@@ -15,6 +15,7 @@ import { showLive, type LiveEntry } from '../content/live-entries.ts';
 import { GLOBAL_SETS, loadSet, readSet, type SetKind } from '../globals/globals.ts';
 import { isEditor } from '../templates/leases.ts';
 import { MENUS_KIND } from '../navigation/menus.ts';
+import { isDemoId, readDemo } from './demos.ts';
 import { previewAt, type Edit, type PreviewRequest } from './preview-request.ts';
 import { STYLES } from '../styles/shared-styles.ts';
 import { SECTIONS_KIND, TEMPLATES_KIND } from '../templates/templates.ts';
@@ -104,14 +105,15 @@ export async function previewEdit(
 	return { href: found.address && previewAt(found.address, id), data: found.entry.data };
 }
 
-/** What a preview shows: an entry, or edits of what pages share with an entry as an example. */
+/** What a preview shows: an entry, one component, or edits of what pages share with an entry as an example. */
 export async function readShown(
 	project: Project,
 	copies: WorkingCopies,
 	access: Access,
 	userId: string,
 	id: string,
-): Promise<Pick<PreviewRequest, 'entry' | 'edits'> | undefined> {
+): Promise<Pick<PreviewRequest, 'entry' | 'edits' | 'demo'> | undefined> {
+	if (isDemoId(id)) return readDemo(project, access, userId, id);
 	const [, names, sample] = EDITS_ID.exec(id) ?? [];
 	const found = await readPreview(project, copies, access, sample ?? id);
 	if (!found) return undefined;

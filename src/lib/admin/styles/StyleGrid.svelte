@@ -1,5 +1,7 @@
 <script lang="ts">
-	import { Minus, Plus, Settings2 } from '@lucide/svelte';
+	import Minus from '@lucide/svelte/icons/minus';
+	import Plus from '@lucide/svelte/icons/plus';
+	import Settings2 from '@lucide/svelte/icons/settings-2';
 	import type { Design } from './design.svelte.ts';
 	import {
 		MOST_TRACKS,

@@ -1,19 +1,17 @@
 <script lang="ts">
-	import {
-		Brush,
-		Globe,
-		Lock,
-		LogIn,
-		MoveVertical,
-		Pencil,
-		Plus,
-		Redo2,
-		RotateCcw,
-		Save,
-		Trash2,
-		Type,
-		Undo2,
-	} from '@lucide/svelte';
+	import Brush from '@lucide/svelte/icons/brush';
+	import Globe from '@lucide/svelte/icons/globe';
+	import Lock from '@lucide/svelte/icons/lock';
+	import LogIn from '@lucide/svelte/icons/log-in';
+	import MoveVertical from '@lucide/svelte/icons/move-vertical';
+	import Pencil from '@lucide/svelte/icons/pencil';
+	import Plus from '@lucide/svelte/icons/plus';
+	import Redo2 from '@lucide/svelte/icons/redo-2';
+	import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
+	import Save from '@lucide/svelte/icons/save';
+	import Trash2 from '@lucide/svelte/icons/trash';
+	import Type from '@lucide/svelte/icons/type';
+	import Undo2 from '@lucide/svelte/icons/undo-2';
 	import type { Activity } from '../../server/visual/working-copies-types.ts';
 	import { formatTime } from '../format.ts';
 	import { firstNameOf, tellActivity } from './presence.ts';

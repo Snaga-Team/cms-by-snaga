@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Folder } from '@lucide/svelte';
+	import Folder from '@lucide/svelte/icons/folder';
 	import { pathsIn, type RawFieldset } from '../../blueprint-draft.ts';
 	import { fieldsetIn, handleProblem, insertProblem, takenBy, unique } from './blueprint-edit.ts';
 	import type { Builder } from './builder.svelte.ts';

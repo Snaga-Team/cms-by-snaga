@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { Component } from 'svelte';
 	import { PAGE_BODY_ID } from '../composition.ts';
-	import { BODY_MARK } from '../preview/messages.ts';
+	import { BODY_MARK, DEMO_MARK } from '../preview/messages.ts';
 	import { partMark, ROOT } from '../styles.ts';
 	import type { SiteComposition } from './composition.ts';
 	import Element from './Element.svelte';
@@ -28,6 +28,9 @@
 	}
 	let { value, components = {} }: Props = $props();
 
+	/** The header and the rest of the page stay in it, because only the site knows what they are. */
+	const alone = `body *:not(:has([${DEMO_MARK}]), [${DEMO_MARK}], [${DEMO_MARK}] *) { display: none !important; }`;
+
 	const mark = $derived(value?.mark);
 	$effect(() => {
 		if (mark === undefined) return;
@@ -44,8 +47,16 @@
 
 <svelte:head>
 	{#if value?.css}{@html `<style>${value.css}</style>`}{/if}
+	{#if value?.isDemo}{@html `<style>${alone}</style>`}{/if}
 </svelte:head>
 
-{#each value?.nodes ?? [] as node (node.id)}
-	<Element {node} {components} />
-{/each}
+{#snippet elements()}
+	{#each value?.nodes ?? [] as node (node.id)}
+		<Element {node} {components} />
+	{/each}
+{/snippet}
+{#if value?.isDemo}
+	<div {...{ [DEMO_MARK]: '' }} style="display: contents">{@render elements()}</div>
+{:else}
+	{@render elements()}
+{/if}

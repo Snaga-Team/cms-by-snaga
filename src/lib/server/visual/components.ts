@@ -42,8 +42,15 @@ const slotSchema = z
 		min: min ?? (required ? 1 : undefined),
 	}))
 	.refine(({ min = 1, max = Infinity }) => min <= max, 'min is larger than max');
+const exampleSchema = z.strictObject({
+	label: z.string().min(1),
+	props: z.record(z.string(), z.unknown()).default({}),
+	slots: z.record(handle, z.array(z.custom<NewElement>(isValues, 'Use an element'))).default({}),
+});
 const componentSchema = z.strictObject({
 	label: z.string().min(1).optional(),
+	description: z.string().min(1).optional(),
+	examples: z.array(exampleSchema).optional(),
 	icon: z
 		.string()
 		.regex(/<svg[\s>]/, 'Use code of SVG')
@@ -60,7 +67,7 @@ function read(name: string, group: string, config: ComponentConfig): ComponentIn
 	};
 	const result = componentSchema.safeParse(config);
 	if (!result.success) return fail(z.prettifyError(result.error));
-	const { label, icon, parents, fields, slots, styles } = result.data;
+	const { label, description, examples, icon, parents, fields, slots, styles } = result.data;
 	const check = (fields: Field[], at = '') => {
 		const names = new Set<string>();
 		for (const field of fields) {
@@ -94,6 +101,8 @@ function read(name: string, group: string, config: ComponentConfig): ComponentIn
 		label: label ?? labelFrom(name),
 		group,
 		...(icon !== undefined && { icon }),
+		...(description !== undefined && { description }),
+		...(examples && { examples }),
 		...(parents && { parents }),
 		fields,
 		slots: Object.fromEntries(
@@ -158,6 +167,33 @@ function checkTogether(components: Components): void {
 			);
 			if (error) fail(error.message);
 			for (const one of namesIn(nodes)) inside.add(one);
+		}
+	}
+	for (const [name, info] of Object.entries(components)) {
+		const labels = new Set<string>();
+		for (const { label, props, slots } of info.examples ?? []) {
+			const fail = (message: string): never => {
+				throw new Error(`Component “${name}”, example “${label}”: ${message}`);
+			};
+			if (labels.has(label)) fail('there is another one with this label');
+			labels.add(label);
+			const unknown = Object.keys(props).find(
+				(prop) => !info.fields.some(({ handle }) => handle === prop),
+			);
+			if (unknown) fail(`there is no field “${unknown}”`);
+			const inside = Object.fromEntries(
+				Object.entries(slots).map(([handle, nodes]) => [handle, planted(nodes, handle)]),
+			);
+			const problem = compositionProblem(Object.values(inside).flat());
+			if (problem) fail(problem);
+			const [error] = compositionErrors(
+				{ ...components, [name]: { ...info, parents: undefined } },
+				[{ id: 'root', component: name, props, slots: inside }],
+				'draft',
+				(fields, props) => checkFields({ fields }, props, 'draft'),
+				styleErrors,
+			);
+			if (error) fail(error.message);
 		}
 	}
 	/** A component whose defaults lead back to it would never end. */

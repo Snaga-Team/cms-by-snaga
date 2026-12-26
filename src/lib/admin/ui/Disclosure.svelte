@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { ChevronDown } from '@lucide/svelte';
+	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import type { HTMLButtonAttributes } from 'svelte/elements';
 
 	/** The heading of a part that folds: a row to press with a chevron at its end. */

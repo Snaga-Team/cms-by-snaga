@@ -1,11 +1,13 @@
 import { PAGES } from '../../admin-path.ts';
-import { isSource } from '../../bindings.ts';
+import { isSource, itemSourcesIn, SEARCH_LIST } from '../../bindings.ts';
 import { isValues } from '../../structure.ts';
 import { entryId, userIds } from '../../relations.ts';
 import { can, canSection, canTeam, type Access } from '../access/access.ts';
 import type { Auth } from '../access/auth.ts';
-import { allFields, andComponents } from '../blueprints/blueprint-read.ts';
-import { entryIdsIn, formIdsIn } from '../blueprints/references-in.ts';
+import { listTaxonomies } from '../taxonomies/taxonomies.ts';
+import { readOrSkip } from '../storage/files.ts';
+import { allFields, andComponents, readBlueprint } from '../blueprints/blueprint-read.ts';
+import { collectionsIn, entryIdsIn, formIdsIn } from '../blueprints/references-in.ts';
 import { type Blueprint } from '../blueprints/blueprint-schema.ts';
 import { listCollections } from '../storage/collections.ts';
 import {
@@ -22,6 +24,7 @@ import { listSets } from '../globals/globals.ts';
 import { MENUS_KIND } from '../navigation/menus.ts';
 import { sectionChoices } from '../templates/templates.ts';
 import type {
+	CollectionChoice,
 	EntryChoices,
 	EntryName,
 	FormName,
@@ -148,6 +151,38 @@ export const formNames = async (root: string, access: Access): Promise<FormName[
 		? (await listForms(root)).map(({ id, title }) => ({ id, title }))
 		: [];
 
+/** Collections whose entries the person may choose for a list, in any language. Pages are a tree. */
+export async function listable({ root, config }: Project, access: Access) {
+	return (await listCollections(root)).filter(
+		({ handle }) =>
+			handle !== PAGES && config.sites.some(({ locale }) => can(access, 'view', handle, locale)),
+	);
+}
+
+async function collectionChoices(project: Project, access: Access): Promise<CollectionChoice[]> {
+	const { root } = project;
+	const taxonomies = canSection(access, 'taxonomies', 'view')
+		? await listTaxonomies(root, readOrSkip)
+		: [];
+	return Promise.all(
+		(await listable(project, access)).map(async (collection) => {
+			const { handle, title } = collection;
+			const used = new Set(
+				allFields((await readBlueprint(root, collection)).fields).flatMap((field) =>
+					field.type === 'taxonomy' ? [field.taxonomy] : [],
+				),
+			);
+			return {
+				handle,
+				title,
+				taxonomies: taxonomies
+					.filter((one) => used.has(one.handle))
+					.map(({ handle, title }) => ({ handle, title })),
+			};
+		}),
+	);
+}
+
 export async function relatedChoices(
 	project: Project,
 	access: Access,
@@ -188,6 +223,9 @@ export async function relatedChoices(
 			: fields.some(({ type }) => type === 'forms')
 				? await formNames(project.root, access)
 				: [],
+		collectionChoices: fields.some(({ type }) => type === 'collection')
+			? await collectionChoices(project, access)
+			: [],
 		sectionChoices: blueprint.fields.some(({ type }) => type === 'visual_editor')
 			? await sectionChoices(project.root)
 			: [],
@@ -209,7 +247,8 @@ export async function relatedProblem(
 	const entries = entryIdsIn(changes);
 	const people = new Set(changes.flatMap(peopleIn));
 	const forms = formIdsIn(changes);
-	if (entries.size === 0 && people.size === 0 && forms.size === 0) return undefined;
+	const collections = collectionsIn(changes);
+	if ([entries, people, forms, collections].every(({ size }) => size === 0)) return undefined;
 	const before = await seen();
 	const knownForms = formIdsIn(before);
 	const addedForms = [...forms].filter((id) => !knownForms.has(id));
@@ -217,6 +256,14 @@ export async function relatedProblem(
 		const choices = new Set((await formNames(project.root, access)).map(({ id }) => id));
 		if (!addedForms.every((id) => choices.has(id))) {
 			return 'One of the chosen forms does not exist or is closed to your role.';
+		}
+	}
+	const knownCollections = collectionsIn(before);
+	const addedCollections = [...collections].filter((handle) => !knownCollections.has(handle));
+	if (addedCollections.length > 0) {
+		const choices = new Set((await listable(project, access)).map(({ handle }) => handle));
+		if (!addedCollections.every((handle) => choices.has(handle))) {
+			return 'One of the chosen collections does not exist or is closed to your role.';
 		}
 	}
 	const knownEntries = entryIdsIn(before);
@@ -261,16 +308,40 @@ function sourcesIn(
  * Why the bindings in `changes` cannot be saved. The page would show the value of a source, so a
  * person who may not open it could read it there. A source that is in place already can stay.
  */
-export function sourceProblem(
+export async function sourceProblem(
+	project: Project,
 	access: Access,
 	changes: unknown,
 	known: unknown,
-): string | undefined {
+): Promise<string | undefined> {
 	const sent = sourcesIn(changes);
 	const before = sourcesIn(known);
 	const isNew = (ids: Set<string>, seen: Set<string>) => [...ids].some((id) => !seen.has(id));
 	const isClosed =
 		(isNew(sent.globals, before.globals) && !canSection(access, 'globals', 'view')) ||
 		(isNew(sent.files, before.files) && !canSection(access, 'assets', 'view'));
-	return isClosed ? 'One of the chosen sources is closed to your role.' : undefined;
+	if (isClosed) return CLOSED_SOURCE;
+	return (await itemRule(project, access, known))(changes);
+}
+
+const CLOSED_SOURCE = 'One of the chosen sources is closed to your role.';
+/**
+ * The same for fields of the entries in lists. The list around an element says what the source is, so
+ * moving an element can change it too, and a shared copy is checked after every edit.
+ */
+export async function itemRule(project: Project, access: Access, known: unknown) {
+	// What visitors find is open to everybody.
+	const open = new Set([
+		SEARCH_LIST,
+		...(await listable(project, access)).map(({ handle }) => handle),
+	]);
+	const before = itemSourcesIn(known);
+	return (after: unknown, now?: unknown): string | undefined => {
+		const present = itemSourcesIn(now);
+		return [...itemSourcesIn(after)].some(
+			(one) => !before.has(one) && !present.has(one) && !open.has(one.split('/')[0]!),
+		)
+			? CLOSED_SOURCE
+			: undefined;
+	};
 }

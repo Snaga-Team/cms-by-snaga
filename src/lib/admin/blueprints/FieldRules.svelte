@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Lock } from '@lucide/svelte';
+	import Lock from '@lucide/svelte/icons/lock';
 	import { infoOf, textFormats } from '../../field-types.ts';
 	import type { Card } from './blueprint-edit.ts';
 	import type { Builder } from './builder.svelte.ts';

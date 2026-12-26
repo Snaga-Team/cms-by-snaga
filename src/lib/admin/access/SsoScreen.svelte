@@ -1,5 +1,9 @@
 <script lang="ts">
-	import { ArrowLeft, ArrowRight, KeyRound, LoaderCircle, RefreshCw } from '@lucide/svelte';
+	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
+	import ArrowRight from '@lucide/svelte/icons/arrow-right';
+	import KeyRound from '@lucide/svelte/icons/key-round';
+	import LoaderCircle from '@lucide/svelte/icons/loader-circle';
+	import RefreshCw from '@lucide/svelte/icons/refresh-cw';
 	import type { SsoView } from '../../server/access/sso.ts';
 	import { api } from '../api.ts';
 	import AuthFrame from './AuthFrame.svelte';

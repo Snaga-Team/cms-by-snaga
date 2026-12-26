@@ -12,7 +12,10 @@ export function impactOf(uses: readonly UseRow[]) {
 		).values(),
 	];
 	const live = pages('live');
-	const names = live.slice(0, 2).map((use) => `${use.title} (${use.locale.toUpperCase()})`);
+	const names = live
+		.slice(0, 2)
+		// A font of the theme has no language.
+		.map(({ title, locale }) => (locale ? `${title} (${locale.toUpperCase()})` : title));
 	const more = live.length - names.length;
 	return {
 		live,

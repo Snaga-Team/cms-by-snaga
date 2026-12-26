@@ -1,16 +1,14 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import {
-		ArrowDownUp,
-		CornerDownLeft,
-		FileText,
-		Image,
-		LayoutTemplate,
-		Plus,
-		RefreshCw,
-		Search,
-		User,
-	} from '@lucide/svelte';
+	import ArrowDownUp from '@lucide/svelte/icons/arrow-down-up';
+	import CornerDownLeft from '@lucide/svelte/icons/corner-down-left';
+	import FileText from '@lucide/svelte/icons/file-text';
+	import Image from '@lucide/svelte/icons/image';
+	import LayoutTemplate from '@lucide/svelte/icons/layout-template';
+	import Plus from '@lucide/svelte/icons/plus';
+	import RefreshCw from '@lucide/svelte/icons/refresh-cw';
+	import Search from '@lucide/svelte/icons/search';
+	import User from '@lucide/svelte/icons/user';
 	import { Dialog } from 'bits-ui';
 	import { tick, untrack } from 'svelte';
 	import { thingOf, PAGES } from '../../admin-path.ts';
