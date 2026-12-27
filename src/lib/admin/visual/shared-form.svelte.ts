@@ -84,6 +84,8 @@ export class SharedForm extends DraftForm<DraftAddress> {
 		onsaved: ({ name }) => (this.#savedBy = name),
 		onlost: () => this.#presence.clear(),
 		onrefused: (reason) => (this.failure = reason),
+		onbusy: (description) =>
+			toast.error('The page did not open', { description, duration: Infinity }),
 		onend: () => {
 			this.ready = false;
 			this.#presence.clear();

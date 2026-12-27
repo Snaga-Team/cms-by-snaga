@@ -6,6 +6,14 @@ import type { SnagaConfig } from '../index.ts';
 import { createAuth, type Auth } from './access/auth.ts';
 import { findBranding } from './settings/branding.ts';
 import { createCleanup } from './cleanup.ts';
+import {
+	demoLink,
+	ignoredServices,
+	isDemoMode,
+	readDemoPeople,
+	requireDemoRole,
+	withGuest,
+} from './demo-mode/demo-mode.ts';
 import { registerDeletedAssetsCleanup } from './assets/asset-changes.ts';
 import { registerMovedAssetsCleanup } from './assets/asset-details.ts';
 import { registerDeletedEntriesCleanup } from './content/deleted.ts';
@@ -186,8 +194,10 @@ export function createCms(config: SnagaConfig, root: string = process.cwd()): Cm
 		process.env.ORIGIN ?? (import.meta.env.DEV ? 'http://localhost:5173' : undefined);
 	async function open() {
 		const origin = readOrigin();
-		const sender = (mailer = readMailer(process.env, origin));
-		sso = readSso(process.env, origin);
+		const isDemo = isDemoMode();
+		if (isDemo) await requireDemoRole(root);
+		const sender = (mailer = isDemo ? undefined : readMailer(process.env, origin));
+		sso = isDemo ? undefined : readSso(process.env, origin);
 		const opened = await createAuth(
 			join(root, 'data/snaga.db'),
 			readSecret(),
@@ -203,6 +213,14 @@ export function createCms(config: SnagaConfig, root: string = process.cwd()): Cm
 			sso && { ...sso, withRole: (role, assign) => withRole(root, role, assign) },
 		);
 		useLog(opened.log);
+		if (isDemo) {
+			for (const warning of ignoredServices(process.env)) {
+				console.warn(warning);
+				note('warning', 'Server', warning);
+			}
+			demoLink();
+			return withGuest(opened, await readDemoPeople(root));
+		}
 		if (opened.needsSetup()) {
 			// Not for `note`: the code must stay out of the log in the admin.
 			console.log(
@@ -280,12 +298,18 @@ export function createCms(config: SnagaConfig, root: string = process.cwd()): Cm
 			}
 			registerDeletedSitesCleanup(cleanup, project);
 			registerFormsCleanup(cleanup, project, submissions);
-			await cleanup.start();
+			// The content of a demo stays as it was made.
+			if (!isDemoMode()) await cleanup.start();
 			// The site does not wait for the index, which can take a while to make.
 			void updateSearch(project);
 			note('info', 'Server', `Started, Snaga CMS ${cmsVersion}`);
 		},
-		handle: createHandle(getAuth, { root, config }, () => mailer, readGitSettings(process.env)),
+		handle: createHandle(
+			getAuth,
+			{ root, config },
+			() => mailer,
+			isDemoMode() ? undefined : readGitSettings(process.env),
+		),
 		loadAdmin: (event) => loadAdmin(event, config, mailer !== undefined, sso && ssoView(sso)),
 	};
 }

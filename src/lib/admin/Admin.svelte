@@ -3,6 +3,8 @@
 	import { untrack } from 'svelte';
 	import { accentVariables } from '../accent.ts';
 	import type { AdminData } from '../server/handle.ts';
+	import DemoStrip from './DemoStrip.svelte';
+	import { setDemo } from './demo.ts';
 	import { setDates } from './dates.svelte.ts';
 	import { setPreferences } from './utilities/preferences.svelte.ts';
 	import Lazy from './ui/Lazy.svelte';
@@ -20,6 +22,7 @@
 	let data: AdminData = $props();
 
 	// Before the first screen, then again after Settings are saved.
+	setDemo(initially(() => data.demo !== undefined));
 	setDates(initially(() => data.dates));
 	$effect.pre(() => setDates(data.dates));
 	// Once for a person: later the answer of the server can be older than what they have just chosen.
@@ -39,6 +42,7 @@
 	});
 </script>
 
+{#if data.demo}<DemoStrip href={data.demo.href} />{/if}
 {#if data.path === 'invite'}
 	<!-- Also for someone who is signed in: the link may be for another person. -->
 	<Lazy

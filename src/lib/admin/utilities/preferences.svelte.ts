@@ -1,6 +1,7 @@
 import { toast } from 'svelte-sonner';
 import type { Preferences } from '../../server/utilities/preferences.ts';
 import { api } from '../api.ts';
+import { isDemo } from '../demo.ts';
 import { rememberTheme, showTheme } from './preferences.ts';
 
 let current = $state.raw<Preferences>({ theme: 'system', cursors: true });
@@ -16,6 +17,10 @@ export function setPreferences(next: Preferences) {
 export async function savePreferences(changes: Partial<Preferences>): Promise<string | undefined> {
 	const before = current;
 	setPreferences({ ...before, ...changes });
+	if (isDemo()) {
+		if (changes.theme) rememberTheme(changes.theme);
+		return undefined;
+	}
 	const result = await api('PUT', 'profile/preferences', changes);
 	if (!result.ok) {
 		setPreferences(before);

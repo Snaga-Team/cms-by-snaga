@@ -45,7 +45,7 @@
 {#if Screen}
 	<Screen {...props} />
 {:else}
-	<div class={{ 'h-dvh bg-page pt-22': fullscreen }}>
+	<div class={{ 'h-(--screen) bg-page pt-22': fullscreen }}>
 		{#if hasFailed}
 			<div class="mx-auto flex max-w-90 flex-col items-center gap-2 px-6 py-10">
 				<!-- A reload, not another try: the browser may remember a file that failed. -->

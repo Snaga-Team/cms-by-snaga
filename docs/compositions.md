@@ -16,7 +16,7 @@ editor:
           component: heading
           props:
             text: We build sites
-            level: "1"
+            level: '1'
         - id: hero-button
           component: button
           props:
@@ -25,16 +25,16 @@ editor:
               - entry: blog/first-post
 ```
 
-| Key | What it is |
-| --- | --- |
-| `id` | Required. Letters, digits, `_`, `-`, up to 64. Unique in the whole field |
-| `component` | Required. A built-in element or one from `snaga.config.ts` |
-| `props` | Values of its fields |
-| `slots` | Elements inside: name of the slot → list. `children` is the main slot |
-| `bind` | Props taken from data, see [bindings](bindings.md) |
-| `classes`, `styles` | The look, see [below](#styles) |
-| `name` | Name in the list of layers |
-| `locked` | `true`: closed for changes in the editor |
+| Key                 | What it is                                                               |
+| ------------------- | ------------------------------------------------------------------------ |
+| `id`                | Required. Letters, digits, `_`, `-`, up to 64. Unique in the whole field |
+| `component`         | Required. A built-in element or one from `snaga.config.ts`               |
+| `props`             | Values of its fields                                                     |
+| `slots`             | Elements inside: name of the slot → list. `children` is the main slot    |
+| `bind`              | Props taken from data, see [bindings](bindings.md)                       |
+| `classes`, `styles` | The look, see [below](#styles)                                           |
+| `name`              | Name in the list of layers                                               |
+| `locked`            | `true`: closed for changes in the editor                                 |
 
 There is no key `children` or `type` on an element: write `slots: { children: […] }` and `component`.
 
@@ -52,21 +52,21 @@ An unknown prop or slot stays in the file and is not shown. A prop with a value 
 
 ### Text
 
-| Element | Props |
-| --- | --- |
-| `heading` | `text`\*, `level`: `"1"`…`"6"`, a **string** |
-| `paragraph`, `text` | `text`\* |
-| `rich_text` | `content`\*: a document, see [below](#rich-text) |
-| `list` | `items`\*: `[{ text: One }, { text: Two }]`, `ordered`: `true` for numbers |
-| `blockquote` | `text`\*, `source` |
+| Element             | Props                                                                      |
+| ------------------- | -------------------------------------------------------------------------- |
+| `heading`           | `text`\*, `level`: `"1"`…`"6"`, a **string**                               |
+| `paragraph`, `text` | `text`\*                                                                   |
+| `rich_text`         | `content`\*: a document, see [below](#rich-text)                           |
+| `list`              | `items`\*: `[{ text: One }, { text: Two }]`, `ordered`: `true` for numbers |
+| `blockquote`        | `text`\*, `source`                                                         |
 
 ### Links and buttons
 
-| Element | Props |
-| --- | --- |
-| `button` | `label`\*, `link`\*, `variant`: `primary` or `secondary`. Slots `leading_icon`, `trailing_icon` (one `icon` or `svg`), `badge` (one `text`) |
-| `link` | `label`\*, `link`\* |
-| `link_block` | `link`\*. Slot `children`: a whole block is a link. No button or link inside it |
+| Element      | Props                                                                                                                                       |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `button`     | `label`\*, `link`\*, `variant`: `primary` or `secondary`. Slots `leading_icon`, `trailing_icon` (one `icon` or `svg`), `badge` (one `text`) |
+| `link`       | `label`\*, `link`\*                                                                                                                         |
+| `link_block` | `link`\*. Slot `children`: a whole block is a link. No button or link inside it                                                             |
 
 A link is always a list with one item, and has exactly one target:
 
@@ -82,23 +82,23 @@ link:
 
 ### Media
 
-| Element | Props |
-| --- | --- |
-| `image` | `image`\*: `[{ asset: 0f3c9a1b2d4e, alt: A cat }]`, one picture. The id is in the `.yaml` beside the file, see [assets](assets.md) |
-| `video` | `url`\*: a web address, `poster`: a picture |
-| `icon`, `svg` | `svg`\*: the code, `alt` |
+| Element       | Props                                                                                                                              |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `image`       | `image`\*: `[{ asset: 0f3c9a1b2d4e, alt: A cat }]`, one picture. The id is in the `.yaml` beside the file, see [assets](assets.md) |
+| `video`       | `url`\*: a web address, `poster`: a picture                                                                                        |
+| `icon`, `svg` | `svg`\*: the code, `alt`                                                                                                           |
 
 ### Other
 
-| Element | Props |
-| --- | --- |
-| `divider` | — |
-| `spacer` | `height`\*: 1–4000 |
-| `rectangle`, `ellipse` | `width`\*, `height`\*: 1–4000, `color` |
-| `form` | `form`\*: `[{ form: "7c1e5a09b3d2" }]`, the `id` from its file and not the handle, `submit`: text of the button, `success`: `message` or `page`, `message`, `page`: a link. See [forms](forms.md) |
-| `shared_section` | `section`, `variant`. See [templates](templates.md#shared-sections) |
-| `body` | Only in a template |
-| `page_body` | The look of the page itself, see [below](#look-of-the-page) |
+| Element                | Props                                                                                                                                                                                             |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `divider`              | —                                                                                                                                                                                                 |
+| `spacer`               | `height`\*: 1–4000                                                                                                                                                                                |
+| `rectangle`, `ellipse` | `width`\*, `height`\*: 1–4000, `color`                                                                                                                                                            |
+| `form`                 | `form`\*: `[{ form: "7c1e5a09b3d2" }]`, the `id` from its file and not the handle, `submit`: text of the button, `success`: `message` or `page`, `message`, `page`: a link. See [forms](forms.md) |
+| `shared_section`       | `section`, `variant`. See [templates](templates.md#shared-sections)                                                                                                                               |
+| `body`                 | Only in a template                                                                                                                                                                                |
+| `page_body`            | The look of the page itself, see [below](#look-of-the-page)                                                                                                                                       |
 
 **Defaults are not applied to files.** The editor writes them when it adds an element; the site does not. A `spacer` without `height` is 0px high. Write every value you need.
 
@@ -113,7 +113,7 @@ content:
       content: [{ type: text, text: Prices }]
     - type: paragraph
       content:
-        - { type: text, text: "All prices are " }
+        - { type: text, text: 'All prices are ' }
         - { type: text, text: without VAT, marks: [{ type: bold }] }
 ```
 
@@ -135,12 +135,12 @@ Blocks: `paragraph`, `heading` (levels 2–4), `bulletList`, `orderedList`, `lis
       - id: card
         component: link_block
         bind:
-          link: { item: "@address" }
+          link: { item: '@address' }
         slots:
           children:
             - id: card-title
               component: heading
-              props: { level: "3" }
+              props: { level: '3' }
               bind:
                 text: { item: title }
     empty:
@@ -151,15 +151,15 @@ Blocks: `paragraph`, `heading` (levels 2–4), `bulletList`, `orderedList`, `lis
 
 `children` is one card, repeated for every entry. `empty` is shown when nothing is found.
 
-| Prop | Value |
-| --- | --- |
-| `collection` | `[{ entries_of: blog }]`. Entries of `pages` are not listed |
-| `terms` | `[{ term: categories/design }]`: entries with any of them |
-| `skip_current` | `true`: without the entry of this page |
-| `sort` | `newest`, `oldest` (by the first date field), `title`, `title_desc` |
-| `limit` | 1–100. If it is missing, up to 100 are shown |
-| `pages` | `true`: pages with `?page=2` |
-| `previous`, `next`, `page_name` | Texts of the page links |
+| Prop                            | Value                                                               |
+| ------------------------------- | ------------------------------------------------------------------- |
+| `collection`                    | `[{ entries_of: blog }]`. Entries of `pages` are not listed         |
+| `terms`                         | `[{ term: categories/design }]`: entries with any of them           |
+| `skip_current`                  | `true`: without the entry of this page                              |
+| `sort`                          | `newest`, `oldest` (by the first date field), `title`, `title_desc` |
+| `limit`                         | 1–100. If it is missing, up to 100 are shown                        |
+| `pages`                         | `true`: pages with `?page=2`                                        |
+| `previous`, `next`, `page_name` | Texts of the page links                                             |
 
 - Only one list on a page can have `pages`. A page number that does not exist gives 404.
 - A card cannot hold `collection_list`, `shared_section` or `body`.
@@ -187,16 +187,16 @@ One element is the box, the other is the list of results. They can be on differe
     children:
       - id: result
         component: link_block
-        bind: { link: { item: "@address" } }
+        bind: { link: { item: '@address' } }
         slots:
           children:
             - id: result-title
               component: heading
-              props: { level: "2" }
+              props: { level: '2' }
               bind: { text: { item: title } }
             - id: result-text
               component: paragraph
-              bind: { text: { item: "@excerpt" } }
+              bind: { text: { item: '@excerpt' } }
 ```
 
 - `page` is the page that has the list with `source: search`. The question is in `?q=`.
@@ -209,7 +209,7 @@ One element is the box, the other is the list of results. They can be on differe
 ```yaml
 - id: hero-title
   component: heading
-  props: { text: We build sites, level: "1" }
+  props: { text: We build sites, level: '1' }
   classes:
     root: [eyebrow]
   styles:
@@ -219,7 +219,7 @@ One element is the box, the other is the list of results. They can be on differe
           font-size: 48px
           color: var(--snaga-ink)
         hover:
-          opacity: "0.8"
+          opacity: '0.8'
       mobile:
         default:
           font-size: 32px
@@ -280,7 +280,47 @@ The value of the field in another language is one of three:
 
 A prop with `localizable: false` always comes from the origin. The key `translated_from` is written by the CMS; do not add it. See [localization](localization.md).
 
+## Short form
+
+`pnpm cms page show` and `page put` have the same elements in less than half the size. Files never have this form: the command writes the usual one. See [cli](cli.md#page).
+
+```yaml
+- section:
+    - heading: One price for everybody
+      level: 2
+      class: title_section
+    - button: Read more
+      to: pages/docs
+      variant: primary
+      css: 'padding: 0 $gap | mobile: padding: 0 | hover: opacity: 0.8'
+  id: pricing
+  name: Pricing
+  class: section
+```
+
+The first key is the component. Its value is the main text, or the list of elements in the slot `children`. The main field is the first required one with a text or a picture: `pnpm cms page kit` shows it. The other keys are properties of the component, except these:
+
+| Key      | What it is                                                                                                               |
+| -------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `id`     | Made from the id around it and the name when it is missing                                                               |
+| `name`   | In the layers of the editor                                                                                              |
+| `class`  | Classes of `root` with spaces, or by part: `{ root: card, title: lead }`                                                 |
+| `css`    | Styles of `root`, or by part                                                                                             |
+| `to`     | The link: an entry such as `pages/about`, or an address. One with a label or a new tab is written as the property itself |
+| `alt`    | Of a picture that is the value of the first key                                                                          |
+| `in`     | The elements in `children`, when the first key has a text                                                                |
+| `slots`  | Elements of the other slots                                                                                              |
+| `props`  | Properties whose names are in this table, and data that the component no longer has a field for                          |
+| `styles` | Styles that one line cannot say, such as a picture of the library                                                        |
+| `node`   | Everything else that an element can have: `bind`, `locked`                                                               |
+
+`css` is `property: value; …`. Blocks are separated by `|`, and begin with a width, a state or both: `tablet:`, `hover:`, `mobile hover:`. `$gap` is `var(--snaga-gap)`. `padding`, `margin`, `inset`, `gap`, `overflow`, `border-radius`, and `border`, `border-top` and `outline` with all three values are written out. All other properties have their long names.
+
+An element in the usual form, with `component`, is taken too. `show` gives it for what has no short form.
+
 ## Writing by hand
+
+Prefer the [short form](#short-form) and `pnpm cms page put`: it makes these checks itself.
 
 1. Look for `<key>.<locale>.draft.yaml`. If it exists, a person has work there: change the draft, or ask.
 2. Do not change ids that exist: translations refer to them. Give new elements new, readable ids.

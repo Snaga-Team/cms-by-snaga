@@ -70,7 +70,7 @@
 	</a>
 	<div
 		class={[
-			'grid h-dvh grid-rows-[3.5rem_minmax(0,1fr)]',
+			'grid h-(--screen) grid-rows-[3.5rem_minmax(0,1fr)]',
 			collapsed ? 'grid-cols-[3.75rem_minmax(0,1fr)]' : 'grid-cols-[15rem_minmax(0,1fr)]',
 		]}
 	>
@@ -136,7 +136,7 @@
 						<ArrowUpRight aria-hidden="true" />
 					</Button>
 				{/if}
-				<Notifications path={data.path} />
+				{#if !data.demo}<Notifications path={data.path} />{/if}
 				<div class="mr-2 ml-3 h-5 w-px bg-border max-sm:hidden"></div>
 				<UserMenu user={data.user} />
 			</div>

@@ -4,6 +4,8 @@
 	import { statesOf } from '../../conditions.ts';
 	import { asRaw, isTick, widthOfField, type FormField } from '../../form-fields.ts';
 	import type { FormCheck } from '../../server/forms/forms-types.ts';
+	import { toast } from 'svelte-sonner';
+	import { isDemo } from '../demo.ts';
 	import { api, type FieldError } from '../api.ts';
 	import { spanOf } from '../spans.ts';
 	import Alert from '../ui/Alert.svelte';
@@ -63,6 +65,10 @@
 	async function submit(event: SubmitEvent) {
 		event.preventDefault();
 		if (busy) return;
+		if (isDemo()) {
+			toast('This is a demo', { description: 'Here forms are not tested. Try one on the site.' });
+			return;
+		}
 		busy = true;
 		message = '';
 		const result = await api('POST', `forms/${handle}/check`, {

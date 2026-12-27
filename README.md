@@ -13,7 +13,7 @@ This is an early version: anything can change between releases. Read the [change
 ## Start a new site
 
 ```sh
-pnpm dlx github:KolpakovK/cms-by-snaga my-site
+pnpm dlx github:Snaga-Team/cms-by-snaga my-site
 cd my-site
 pnpm install
 pnpm dev
@@ -21,12 +21,12 @@ pnpm dev
 
 This makes a small site with two pages and a blog, in two languages, ready for Docker. Open <http://localhost:5173/admin> and create the administrator with the code from the terminal. The CMS is a dependency of the site, so an update does not touch your content and code.
 
-The site comes from [snaga-site-template](https://github.com/KolpakovK/snaga-site-template). On GitHub you can also press **Use this template** there.
+The site comes from [snaga-site-template](https://github.com/Snaga-Team/snaga-site-template). On GitHub you can also press **Use this template** there.
 
 ## Add to an existing site
 
 ```sh
-pnpm add github:KolpakovK/cms-by-snaga#v0.3.0 sharp
+pnpm add github:Snaga-Team/cms-by-snaga#v0.3.1 sharp
 ```
 
 SvelteKit takes no routes from a package, so the site has a few thin files.

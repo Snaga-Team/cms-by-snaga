@@ -90,7 +90,7 @@ export class PresenceLink {
 	}
 	/** One request at a time, and always the latest place. A lost one is not sent again. */
 	async #tell() {
-		if (this.#telling) return;
+		if (this.#telling || this.#connection.isAlone) return;
 		this.#telling = true;
 		const connection = this.#connection;
 		while (connection.link === 'open' && !connection.isClosed && !connection.gone) {

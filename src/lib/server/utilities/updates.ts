@@ -11,7 +11,7 @@ interface Package {
 	private?: boolean;
 }
 
-const REPOSITORY = 'KolpakovK/cms-by-snaga';
+const REPOSITORY = 'Snaga-Team/cms-by-snaga';
 
 export const cmsVersion = manifest.version;
 

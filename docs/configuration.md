@@ -105,6 +105,8 @@ schemas: {
 | `ORIGIN` | Public address, such as `https://example.com`. In development `http://localhost:5173` by default: on another port set it too, or links to other languages lead to 5173. Needed for email and single sign-on |
 | `SNAGA_SECRET` | At least 32 random characters: `openssl rand -hex 32`. Required in production. Encrypts two-factor secrets, so do not change it on a working site |
 | `SNAGA_INDEXING` | `on` or `off`. `off` hides the site from search engines: use it on staging |
+| `SNAGA_DEMO` | `on` or `off`. `on` opens the admin to everybody without sign-in, only to look. Never on a real site: visitors see its drafts. See [demo.md](demo.md) |
+| `SNAGA_DEMO_URL` | Where the link in the strip above a demo leads |
 
 ### Email
 

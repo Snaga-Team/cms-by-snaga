@@ -8,6 +8,7 @@
 	import { toast } from 'svelte-sonner';
 	import type { AdminData } from '../server/handle.ts';
 	import { signOut } from './api.ts';
+	import { isDemo } from './demo.ts';
 	import Caption from './ui/Caption.svelte';
 	import { initialsOf } from './access/users.ts';
 	import { chooseTheme, preferences } from './utilities/preferences.svelte.ts';
@@ -56,7 +57,7 @@
 		<div class="min-w-0">
 			<p class="truncate font-medium">{user.name}</p>
 			<Caption class="truncate">
-				{user.roles.join(', ') || 'No role'}
+				{isDemo() ? 'View only' : user.roles.join(', ') || 'No role'}
 			</Caption>
 		</div>
 	</div>
@@ -81,11 +82,13 @@
 			{/each}
 		</div>
 	</Menu.RadioGroup>
-	<MenuSeparator flush />
-	<MenuItem class="font-medium" onSelect={() => void goto('/admin/profile')}>
-		Manage profile
-	</MenuItem>
-	<MenuItem class="font-medium" onSelect={() => (isOpen = true)}>Preferences</MenuItem>
-	<MenuItem class="font-medium" onSelect={logOut}>Log out</MenuItem>
+	{#if !isDemo()}
+		<MenuSeparator flush />
+		<MenuItem class="font-medium" onSelect={() => void goto('/admin/profile')}>
+			Manage profile
+		</MenuItem>
+		<MenuItem class="font-medium" onSelect={() => (isOpen = true)}>Preferences</MenuItem>
+		<MenuItem class="font-medium" onSelect={logOut}>Log out</MenuItem>
+	{/if}
 </DropdownMenu>
 {#if isOpen}<PreferencesDialog name={user.name} onclose={() => (isOpen = false)} />{/if}

@@ -215,7 +215,7 @@
 		as="section"
 		padding={4}
 		aria-labelledby="demo-preview"
-		class="flex h-[calc(100dvh-8rem)] min-h-100 min-w-0 flex-col gap-3 lg:sticky lg:top-4"
+		class="flex h-[calc(var(--screen)-8rem)] min-h-100 min-w-0 flex-col gap-3 lg:sticky lg:top-4"
 	>
 		<div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
 			<h2 id="demo-preview" class="text-lg font-semibold">Preview</h2>

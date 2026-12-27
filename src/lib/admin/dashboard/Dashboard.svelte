@@ -12,6 +12,7 @@
 		type WidgetType,
 	} from '../../widgets.ts';
 	import { api, type ApiResult } from '../api.ts';
+	import { isDemo } from '../demo.ts';
 	import { isSameLayout, moveByKey, moveTo } from './dashboard-layout.ts';
 	import AlertDialog from '../ui/AlertDialog.svelte';
 	import Button from '../ui/Button.svelte';
@@ -219,7 +220,7 @@
 		{/if}
 		<Button variant="outline" disabled={busy} onclick={cancel}>Cancel</Button>
 		<Button disabled={busy} onclick={save}>Done</Button>
-	{:else if view}
+	{:else if view && !isDemo()}
 		<Button id="edit-layout" variant="outline" onclick={edit}>
 			<LayoutGrid aria-hidden="true" />
 			Edit layout
@@ -251,10 +252,12 @@
 {:else if layout.length === 0 && !editing}
 	<div class="border">
 		<Empty title="No widgets yet" text="Choose widgets from the library to build your workspace.">
-			<Button variant="outline" onclick={edit}>
-				<LayoutGrid aria-hidden="true" />
-				Edit layout
-			</Button>
+			{#if !isDemo()}
+				<Button variant="outline" onclick={edit}>
+					<LayoutGrid aria-hidden="true" />
+					Edit layout
+				</Button>
+			{/if}
 		</Empty>
 	</div>
 {:else}

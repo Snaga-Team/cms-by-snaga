@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtemp, mkdir, readdir, readFile, rename, rm, rmdir, writeFile } from 'node:fs/promises';
 import { basename, dirname, join, resolve } from 'node:path';
 
-export const TEMPLATE = 'https://github.com/KolpakovK/snaga-site-template.git';
+export const TEMPLATE = 'https://github.com/Snaga-Team/snaga-site-template.git';
 
 /** Copies the site template into a new `folder` and starts its own Git history. */
 export async function createSite(folder, template = TEMPLATE) {

@@ -105,7 +105,7 @@
 	}}
 />
 
-<div class="grid h-dvh grid-rows-[4rem_minmax(0,1fr)] bg-page">
+<div class="grid h-(--screen) grid-rows-[4rem_minmax(0,1fr)] bg-page">
 	{@render header()}
 
 	<main

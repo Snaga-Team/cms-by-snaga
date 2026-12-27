@@ -1,11 +1,11 @@
 {
 	"name": "@snaga/cms",
-	"version": "0.3.0",
+	"version": "0.3.1",
 	"description": "A CMS for SvelteKit sites, with a visual editor",
 	"license": "MIT",
 	"repository": {
 		"type": "git",
-		"url": "github:KolpakovK/cms-by-snaga"
+		"url": "github:Snaga-Team/cms-by-snaga"
 	},
 	"type": "module",
 	"svelte": "./src/lib/index.ts",

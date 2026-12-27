@@ -5,7 +5,7 @@ import type { Access } from '../access/access.ts';
 import type { EntryData, Project } from '../content/entry-files.ts';
 import { MOST_CHOICES } from '../content/related.ts';
 import { newSetFields, type KnownSet, type SetsApi } from '../globals/globals-api.ts';
-import { findUnknown, itemsOf, listTargets, MENUS_KIND } from './menus.ts';
+import { BROKEN_ITEMS, findUnknown, itemsOf, listTargets, MENUS_KIND } from './menus.ts';
 import { originOnly, outdatedFields } from '../content/translations.ts';
 import type { MenuDetails, MenuRowDetails, MenuTexts, TargetChoices } from './menus-types.ts';
 
@@ -104,8 +104,8 @@ export const MENUS_API: SetsApi = {
 		try {
 			items = itemsOf(changes);
 		} catch {
-			// The change itself says what is wrong.
-			return [];
+			// A preview has no other check, and the page would fail.
+			return [{ handle: ITEMS, message: BROKEN_ITEMS }];
 		}
 		const versions = known.versions.get(locale);
 		const before = [versions?.live, versions?.draft].flatMap((file) =>

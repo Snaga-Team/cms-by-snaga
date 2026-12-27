@@ -187,7 +187,7 @@
 					}}
 				/>
 			{:else}
-				<div class="max-h-[calc(100dvh-8rem)] overflow-y-auto">
+				<div class="max-h-[calc(var(--screen)-8rem)] overflow-y-auto">
 					{#if following}
 						<div class="flex flex-col gap-3 border-b p-4">
 							<div

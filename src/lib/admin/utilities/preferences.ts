@@ -1,4 +1,5 @@
 import type { Preferences } from '../../server/utilities/preferences.ts';
+import { isDemo } from '../demo.ts';
 
 /** Read by the server in `handle.ts`, so the first paint is already right. */
 function remember(name: string, value: string | undefined) {
@@ -24,7 +25,7 @@ const views = ['form', 'split', 'visual'] as const;
 export type ViewMode = (typeof views)[number];
 /** The server does not need it: the editor opens after its data has come. */
 export const getEditorView = (): ViewMode =>
-	views.find((view) => view === localStorage.getItem(VIEW)) ?? 'form';
+	views.find((view) => view === localStorage.getItem(VIEW)) ?? (isDemo() ? 'visual' : 'form');
 export const setEditorView = (view: ViewMode) => localStorage.setItem(VIEW, view);
 
 const THEME_PREVIEW = 'snaga-theme-preview';

@@ -41,7 +41,7 @@
 </script>
 
 {#if !result}
-	<div class="h-dvh bg-page pt-22" role="status" aria-label="Loading the entry">
+	<div class="h-(--screen) bg-page pt-22" role="status" aria-label="Loading the entry">
 		<div class="mx-auto flex max-w-250 flex-col gap-6 bg-card p-8">
 			<Skeleton class="w-80" />
 			{#each { length: 4 } as _, index (index)}<Skeleton class="h-10 w-full" />{/each}

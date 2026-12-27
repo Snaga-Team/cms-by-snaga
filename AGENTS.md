@@ -14,7 +14,7 @@ The documents here belong to exactly this version. Open only the one you need.
 
 ## Look at the site first
 
-Run in the folder of the site. Every command takes `--json` and only reads. See [docs/cli.md](docs/cli.md).
+Run in the folder of the site. Every command takes `--json`, and only `page put`, `page remove` and `page new` write. See [docs/cli.md](docs/cli.md).
 
 | Question | Command |
 |---|---|
@@ -23,6 +23,9 @@ Run in the folder of the site. Every command takes `--json` and only reads. See 
 | Which fields can an entry have? | `pnpm cms fields blog` |
 | Which elements can a page have, with which properties? | `pnpm cms components`, `pnpm cms components button` |
 | Which keys can a file or a field have? | `pnpm cms schema collection`, `pnpm cms schema assets` |
+| What can I build a page from, with which classes and pictures? | `pnpm cms page kit` |
+| What stands on a page? | `pnpm cms page outline home`, `pnpm cms page show home <id>` |
+| How does the page look? | `pnpm cms shot /pricing` |
 | Is my change right? | `pnpm cms validate` |
 | Why does it not start? | `pnpm cms doctor` |
 
@@ -47,6 +50,7 @@ If the site has no `cms` script: `node node_modules/@snaga/cms/bin/cms.mjs valid
 | Pictures and files | [docs/assets.md](docs/assets.md) |
 | Forms and submissions | [docs/forms.md](docs/forms.md) |
 | Variables, classes, fonts | [docs/theme.md](docs/theme.md) |
+| A public demo: the admin open to everybody, only to look | [docs/demo.md](docs/demo.md) |
 | `cms.find…` and everything else the package exports | [docs/server-api.md](docs/server-api.md) |
 
 Working examples, from the component to the YAML: [examples](examples/README.md).
@@ -54,12 +58,13 @@ Working examples, from the component to the YAML: [examples](examples/README.md)
 ## Rules
 
 1. Look for a built-in element before you write a component: `pnpm cms components`.
-2. Take names of fields, elements and settings from the commands above, never from memory.
-3. For a change that a person has to approve, write a draft. Change a live file only when you were asked to.
-4. The key in a file name never changes. The address comes from `slug`.
-5. Colors, fonts and sizes come from the theme: `var(--snaga-ink)`.
-6. Give every picture an alternative text.
-7. After a change run `pnpm cms validate`, `pnpm check` and `pnpm build`, then open the page.
+2. Do not open a file with an `editor` whole and do not write its YAML by hand: `pnpm cms page` shows and takes elements in a [short form](docs/compositions.md#short-form), less than half the size.
+3. Take names of fields, elements and settings from the commands above, never from memory.
+4. For a change that a person has to approve, write a draft. Change a live file only when you were asked to.
+5. The key in a file name never changes. The address comes from `slug`.
+6. Colors, fonts and sizes come from the theme: `var(--snaga-ink)`.
+7. Give every picture an alternative text.
+8. After a change run `pnpm cms validate`, `pnpm check` and `pnpm build`, then open the page.
 
 ## Traps
 

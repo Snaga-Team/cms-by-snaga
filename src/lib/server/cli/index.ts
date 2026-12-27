@@ -8,6 +8,8 @@ import { openComponents } from '../visual/components.ts';
 import { CliError, type Answer, type Problem } from './cli-types.ts';
 import { examine } from './doctor.ts';
 import { describeSchema } from './schema.ts';
+import { answerPage } from './page.ts';
+import { answerShot } from './shot.ts';
 import { checkSite } from './site-check.ts';
 import {
 	describeComponents,
@@ -95,8 +97,11 @@ export const usage = `pnpm cms <command> [name] [--json]
   fields [owner]      Fields of a blueprint: blog, globals/contacts, fieldsets/address
   schema [kind]       JSON Schema of a kind of file or of a field type
   doctor              Versions, files that connect the CMS, environment
+  shot <address>      Pictures of a page of the running site, to look at
+  page                Elements of a page in a short form: kit, outline, show, put, remove, new
 
-They only read files. \`validate\` and \`doctor\` end with code 1 when there is an error.`;
+They only read files, except \`page put\`, \`page remove\` and \`page new\`. \`validate\` and \`doctor\` end
+with code 1 when there is an error.`;
 
 const commands: Record<string, (root: string, load: LoadConfig, name?: string) => Promise<Answer>> =
 	{
@@ -178,13 +183,17 @@ export async function answer(
 	load: LoadConfig,
 ): Promise<Answer> {
 	const [command = '', name, ...rest] = names;
+	const more = names.slice(1);
 	const run = Object.hasOwn(commands, command) ? commands[command] : undefined;
 	const takesName = ['components', 'fields', 'schema'].includes(command);
-	if (!run || rest.length > 0 || (name !== undefined && !takesName)) {
+	const isLong = command === 'page' || command === 'shot';
+	if (!isLong && (!run || rest.length > 0 || (name !== undefined && !takesName))) {
 		return { data: { error: 'No such command', usage }, text: usage, failed: true };
 	}
 	try {
-		return await run(root, load, name);
+		if (command === 'shot') return await answerShot(more);
+		if (command === 'page') return await answerPage(await openProject(root, load), more);
+		return await run!(root, load, name);
 	} catch (error) {
 		const message = messageOf(error).replaceAll(`${root}/`, '');
 		const isExpected = error instanceof CliError;

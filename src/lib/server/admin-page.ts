@@ -3,6 +3,7 @@ import type { Handle } from '@sveltejs/kit/hooks';
 import { DEFAULT_DATES } from '../dates.ts';
 import { readAccess, visibleSections, type Section } from './access/access.ts';
 import { type Auth, type User } from './access/auth.ts';
+import { demoLink, isDemoMode } from './demo-mode/demo-mode.ts';
 import { adminPolicy } from './access/security-headers.ts';
 import { findBranding, type Branding } from './settings/branding.ts';
 import type { SnagaConfig } from '../index.ts';
@@ -49,6 +50,8 @@ export interface AdminData extends Omit<Branding, 'name'> {
 	/** Pointers of other people are shown on the canvas. */
 	cursors: boolean;
 	sidebarCollapsed: boolean;
+	/** Undefined: an ordinary site, not a public demo. */
+	demo: { href: string | undefined } | undefined;
 }
 
 export type SignedInData = AdminData & { user: User };
@@ -87,6 +90,8 @@ export async function adminPage(
 	const isLogin = pathname === '/admin/login' || pathname === SSO_PAGE;
 	// Open to everyone. The pages themselves know nothing: a link is checked by the API.
 	const isOpen = OPEN_PAGES.has(pathname);
+	// The guest of a demo has no way in and needs none.
+	if (isDemoMode() && (isSetup || isLogin || isOpen)) redirect(303, '/admin');
 	if (auth.needsSetup()) {
 		if (!isSetup) redirect(303, '/admin/setup');
 	} else if (!session) {
@@ -107,7 +112,8 @@ export async function adminPage(
 			...((await maySeeComponents(project, access)) ? (['components'] as const) : []),
 		];
 	}
-	const preferences = session && auth.preferences.of(session.user.id);
+	// A visitor of a demo has the theme only in a cookie.
+	const preferences = isDemoMode() ? undefined : session && auth.preferences.of(session.user.id);
 	locals(event).snagaPreferences = preferences;
 	const theme = preferences?.theme ?? readTheme(event);
 	const answer = await resolve(event, {
@@ -177,5 +183,6 @@ export function loadAdmin(
 		theme: locals(event).snagaPreferences?.theme ?? readTheme(event),
 		cursors: locals(event).snagaPreferences?.cursors ?? true,
 		sidebarCollapsed: event.cookies.get(SIDEBAR_COOKIE) === 'collapsed',
+		demo: isDemoMode() ? { href: demoLink() } : undefined,
 	};
 }

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// `pnpm cms validate`: what the CMS knows about this site. It only reads files.
+// `pnpm cms validate`: what the CMS knows about this site. Only `page` changes files.
 import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';

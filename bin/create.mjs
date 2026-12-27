@@ -1,10 +1,10 @@
 #!/usr/bin/env node
-// `pnpm dlx github:KolpakovK/cms-by-snaga my-site` makes a new site from the template.
+// `pnpm dlx github:Snaga-Team/cms-by-snaga my-site` makes a new site from the template.
 import { createSite } from './create-site.mjs';
 
 const [folder, ...rest] = process.argv.slice(2);
 if (!folder || folder.startsWith('-') || rest.length > 0) {
-	console.error('Name the folder of the new site: pnpm dlx github:KolpakovK/cms-by-snaga my-site');
+	console.error('Name the folder of the new site: pnpm dlx github:Snaga-Team/cms-by-snaga my-site');
 	process.exitCode = 1;
 } else {
 	try {

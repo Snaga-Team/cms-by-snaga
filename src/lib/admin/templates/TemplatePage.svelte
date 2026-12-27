@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { SignedInData } from '../../server/handle.ts';
 	import type { LeaseView, TemplateView } from '../../server/templates/templates-types.ts';
+	import { isDemo } from '../demo.ts';
 	import { api, type ApiResult } from '../api.ts';
 	import { layoutKinds, type LayoutArea } from './layout-kinds.ts';
 	import Shell from '../Shell.svelte';
@@ -26,13 +27,15 @@
 
 	async function load() {
 		result = undefined;
-		// Whoever opens it first edits it.
-		const lease = await api('POST', `${area}/${handle}/lease`, { action: 'hold' });
+		// Whoever opens it first edits it, but nobody edits a demo.
+		const lease = isDemo()
+			? undefined
+			: await api('POST', `${area}/${handle}/lease`, { action: 'hold' });
 		const view = await api('GET', path);
 		if (!view.ok) result = view;
 		// 403: this person never edits it.
-		else if (!lease.ok && lease.status !== 403) result = lease;
-		else result = { ...view, data: { view: view.data, lease: lease.ok ? lease.data : undefined } };
+		else if (lease && !lease.ok && lease.status !== 403) result = lease;
+		else result = { ...view, data: { view: view.data, lease: lease?.ok ? lease.data : undefined } };
 	}
 	void load();
 </script>

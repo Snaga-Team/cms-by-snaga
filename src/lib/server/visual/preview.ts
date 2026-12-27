@@ -16,6 +16,7 @@ import { GLOBAL_SETS, loadSet, readSet, type SetKind } from '../globals/globals.
 import { isEditor } from '../templates/leases.ts';
 import { MENUS_KIND } from '../navigation/menus.ts';
 import { isDemoId, readDemo } from './demos.ts';
+import { createKept } from './kept.ts';
 import { previewAt, type Edit, type PreviewRequest } from './preview-request.ts';
 import { STYLES } from '../styles/shared-styles.ts';
 import { SECTIONS_KIND, TEMPLATES_KIND } from '../templates/templates.ts';
@@ -45,8 +46,7 @@ export const previewIdIn = (request: { url: string }) =>
  * What people edit now, before it is saved: the page of the site asks for it a moment later. By person
  * and by the name of the edit.
  */
-const edited = new Map<string, EntryData>();
-const MOST_EDITED = 100;
+const edited = createKept<EntryData>();
 const kinds = () => [TEMPLATES_KIND, SECTIONS_KIND, GLOBAL_SETS, MENUS_KIND];
 const EDITS_ID = /^@([\w.+-]+)\/(.+)$/;
 const keyOf = ({ root }: Project, userId: string, { area, handle, part }: Omit<Edit, 'data'>) =>
@@ -54,13 +54,7 @@ const keyOf = ({ root }: Project, userId: string, { area, handle, part }: Omit<E
 
 /** Keeps the edit for previews of this person. The caller has checked it. Returns its name. */
 export function keepEdit(project: Project, userId: string, edit: Edit): string {
-	const key = keyOf(project, userId, edit);
-	edited.delete(key);
-	edited.set(key, edit.data);
-	for (const oldest of edited.keys()) {
-		if (edited.size <= MOST_EDITED) break;
-		edited.delete(oldest);
-	}
+	edited.keep(keyOf(project, userId, edit), edit.data);
 	return `${edit.area}.${edit.handle}.${edit.part}`;
 }
 

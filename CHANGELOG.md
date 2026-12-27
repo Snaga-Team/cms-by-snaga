@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.3.1
+
+A public demo of a site, and coding agents build pages with less reading and writing.
+
+- `pnpm cms page` shows and changes elements of a page in a short form, less than half of the YAML. It saves with the checks of the admin, as a draft or, with `--live`, at once.
+- `pnpm cms shot` takes pictures of a page at several widths. It needs Chrome or Chromium.
+- Fixed: the preview of a menu with a broken tree is refused instead of failing the page.
+- `SNAGA_DEMO=on` opens the admin to everybody without sign-in, only to look: for a public demo of a site. Nothing changes without it. See `docs/demo.md`.
+- The repositories moved to `Snaga-Team` on GitHub. The old addresses still lead there.
+
+When you update:
+
+- Nothing has to change. To let agents use the new commands, copy `.agents/skills/snaga-create-page`, `.agents/skills/snaga-build-landing` and the section Pages of `AGENTS.md` from the template of a site. Its `styles/classes` are a start for a site without classes.
+
 ## 0.3.0
 
 Coding agents can work on a site on their own.
@@ -43,7 +57,7 @@ A better visual editor, and more for components of the site.
 - The name of the chosen element lists its parents.
 - Components of the site can have an `icon`, name their `parents`, and learn from the prop `editing` that the page is being edited.
 - “Wrap in” offers only what fits.
-- `pnpm dlx github:KolpakovK/cms-by-snaga my-site` creates a new site.
+- `pnpm dlx github:Snaga-Team/cms-by-snaga my-site` creates a new site.
 - Import and Addons say that they come later.
 
 When you update:

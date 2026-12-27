@@ -4,6 +4,17 @@ import { handleAllEntriesApi } from './dashboard/all-entries.ts';
 import { setupSchema } from './access/accounts.ts';
 import { AUTH_PATH } from './access/auth-settings.ts';
 import type { Auth } from './access/auth.ts';
+import {
+	DEMO_BODY,
+	DEMO_OPENED,
+	DEMO_REQUESTS,
+	demoAnswerTo,
+	isDemoMode,
+	isLiveEntry,
+	refuseInDemo,
+} from './demo-mode/demo-mode.ts';
+import { createLimit } from './forms/public-forms.ts';
+import { refuseStream } from './visual/copy-api.ts';
 import { handleAssetsApi, isUpload } from './assets/assets-api.ts';
 import { handleBlueprintsApi } from './blueprints/blueprints-api.ts';
 import { handleContentApi } from './content/content-api.ts';
@@ -52,6 +63,7 @@ const logError = errorLog('Server');
 const ssoSchema = z.strictObject({ next: z.string() });
 /** Of a request that is not an upload. */
 const MAX_BODY = 512 * 1024;
+const demoLimit = createLimit();
 
 type ApiHandler = (context: ApiContext) => Promise<Response>;
 
@@ -109,13 +121,26 @@ async function handleApi(
 	const { url } = event;
 	let { request } = event;
 	const changes = request.method !== 'GET' && request.method !== 'HEAD';
+	const path = pathname.slice('/admin/api/'.length);
+	const isDemo = isDemoMode();
+	if (isDemo) {
+		// Before everything else: sign-in and invitations are answered without a session.
+		const decision = demoAnswerTo(request.method, path);
+		if (decision === 'closed') return refuseInDemo();
+		if (decision === 'hidden') return notFound();
+		if (changes && !demoLimit('demo', clientAddress(event), DEMO_REQUESTS)) {
+			return apiError(429, 'limited', 'Too many requests. Try again in a minute.');
+		}
+		if (isLiveEntry(path) && !demoLimit('live', clientAddress(event), DEMO_OPENED)) {
+			return refuseStream('Too many pages were opened. Reload this one in a minute.');
+		}
+	}
 	if (changes && request.headers.get('origin') !== url.origin) {
 		return apiError(403, 'cross-site', 'Cross-site requests are not allowed');
 	}
-	const path = pathname.slice('/admin/api/'.length);
 	// The limit of the server has to let files through, so the rest is limited here.
 	if (changes && !isUpload(request.method, path)) {
-		const limited = await limitBody(request, MAX_BODY);
+		const limited = await limitBody(request, isDemo ? DEMO_BODY : MAX_BODY);
 		if (!limited) return apiError(413, 'too-large', 'The request is too large');
 		request = limited;
 	}

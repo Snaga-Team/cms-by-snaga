@@ -19,6 +19,7 @@
 	import { api } from '../api.ts';
 	import { localeName } from './draft-form.svelte.ts';
 	import { EditorView } from '../visual/editor-view.svelte.ts';
+	import { isDemo } from '../demo.ts';
 	import { getEditorView, setEditorView } from '../utilities/preferences.ts';
 	import { Presence, type Place } from '../visual/presence.svelte.ts';
 	import { firstNameOf, toneOf } from '../visual/presence.ts';
@@ -384,7 +385,7 @@
 			{#snippet crumbs()}
 				{#if menu.opened}{title} / {menu.title}{:else}{collection.title} / {collection.blueprint}{/if}
 			{/snippet}
-			<People {form} {presence} onjump={jump} />
+			{#if !isDemo()}<People {form} {presence} onjump={jump} />{/if}
 			<LocaleMenu
 				{locale}
 				originLocale={view.originLocale}

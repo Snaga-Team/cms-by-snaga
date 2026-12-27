@@ -164,6 +164,9 @@
 }
 
 :root {
+	/* The strip of a demo, see `DemoStrip.svelte`. */
+	--strip: 0rem;
+	--screen: calc(100dvh - var(--strip));
 	color-scheme: light dark;
 
 	--background: light-dark(var(--color-white), var(--color-neutral-950));
@@ -275,4 +278,8 @@
 	&:disabled {
 		opacity: 0.5;
 	}
+}
+
+:root:has([data-demo]) {
+	--strip: 2.25rem;
 }

@@ -166,7 +166,8 @@ export function keyFrom({ slug, title }: EntryData, fallback = 'entry'): string 
  */
 export function createEntry(
 	project: Project,
-	target: Omit<EntryRef, 'key'> & { parent?: string | undefined },
+	/** `key`: a checked name for the file, instead of one from the slug. */
+	target: Omit<EntryRef, 'key'> & { key?: string; parent?: string | undefined },
 	fields: Record<string, unknown>,
 	author?: string,
 	/** The elements of the page can be changed too, not only what they say. */
@@ -195,7 +196,7 @@ export function createEntry(
 			),
 			...(await listDeletedKeys(project.root, collection.handle)),
 		]);
-		const name = keyFrom(data);
+		const name = target.key ?? keyFrom(data);
 		let key = name;
 		for (let n = 2; taken.has(key); n++) key = `${name}-${n}`;
 		if (collection.handle === PAGES) {

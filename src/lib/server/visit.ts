@@ -5,6 +5,7 @@ import { CLOSED } from '../indexing.ts';
 import { canSection, readAccess } from './access/access.ts';
 import type { Auth } from './access/auth.ts';
 import { assetIdsIn } from './blueprints/references-in.ts';
+import { isDemoMode, isReading, refuseInDemo } from './demo-mode/demo-mode.ts';
 import type { Project } from './content/entry-files.ts';
 import type { Mailer } from './access/mail.ts';
 import { previewIdIn, readShown, trialsOf } from './visual/preview.ts';
@@ -105,9 +106,11 @@ export function createSiteResponder(
 			limit,
 			address: clientAddress(event),
 			// Also when the preview is over by now: the person did not mean to send anything.
-			isTest: id !== undefined,
+			isTest: id !== undefined || isDemoMode(),
 		});
 		if (answered) return answered;
+		// Actions of the site itself: the CMS does not know what they change.
+		if (isDemoMode() && !isReading(event.request.method)) return refuseInDemo();
 		const shown = await findShown();
 		// Without the right it is an ordinary visit, and nothing tells that there is more to see.
 		if (id === undefined || !shown) {

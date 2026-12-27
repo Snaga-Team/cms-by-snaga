@@ -10,6 +10,7 @@ import { originOf, type Project } from '../content/entry-files.ts';
 import { errorLog } from '../log.ts';
 import { listCollections } from '../storage/collections.ts';
 import { componentsOf } from './components.ts';
+import { createKept } from './kept.ts';
 import { previewAt, type PreviewRequest } from './preview-request.ts';
 
 const logError = errorLog('Components');
@@ -40,8 +41,7 @@ const DEMO_PATH = '/snaga-component';
 /** No file can have such a name. */
 const NO_KEY = '!demo';
 
-const demos = new Map<string, CompositionNode>();
-const MOST_DEMOS = 100;
+const demos = createKept<CompositionNode>();
 const keyOf = ({ root }: Project, userId: string, component: string, tab: string) =>
 	JSON.stringify([root, userId, component, tab]);
 
@@ -53,13 +53,7 @@ export function keepDemo(
 	tab: string,
 	node: CompositionNode,
 ): string {
-	const key = keyOf(project, userId, component, tab);
-	demos.delete(key);
-	demos.set(key, node);
-	for (const oldest of demos.keys()) {
-		if (demos.size <= MOST_DEMOS) break;
-		demos.delete(oldest);
-	}
+	demos.keep(keyOf(project, userId, component, tab), node);
 	return previewAt(`${project.config.sites[0]!.prefix}${DEMO_PATH}`, `!${component}/${tab}`);
 }
 

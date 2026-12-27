@@ -76,6 +76,8 @@ const treeSchema = z.array(itemSchema).refine((items) => {
 	return new Set(ids).size === ids.length;
 }, 'Two items have the same id');
 
+export const BROKEN_ITEMS = 'The items of the menu are broken';
+
 /** The tree of the menu. A broken one throws, as a file with a syntax error does. */
 export function itemsOf(data: EntryData): MenuItem[] {
 	const value = Object.hasOwn(data, ITEMS) ? data[ITEMS] : undefined;
@@ -120,7 +122,7 @@ async function readFields(root: string, handle: string, data: EntryData[]) {
 async function check(root: string, handle: string, data: EntryData): Promise<FieldError[]> {
 	const value = Object.hasOwn(data, ITEMS) ? data[ITEMS] : undefined;
 	const parsed = treeSchema.safeParse(value ?? []);
-	if (!parsed.success) return [{ handle: ITEMS, message: 'The items of the menu are broken' }];
+	if (!parsed.success) return [{ handle: ITEMS, message: BROKEN_ITEMS }];
 	const { maxDepth } = await readMenuBlueprint(root, handle);
 	return placed(parsed.data).flatMap(({ key, item, place }) => {
 		const name = labelIn(data, key);

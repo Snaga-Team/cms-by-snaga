@@ -32,6 +32,8 @@ interface Options {
 	onrefused: (reason: Failure) => void;
 	/** The entry was deleted, or it is closed to this person now. */
 	onend: () => void;
+	/** The server lets no more people in now. It is not asked again. */
+	onbusy: (message: string) => void;
 	/** Nothing is on the way, so a hidden tab may close the stream. */
 	isIdle: () => boolean;
 }
@@ -44,6 +46,10 @@ export class Connection {
 	#retry: number | undefined;
 	#hide: number | undefined;
 	#closed = false;
+	/** A demo gives the entry once and keeps no stream. */
+	#once = false;
+	/** The stream is not opened any more. */
+	#done = false;
 	/** Events that wait for the end of a letter. */
 	#held: (() => void)[] | undefined;
 	#link = $state<Link>('retrying');
@@ -57,6 +63,10 @@ export class Connection {
 	}
 	get gone() {
 		return this.#gone;
+	}
+	/** Nobody else is ever here, and nobody wants to know about this form. */
+	get isAlone() {
+		return this.#once;
 	}
 	/** The form is no longer on the screen, and its last edits have been sent. */
 	get isClosed() {
@@ -84,7 +94,7 @@ export class Connection {
 	}
 
 	#connect() {
-		if (this.#closed || this.#gone || this.#source) return;
+		if (this.#closed || this.#gone || this.#done || this.#source) return;
 		const source = new EventSource(this.#options.stream);
 		this.#source = source;
 		const on = <T>(name: string, run: (data: T) => void) =>
@@ -97,7 +107,18 @@ export class Connection {
 				if (this.#held) this.#held.push(tell);
 				else tell();
 			});
+		on('once', () => (this.#once = true));
+		on<{ message: string }>('refused', ({ message }) => {
+			this.#done = true;
+			this.#disconnect();
+			this.#link = 'offline';
+			this.#options.onbusy(message);
+		});
 		on<CopyState>('state', (state) => {
+			if (this.#once) {
+				this.#done = true;
+				this.#disconnect();
+			}
 			this.#attempts = 0;
 			this.#link = 'open';
 			this.#options.onstate(state);
@@ -119,7 +140,7 @@ export class Connection {
 	/** The stream has failed, or a request says that the server does not answer. */
 	async lost() {
 		this.#disconnect();
-		if (this.#closed || this.#gone) return;
+		if (this.#closed || this.#gone || this.#done) return;
 		this.#attempts++;
 		this.#options.onlost();
 		if (this.#attempts === 1) this.#link = 'retrying';
@@ -144,7 +165,7 @@ export class Connection {
 	}
 
 	#ononline = () => {
-		if (this.#source || this.#gone) return;
+		if (this.#source || this.#gone || this.#done) return;
 		this.#link = 'retrying';
 		clearTimeout(this.#retry);
 		this.#connect();

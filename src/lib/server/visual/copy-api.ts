@@ -36,6 +36,7 @@ import {
 	type WorkingCopy,
 } from './working-copies.ts';
 import type { Look } from './working-copies-types.ts';
+import { isDemoMode } from '../demo-mode/demo-mode.ts';
 import { errorLog } from '../log.ts';
 import type {
 	ActivityAnswer,
@@ -508,10 +509,35 @@ async function insideOf({ project, copies, ref, query, access }: Context): Promi
 	return { translations };
 }
 
+const STREAM = {
+	'content-type': 'text/event-stream',
+	'cache-control': 'no-store',
+	// Nginx collects answers otherwise.
+	'x-accel-buffering': 'no',
+};
+const eventText = ([name, data]: CopyEvent) => `event: ${name}\ndata: ${JSON.stringify(data)}\n\n`;
+
+/** A browser does not tell the page the status of a stream, so the reason comes as an event. */
+export const refuseStream = (message: string) =>
+	new Response(eventText(['refused', { message }]), { headers: STREAM });
+
+/** Nobody edits in a demo, so its visitors need no connection and do not see each other. */
+async function showOnce(context: Context): Promise<Response> {
+	const { copy, release, refresh } = await context.copies.acquire(context.project, context.ref);
+	try {
+		await refresh();
+		const state = await stateOf(context, copy, context.access);
+		return new Response(eventText(['once', {}]) + eventText(['state', state]), { headers: STREAM });
+	} finally {
+		release();
+	}
+}
+
 async function connect(context: Context): Promise<Response> {
 	const { project, copies, ref, user, query } = context;
 	const id = query.get('client');
 	if (!id) return notFound();
+	if (isDemoMode()) return showOnce(context);
 	if (stopping) {
 		return new Response(null, { status: 503, headers: { connection: 'close' } });
 	}
@@ -560,8 +586,8 @@ async function connect(context: Context): Promise<Response> {
 		waiting: new Set(),
 		send: (make) =>
 			inTurn(async (access) => {
-				const [name, data]: CopyEvent = await make(access);
-				if (isOpen) write(`event: ${name}\ndata: ${JSON.stringify(data)}\n\n`);
+				const event = await make(access);
+				if (isOpen) write(eventText(event));
 			}),
 		end: () => (stopping ? close() : void queue.then(close)),
 	};
@@ -590,12 +616,5 @@ async function connect(context: Context): Promise<Response> {
 		},
 		cancel: leave,
 	});
-	return new Response(stream, {
-		headers: {
-			'content-type': 'text/event-stream',
-			'cache-control': 'no-store',
-			// Nginx collects answers otherwise.
-			'x-accel-buffering': 'no',
-		},
-	});
+	return new Response(stream, { headers: STREAM });
 }

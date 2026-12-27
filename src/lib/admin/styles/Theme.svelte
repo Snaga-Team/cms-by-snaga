@@ -198,7 +198,9 @@
 	</div>
 	{#if shared.library}
 		<!-- Only hidden, so the chosen page, mode and width are there when it is shown again. -->
-		<div class={['h-[calc(100dvh-8rem)] min-h-100 lg:sticky lg:top-0', !hasPreview && 'hidden']}>
+		<div
+			class={['h-[calc(var(--screen)-8rem)] min-h-100 lg:sticky lg:top-0', !hasPreview && 'hidden']}
+		>
 			<ThemePreview bind:this={preview} />
 		</div>
 	{/if}
