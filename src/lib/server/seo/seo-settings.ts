@@ -1,3 +1,4 @@
+import { xCards } from './seo-options.ts';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { parseDocument, stringify } from 'yaml';
@@ -12,14 +13,6 @@ import type { StoredFile } from '../storage/files-types.ts';
 import type { SeoOwner } from './seo-types.ts';
 import { taxonomyPath } from '../taxonomies/taxonomies.ts';
 import { BASES } from '../content/translations.ts';
-
-/** Texts of the settings that every locale can have of its own. */
-export const seoTexts = ['site_name', 'title', 'description', ...socialTexts] as const;
-export type SeoText = (typeof seoTexts)[number];
-
-/** How X shows a page. The first one is used until people choose. */
-export const xCards = ['summary_large_image', 'summary'] as const;
-export type XCard = (typeof xCards)[number];
 
 /** One picture for social networks, in the same form as in fields of entries. */
 export const socialImageSchema = z

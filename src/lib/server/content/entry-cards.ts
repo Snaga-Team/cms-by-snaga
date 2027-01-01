@@ -6,7 +6,7 @@ import { termIds } from '../../taxonomy.ts';
 import { readBlueprint } from '../blueprints/blueprint-read.ts';
 import { listCollections } from '../storage/collections.ts';
 import type { Field } from '../blueprints/blueprint-schema.ts';
-import type { EntryRef, Project } from './entry-files.ts';
+import type { EntryRef, Project } from './entry-types.ts';
 import { listLiveIn, type LiveEntry, type LiveValues } from './live-entries.ts';
 
 const textOf = (value: unknown) => (typeof value === 'string' ? value : '');

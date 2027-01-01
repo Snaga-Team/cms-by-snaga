@@ -1,4 +1,4 @@
-import type { LogLevel } from './log.ts';
+export type LogLevel = 'error' | 'warning' | 'info';
 
 export interface LogRow {
 	id: number;

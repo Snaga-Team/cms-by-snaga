@@ -1,3 +1,4 @@
+import type { Access, User } from './access-types.ts';
 import { join } from 'node:path';
 import { z } from 'zod';
 import { GLOBALS, MENUS, PAGES, SECTIONS, TEMPLATES } from '../../admin-path.ts';
@@ -18,7 +19,6 @@ import {
 	type Team,
 	type TeamAction,
 } from '../../role.ts';
-import type { User } from './auth.ts';
 import { readYamlCached } from '../storage/files.ts';
 
 export type { Action, Role, Section } from '../../role.ts';
@@ -52,12 +52,6 @@ export const roleSchema = z.strictObject({
 	submissions: withView(submissionActions).default([]),
 	settings: z.array(z.enum(settingsActions)).default([]),
 });
-
-export interface Access {
-	/** The built-in role: everything is allowed and no file can take that away. */
-	admin: boolean;
-	roles: Role[];
-}
 
 /**
  * Reads `roles/<handle>.yaml` for each role of the user. A role without a file gives nothing. A

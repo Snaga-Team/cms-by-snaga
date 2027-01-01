@@ -1,5 +1,6 @@
 import type { FieldSettings } from './server/blueprints/blueprint-schema.ts';
 import {
+	ANCHOR,
 	CHILDREN,
 	COLLECTION_LIST,
 	EMPTY_SLOT,
@@ -228,6 +229,20 @@ export const coreComponents: Record<string, Record<string, Core>> = {
 		},
 		divider: { label: 'Divider' },
 		spacer: { label: 'Spacer', fields: [{ ...size('height', 'Height, px'), default: 32 }] },
+		// Visitors see nothing of it. The editor draws a line in its place.
+		[ANCHOR]: {
+			label: 'Anchor',
+			fields: [
+				{
+					handle: 'id',
+					type: 'text',
+					label: 'ID',
+					instructions: 'Links lead here with # and this ID: /pricing#faq. No spaces and no #.',
+					pattern: '[^\\s#]+',
+					required: true,
+				},
+			],
+		},
 	},
 	Media: {
 		image: {

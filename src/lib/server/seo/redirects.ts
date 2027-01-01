@@ -1,49 +1,26 @@
+import {
+	redirectsSchema,
+	type RedirectStatus,
+	type PageRef,
+	type Target,
+	type Redirect,
+} from './redirect-schemas.ts';
 import { join } from 'node:path';
 import { stringify } from 'yaml';
 import { z } from 'zod';
 import { addressOn, pathOf, siteWithHost, type Site as ConfigSite } from '../../sites.ts';
 import { addressHere, requestHost } from '../settings/request-site.ts';
-import { invalid } from '../content/entry-errors.ts';
+import { invalid, InvalidFieldsError } from '../content/entry-errors.ts';
+import { loadShownEntry } from '../content/entry-files.ts';
 import { listLiveEntries } from '../content/live-entries.ts';
-import { type Project } from '../content/entry-files.ts';
+import type { Project } from '../content/entry-types.ts';
 import { hashOf, inWriteQueue, readYaml, readPublic, writeFileAtomic } from '../storage/files.ts';
 import { isPublicAsset } from '../assets/public-assets.ts';
 import { toPath } from '../storage/collections.ts';
 import { idOf, nameOf, readTermPages } from '../taxonomies/taxonomies.ts';
 import type { LivePage, RedirectView } from './redirects-types.ts';
 
-/** An answer of 404 or 410 has no destination. */
-export const redirectStatuses = [301, 302, 307, 308, 404, 410] as const;
-export type RedirectStatus = (typeof redirectStatuses)[number];
 const hasDestination = (status: number) => status < 400;
-
-const pageRefSchema = z.union([
-	z.strictObject({ entry: z.string(), locale: z.string() }),
-	z.strictObject({ term: z.string(), locale: z.string() }),
-]);
-/** An entry or a term in one locale. It keeps its redirects when its address changes. */
-export type PageRef = z.infer<typeof pageRefSchema>;
-
-const targetSchema = z.union([pageRefSchema, z.strictObject({ url: z.string() })]);
-/** `url` is a path of this site or a full address. */
-type Target = z.infer<typeof targetSchema>;
-
-const redirectSchema = z.strictObject({
-	/**
-	 * Public path with the prefix of the locale, or a full address on the domain that a language has or
-	 * had for itself. No two redirects have the same one.
-	 */
-	from: z.string().regex(/^(\/|https?:\/\/)/),
-	to: targetSchema.optional(),
-	status: z.union(redirectStatuses.map((status) => z.literal(status))),
-	/** `automatic`: the CMS made it when a page moved, and nobody has edited it. */
-	source: z.enum(['manual', 'automatic']),
-	disabled: z.literal(true).optional(),
-	/** The page that left this address when it left the site. Its older addresses lead on from here. */
-	of: pageRefSchema.optional(),
-});
-export type Redirect = z.infer<typeof redirectSchema>;
-export const redirectsSchema = z.array(redirectSchema);
 
 export const redirectsPath = (root: string) => join(root, 'seo/redirects.yaml');
 export const versionOf = (redirect: Redirect) => hashOf(JSON.stringify(redirect));
@@ -156,20 +133,32 @@ export async function findRedirect(
 export async function listRedirects(project: Project, origin: string): Promise<RedirectView[]> {
 	const redirects = (await readYaml(redirectsPath(project.root), redirectsSchema))?.data ?? [];
 	const site = siteOf(project, origin, await listLivePages(project), redirects);
-	return redirects.map((redirect) => {
-		const { from, to: target, disabled } = redirect;
-		const way = target && follow(site, target, [redirect]);
-		const to = way && 'to' in way ? way.to : undefined;
-		const page = target && !('url' in target) ? site.pages.get(keyOf(target)) : undefined;
-		const state = disabled
-			? 'disabled'
-			: site.at.has(from)
-				? 'occupied'
-				: target && to === undefined
-					? 'missing'
-					: 'active';
-		return { redirect, state, to, page };
-	});
+	/** Only a redirect of an import can lead to an entry that has never been on the site. */
+	const isWaiting = async ({ source, to }: Redirect) => {
+		if (source !== 'import' || !to || !('entry' in to)) return false;
+		const [collection, key] = to.entry.split('/') as [string, string];
+		return (
+			(await loadShownEntry(project.root, { collection, key, locale: to.locale })) !== undefined
+		);
+	};
+	return Promise.all(
+		redirects.map(async (redirect): Promise<RedirectView> => {
+			const { from, to: target, disabled } = redirect;
+			const way = target && follow(site, target, [redirect]);
+			const to = way && 'to' in way ? way.to : undefined;
+			const page = target && !('url' in target) ? site.pages.get(keyOf(target)) : undefined;
+			const state = disabled
+				? 'disabled'
+				: site.at.has(from)
+					? 'occupied'
+					: target && to === undefined
+						? (await isWaiting(redirect))
+							? 'waiting'
+							: 'missing'
+						: 'active';
+			return { redirect, state, to, page };
+		}),
+	);
 }
 
 const write = (root: string, redirects: readonly Redirect[]) =>
@@ -285,11 +274,67 @@ export function saveRedirect(
 			...(current?.of && current.from === from && { of: current.of }),
 		};
 		// Turning off is always possible, also when the page is gone.
-		if (target && (isEdited || enabled)) requireWay(site, next, target);
+		const isWaiting = next.source === 'import' && !isEdited;
+		if (target && (isEdited || enabled) && !isWaiting) requireWay(site, next, target);
 		await write(root, [...others, next]);
 		return next;
 	});
 }
+
+interface ImportedRedirect {
+	/** The old address, also of another domain. */
+	from: string;
+	to: { entry: string; locale: string };
+	/** Where the entry will be. Nothing is needed when it was there before. */
+	address: string | undefined;
+}
+
+/**
+ * From the old addresses to entries that may be not published yet, all in one step. What the site
+ * has at an address stays. Returns the added addresses and, in the order of `wanted`, what is wrong.
+ */
+export function importRedirects(
+	project: Project,
+	wanted: readonly ImportedRedirect[],
+): Promise<{ added: string[]; problems: (string | undefined)[] }> {
+	return inWriteQueue(async () => {
+		const { root, config } = project;
+		const all = (await readYaml(redirectsPath(root), redirectsSchema))?.data ?? [];
+		const next = new Map(all.map((redirect) => [redirect.from, redirect]));
+		const pages = new Map((await listLivePages(project)).map((page) => [page.address, page]));
+		const added: string[] = [];
+		const problems = wanted.map(({ from: old, to, address }) => {
+			let from: string;
+			try {
+				// The old domain is usually the one that the new site gets.
+				const url = new URL(old, OWN_ORIGIN);
+				const { domain = OWN_ORIGIN } = config.sites.find(({ locale }) => locale === to.locale)!;
+				from = parseFrom(domain + url.pathname + url.search, {
+					origin: OWN_ORIGIN,
+					sites: config.sites,
+				});
+			} catch (error) {
+				if (error instanceof InvalidFieldsError) return error.errors[0]!.message;
+				return 'This is not a valid address';
+			}
+			if (from === address) return undefined;
+			const page = pages.get(from);
+			if (page) return `“${page.title}” already uses ${readable(from)}. It stays there.`;
+			const current = next.get(from);
+			if (current) {
+				const isSame = current.to && 'entry' in current.to && keyOf(current.to) === keyOf(to);
+				return isSame ? undefined : `There is already a redirect from ${readable(from)}. It stays.`;
+			}
+			next.set(from, { from, to, status: 301, source: 'import' });
+			added.push(from);
+			return undefined;
+		});
+		if (added.length > 0) await write(root, [...next.values()]);
+		return { added, problems };
+	});
+}
+/** Stands for a site without a domain of its own. */
+const OWN_ORIGIN = 'http://localhost';
 
 function requireWay(site: Site, next: Redirect, target: Target) {
 	const active = { ...site, redirects: [...site.redirects, next] };
@@ -313,6 +358,20 @@ function requireSeen(all: readonly Redirect[], { from, seen }: { from: string; s
 	if (!found) throw new RedirectNotFoundError('Redirect not found');
 	if (versionOf(found) !== seen) throw new RedirectChangedError('The redirect changed');
 	return found;
+}
+
+export const readRedirects = async (root: string): Promise<readonly Redirect[]> =>
+	(await readYaml(redirectsPath(root), redirectsSchema))?.data ?? [];
+
+/** All that are still the same, in one step. Returns how many. */
+export function deleteRedirects(root: string, old: readonly Redirect[]): Promise<number> {
+	return inWriteQueue(async () => {
+		const versions = new Set(old.map(versionOf));
+		const all = await readRedirects(root);
+		const rest = all.filter((redirect) => !versions.has(versionOf(redirect)));
+		if (rest.length < all.length) await write(root, rest);
+		return all.length - rest.length;
+	});
 }
 
 export function deleteRedirect(

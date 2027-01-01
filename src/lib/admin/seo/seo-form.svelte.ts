@@ -8,7 +8,7 @@ import type { IndexingView, SeoSettingsView } from '../../server/seo/seo-types.t
 import type { SeoChanges } from '../../server/seo/seo-changes.ts';
 import type { AssetUse } from '../../asset-types.ts';
 import type { SocialImage } from '../../field-types.ts';
-import type { XCard } from '../../server/seo/seo-settings.ts';
+import type { XCard } from '../../server/seo/seo-options.ts';
 import type { LeaseView } from '../../server/templates/templates-types.ts';
 import { api } from '../api.ts';
 import { EditorLease } from '../templates/lease.svelte.ts';
@@ -74,9 +74,7 @@ const names = {
 };
 type Indexing = Pick<IndexingView, (typeof indexSettings)[number]>;
 const indexingOf = (view: SeoSettingsView) =>
-	Object.fromEntries(
-		indexSettings.map((name) => [name, view.indexing[name]]),
-	) as unknown as Indexing;
+	Object.fromEntries(indexSettings.map((name) => [name, view.indexing[name]])) as Indexing;
 
 /** The tab with this part of the settings. */
 export const tabOf = (part: string): SharedTab =>

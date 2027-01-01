@@ -1,8 +1,9 @@
+import type { AccountSource, Access } from '../access/access-types.ts';
 import { PAGES } from '../../admin-path.ts';
 import { isSource, itemSourcesIn, SEARCH_LIST } from '../../bindings.ts';
 import { isValues } from '../../structure.ts';
 import { entryId, userIds } from '../../relations.ts';
-import { can, canSection, canTeam, type Access } from '../access/access.ts';
+import { can, canSection, canTeam } from '../access/access.ts';
 import type { Auth } from '../access/auth.ts';
 import { listTaxonomies } from '../taxonomies/taxonomies.ts';
 import { readOrSkip } from '../storage/files.ts';
@@ -10,15 +11,8 @@ import { allFields, andComponents, readBlueprint } from '../blueprints/blueprint
 import { collectionsIn, entryIdsIn, formIdsIn } from '../blueprints/references-in.ts';
 import { type Blueprint } from '../blueprints/blueprint-schema.ts';
 import { listCollections } from '../storage/collections.ts';
-import {
-	listRefs,
-	listShownEntries,
-	loadEntries,
-	loadShownEntry,
-	titleOf,
-	type Entry,
-	type Project,
-} from './entry-files.ts';
+import { listRefs, listShownEntries, loadEntries, loadShownEntry, titleOf } from './entry-files.ts';
+import type { Entry, Project } from './entry-types.ts';
 import { listForms } from '../forms/forms.ts';
 import { listSets } from '../globals/globals.ts';
 import { MENUS_KIND } from '../navigation/menus.ts';
@@ -32,7 +26,7 @@ import type {
 	RelatedChoices,
 } from './related-types.ts';
 
-type Accounts = Pick<Auth, 'account'>;
+type Accounts = AccountSource;
 type AllAccounts = Pick<Auth, 'account' | 'users'>;
 
 /** The best locale for a name: the one of the form, then the origin, then any. */

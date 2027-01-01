@@ -12,13 +12,12 @@ import { errorLog } from '../log.ts';
 import { notFound } from '../responses.ts';
 import { SECTIONS_KIND } from '../templates/templates.ts';
 import { listPeople, seesPrivate } from '../access/users-api.ts';
-import type { Found, SearchData } from './search-types.ts';
+import type { Found, FoundType, SearchData } from './search-types.ts';
 
 const logError = errorLog('Disks');
 
 /** What the server looks for. Sections of the admin and actions are found in the browser. */
-const foundTypes = ['entries', 'files', 'people'] as const;
-export type FoundType = (typeof foundTypes)[number];
+const foundTypes = ['entries', 'files', 'people'] as const satisfies FoundType[];
 
 const querySchema = z.object({
 	search: z.string().max(200).catch(''),

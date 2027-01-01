@@ -22,34 +22,37 @@
 			| 'Role'
 			| 'Group'
 			| 'User'
-			| 'Folder';
+			| 'Folder'
+			| 'Checked file';
 	} = $props();
 	const list = $derived(
 		thing === 'Page'
 			? undefined
-			: thing === 'Form' || thing === 'Submission'
-				? { label: 'Forms', path: 'forms' }
-				: thing === 'Role'
-					? { label: 'Roles', path: 'roles' }
-					: thing === 'Group'
-						? { label: 'Groups', path: 'roles?tab=groups' }
-						: thing === 'User'
-							? { label: 'Users', path: 'users' }
-							: thing === 'Folder'
-								? { label: 'Assets', path: 'assets' }
-								: thing === 'Global set'
-									? { label: 'Globals', path: 'globals' }
-									: thing === 'Menu'
-										? { label: 'Navigation', path: 'navigation' }
-										: thing === 'Template'
-											? { label: 'Templates', path: 'templates' }
-											: thing === 'Shared section'
-												? { label: 'Shared sections', path: 'sections' }
-												: thing === 'Blueprint'
-													? { label: 'Blueprints', path: 'blueprints' }
-													: thing === 'Taxonomy'
-														? { label: 'Taxonomies', path: 'taxonomies' }
-														: { label: 'Collections', path: 'collections' },
+			: thing === 'Checked file'
+				? { label: 'Import', path: 'import' }
+				: thing === 'Form' || thing === 'Submission'
+					? { label: 'Forms', path: 'forms' }
+					: thing === 'Role'
+						? { label: 'Roles', path: 'roles' }
+						: thing === 'Group'
+							? { label: 'Groups', path: 'roles?tab=groups' }
+							: thing === 'User'
+								? { label: 'Users', path: 'users' }
+								: thing === 'Folder'
+									? { label: 'Assets', path: 'assets' }
+									: thing === 'Global set'
+										? { label: 'Globals', path: 'globals' }
+										: thing === 'Menu'
+											? { label: 'Navigation', path: 'navigation' }
+											: thing === 'Template'
+												? { label: 'Templates', path: 'templates' }
+												: thing === 'Shared section'
+													? { label: 'Shared sections', path: 'sections' }
+													: thing === 'Blueprint'
+														? { label: 'Blueprints', path: 'blueprints' }
+														: thing === 'Taxonomy'
+															? { label: 'Taxonomies', path: 'taxonomies' }
+															: { label: 'Collections', path: 'collections' },
 	);
 	const noun = $derived(thing.toLowerCase());
 </script>

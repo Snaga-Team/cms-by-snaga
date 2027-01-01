@@ -190,9 +190,9 @@
 						>
 							{row.title}
 						</RowLink>
-						<p class="truncate font-mono text-xs text-muted-foreground">
+						<Caption verbatim class="truncate">
 							{row.address ? decodeURI(row.address) : 'No address yet'}
-						</p>
+						</Caption>
 					</td>
 					<td class="text-muted-foreground">{row.category ?? '—'}</td>
 					<td><StatusBadge status={row.status} inReview={row.inReview} broken={row.broken} /></td>

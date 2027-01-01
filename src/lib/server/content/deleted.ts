@@ -19,13 +19,10 @@ import {
 	requireNames,
 	serialize,
 	writeTree,
-	type Entry,
-	type EntryRef,
-	type Project,
 } from './entry-files.ts';
+import type { Entry, EntryRef, Project, SeenVersions } from './entry-types.ts';
 import { EntryConflictError, EntryNotFoundError, InvalidFieldsError } from './entry-errors.ts';
 import { findLiveEntries } from './live-entries.ts';
-import type { SeenVersions } from './entry-types.ts';
 import { inWriteQueue, listFiles, readYaml, writeFileAtomic } from '../storage/files.ts';
 import { placePage, withoutPage, type Tree } from './tree.ts';
 import { errorLog } from '../log.ts';

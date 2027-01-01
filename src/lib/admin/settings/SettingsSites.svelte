@@ -264,7 +264,7 @@
 				</Field>
 			{/if}
 			{#if url}
-				<p class="font-mono text-xs wrap-anywhere text-muted-foreground">{url}</p>
+				<Caption verbatim class="wrap-anywhere">{url}</Caption>
 			{/if}
 			{#if !isOrigin}
 				<Field id="settings-site-origin" label="Inherit content from">

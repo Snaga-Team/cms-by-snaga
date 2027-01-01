@@ -1,7 +1,7 @@
 // Types only: handlers import this module, the router imports the handlers.
-import type { Access } from './access/access.ts';
-import type { Auth, Session } from './access/auth.ts';
-import type { Project } from './content/entry-files.ts';
+import type { Access, Session } from './access/access-types.ts';
+import type { Auth } from './access/auth.ts';
+import type { Project } from './content/entry-types.ts';
 import type { GitSettings } from './git/git.ts';
 import type { Mailer } from './access/mail.ts';
 import type { Updates } from './utilities/updates.ts';

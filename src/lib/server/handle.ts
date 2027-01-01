@@ -2,7 +2,7 @@ import type { Handle } from '@sveltejs/kit/hooks';
 import { CLOSED } from '../indexing.ts';
 import { type Auth } from './access/auth.ts';
 import { isDemoMode, isReading, refuseInDemo } from './demo-mode/demo-mode.ts';
-import type { Project } from './content/entry-files.ts';
+import type { Project } from './content/entry-types.ts';
 import type { Mailer } from './access/mail.ts';
 import { isPublicAsset } from './assets/public-assets.ts';
 import type { GitSettings } from './git/git.ts';
@@ -47,7 +47,7 @@ export function createHandle(
 
 		const auth = await getAuth();
 		if (pathname.startsWith('/admin/api/')) {
-			return answerApi(event, auth, project, pathname, getMailer(), git, updates);
+			return answerApi({ event, auth, project, pathname, mailer: getMailer(), git, updates });
 		}
 		if (isDemoMode() && !isReading(event.request.method)) return refuseInDemo();
 		return adminPage(event, resolve, auth, project, pathname);

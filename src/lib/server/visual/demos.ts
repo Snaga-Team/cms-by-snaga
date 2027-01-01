@@ -4,9 +4,11 @@
  */
 import { PAGES } from '../../admin-path.ts';
 import { labelOfComponent, own, type CompositionNode } from '../../composition.ts';
-import { can, canSection, type Access } from '../access/access.ts';
+import { can, canSection } from '../access/access.ts';
+import type { Access } from '../access/access-types.ts';
 import { readBlueprint } from '../blueprints/blueprint-read.ts';
-import { originOf, type Project } from '../content/entry-files.ts';
+import { originOf } from '../content/entry-files.ts';
+import type { Project } from '../content/entry-types.ts';
 import { errorLog } from '../log.ts';
 import { listCollections } from '../storage/collections.ts';
 import { componentsOf } from './components.ts';

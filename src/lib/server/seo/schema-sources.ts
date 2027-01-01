@@ -1,10 +1,11 @@
 import { findSchema, schemasOf, siteSchemas, type Schema } from '../../schema-config.ts';
 import type { SiteSchemaName } from '../../schema-names.ts';
-import { canSection, type Access } from '../access/access.ts';
+import { canSection } from '../access/access.ts';
+import type { Access } from '../access/access-types.ts';
 import { readBlueprint } from '../blueprints/blueprint-read.ts';
-import type { FieldError } from '../blueprints/blueprint-types.ts';
+import type { FieldError } from '../../field-types.ts';
 import { listCollections, type SeoDefaults } from '../storage/collections.ts';
-import type { Project } from '../content/entry-files.ts';
+import type { Project } from '../content/entry-types.ts';
 import { GLOBAL_SETS, listSets } from '../globals/globals.ts';
 import { pageSources, sourcesOf } from './seo-variables.ts';
 import type { SeoOwner } from './seo-types.ts';

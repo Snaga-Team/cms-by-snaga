@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { z } from 'zod';
 import { ADMIN } from './access.ts';
-import type { Account, AccountChange } from './auth.ts';
+import type { Account, AccountChange } from './access-types.ts';
 import type { Invitation } from './invitations.ts';
 import type { NewPasskey } from './sign-in-methods.ts';
 import { SSO_PROVIDER } from './sso.ts';

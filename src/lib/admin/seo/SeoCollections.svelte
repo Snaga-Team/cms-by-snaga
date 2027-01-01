@@ -167,7 +167,7 @@
 					...chosen.sources,
 					...(result?.ok && result.data.hasFallback ? ['Default description of the site'] : []),
 				])}
-				<p class="font-mono text-xs text-muted-foreground">{chosen.route}</p>
+				<Caption verbatim>{chosen.route}</Caption>
 				<h3 class="font-medium">How descriptions are chosen</h3>
 				{#if steps.length > 0}
 					<ol class="flex list-inside list-decimal flex-col gap-2 text-muted-foreground">

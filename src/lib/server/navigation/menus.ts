@@ -14,18 +14,14 @@ import {
 	type PlacedItem,
 } from '../../menu.ts';
 import { termIdPattern } from '../../taxonomy.ts';
-import { can, canSection, type Access } from '../access/access.ts';
+import { can, canSection } from '../access/access.ts';
+import type { Access } from '../access/access-types.ts';
 import { readMenuBlueprint } from '../blueprints/blueprint-read.ts';
 import { type Field } from '../blueprints/blueprint-schema.ts';
-import type { FieldError } from '../blueprints/blueprint-types.ts';
+import type { FieldError } from '../../field-types.ts';
 import { listCollections } from '../storage/collections.ts';
-import {
-	listShownEntries,
-	originOf,
-	titleOf,
-	type EntryData,
-	type Project,
-} from '../content/entry-files.ts';
+import { listShownEntries, originOf, titleOf } from '../content/entry-files.ts';
+import type { EntryData, Project } from '../content/entry-types.ts';
 import { listLiveEntries, type LiveValues } from '../content/live-entries.ts';
 import { readAddresses } from '../content/addresses.ts';
 import { readOrSkip, readPublic } from '../storage/files.ts';
@@ -37,7 +33,7 @@ import {
 	shownIn,
 	type SetKind,
 } from '../globals/globals.ts';
-import type { SetChange } from '../globals/globals-types.ts';
+import type { SetChange } from '../globals/global-impact-types.ts';
 import {
 	idOf,
 	listTaxonomies,

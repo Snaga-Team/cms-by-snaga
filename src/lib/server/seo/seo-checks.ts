@@ -1,9 +1,9 @@
 import { indexHandles, canonicalIn, canonicalProblem } from '../../indexing.ts';
 import { entryId } from '../../relations.ts';
-import type { Auth } from '../access/auth.ts';
-import type { FieldError } from '../blueprints/blueprint-types.ts';
+import type { AccountSource } from '../access/access-types.ts';
+import type { FieldError } from '../../field-types.ts';
 import { listLiveEntries } from '../content/live-entries.ts';
-import { type EntryData, type EntryRef, type Project } from '../content/entry-files.ts';
+import type { EntryData, EntryRef, Project } from '../content/entry-types.ts';
 import type { PageIssue } from '../content/page-checks-types.ts';
 import { readSeo } from './seo-settings.ts';
 import { describePages } from './seo.ts';
@@ -48,7 +48,7 @@ export async function canonicalErrors(
 /** What search engines would make of the page. Nothing here stops publishing. */
 export async function findSeoWarnings(
 	project: Project,
-	people: Pick<Auth, 'account'>,
+	people: AccountSource,
 	{ collection, key, locale }: EntryRef,
 	data: EntryData,
 ): Promise<PageIssue[]> {

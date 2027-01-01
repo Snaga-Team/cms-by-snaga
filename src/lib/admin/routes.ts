@@ -26,6 +26,11 @@ export const screens = {
 	Globals: () => import('./globals/Globals.svelte'),
 	Group: () => import('./access/Group.svelte'),
 	Groups: () => import('./access/Groups.svelte'),
+	ImportCsv: () => import('./import/ImportCsv.svelte'),
+	ImportPreview: () => import('./import/ImportPreview.svelte'),
+	ImportResult: () => import('./import/ImportResult.svelte'),
+	Imports: () => import('./import/Imports.svelte'),
+	ImportWordPress: () => import('./import/ImportWordPress.svelte'),
 	Menus: () => import('./navigation/Menus.svelte'),
 	NotFound: () => import('./NotFound.svelte'),
 	PageTree: () => import('./content/PageTree.svelte'),
@@ -47,6 +52,7 @@ export const screens = {
 	User: () => import('./access/User.svelte'),
 	Users: () => import('./access/Users.svelte'),
 	Utilities: () => import('./utilities/Utilities.svelte'),
+	WordPressResult: () => import('./import/WordPressResult.svelte'),
 };
 
 type ScreenName = keyof typeof screens;
@@ -218,6 +224,32 @@ export function matchScreen(address: Address): Match | undefined {
 	}
 	if (path === 'git') return open('Git', {});
 	if (path === 'utilities') return open('Utilities', {});
+	if (path === 'import') return open('Imports', {});
+	if (path === 'import/wordpress') return open('ImportWordPress', { step: 'export' });
+	if (path === 'import/wordpress/upload') return open('ImportWordPress', { step: 'upload' });
+	if (path === 'import/csv') return open('ImportCsv', { step: 'template' });
+	if (path === 'import/csv/upload') return open('ImportCsv', { step: 'upload' });
+	const wordpress = /^import\/wordpress\/([^/]+)(?:\/(entries|choose))?$/.exec(path);
+	if (wordpress) {
+		const id = wordpress[1]!;
+		const tab = (wordpress[2] ?? 'overview') as 'overview' | 'choose' | 'entries';
+		return open('WordPressResult', { id, tab }, { key: `import/wordpress/${id}` });
+	}
+	const preview = /^import\/([^/]+)\/preview(?:\/([^/]+))?$/.exec(path);
+	if (preview) {
+		const [, importId, entry] = preview;
+		return open(
+			'ImportPreview',
+			{ id: importId!, entry },
+			// The list and the tab stay while the person goes from entry to entry.
+			{ key: `import/${importId}/preview` },
+		);
+	}
+	const report = /^import\/[^/]+(?:\/(entries|log))?$/.exec(path);
+	if (report) {
+		const tab = (report[1] ?? 'overview') as 'overview' | 'entries' | 'log';
+		return open('ImportResult', { id: second!, tab }, { key: `import/${second}` });
+	}
 	if (area === 'users' && count === 1) return open('Users', { me });
 	if (area === 'users' && count === 2) {
 		return open('User', { id: second! }, { key: second!, takesData: true });

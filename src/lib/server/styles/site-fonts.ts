@@ -1,11 +1,12 @@
 import { fontWeight, isFont } from '../../asset-types.ts';
 import { familyOfVariable, type FontValue, type Variable } from '../../theme.ts';
 import { toRow } from '../assets/asset-answers.ts';
-import { findAssets, type Asset } from '../assets/assets.ts';
+import { findAssets } from '../assets/assets.ts';
+import type { Asset } from '../assets/asset-schemas.ts';
 import type { AssetRow } from '../assets/assets-types.ts';
 import { findFontAddresses } from '../assets/public-assets.ts';
-import type { FieldError } from '../blueprints/blueprint-types.ts';
-import type { EntryData } from '../content/entry-files.ts';
+import type { FieldError } from '../../field-types.ts';
+import type { EntryData } from '../content/entry-types.ts';
 import { readOrSkip } from '../storage/files.ts';
 import { fontOf, readShared } from './shared-styles.ts';
 

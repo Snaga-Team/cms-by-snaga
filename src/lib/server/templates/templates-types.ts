@@ -1,8 +1,8 @@
 import type { Tab } from '../../field-types.ts';
 import type { Field } from '../blueprints/blueprint-schema.ts';
-import type { EntryVersions, TermName } from '../content/content-types.ts';
+import type { EntryVersions } from '../content/content-types.ts';
+import type { TermName, RelatedChoices } from '../content/related-types.ts';
 import type { Versions } from '../content/entry-types.ts';
-import type { RelatedChoices } from '../content/related-types.ts';
 import type { VariantImpact } from './template-impact-types.ts';
 
 /** One variant of a template or of a shared section. */
@@ -116,21 +116,4 @@ export interface SourceList {
 export interface SourcesView {
 	globals: SourceSet[];
 	collections: SourceList[];
-}
-
-/** A published section that a page can have. */
-export interface SectionChoice {
-	handle: string;
-	title: string;
-	/** Default first. */
-	variants: { handle: string; title: string }[];
-	/** Menus that its elements show. */
-	menus: string[];
-}
-
-/** Published templates and layouts that an entry can choose from. */
-export interface LayoutChoices {
-	/** Handle of the template of the collection. A page can have another one. */
-	own: string | undefined;
-	templates: { handle: string; title: string; variants: { handle: string; title: string }[] }[];
 }

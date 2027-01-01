@@ -200,9 +200,9 @@
 						{row.title}
 					</RowLink>
 					{#if list?.route}
-						<p class="truncate font-mono text-xs text-muted-foreground">
+						<Caption verbatim class="truncate">
 							{row.address ? decodeURI(row.address) : 'No address yet'}
-						</p>
+						</Caption>
 					{/if}
 				</td>
 				{#if list?.categories}

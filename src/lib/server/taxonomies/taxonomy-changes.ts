@@ -11,7 +11,7 @@ import {
 } from '../blueprints/blueprint-read.ts';
 import { swapReference } from '../blueprints/references-in.ts';
 import { type Field } from '../blueprints/blueprint-schema.ts';
-import type { FieldError } from '../blueprints/blueprint-types.ts';
+import type { FieldError } from '../../field-types.ts';
 import { KeyTakenError } from '../content/deleted.ts';
 import {
 	cleanFolders,
@@ -31,7 +31,7 @@ import {
 import { InvalidFieldsError, invalid } from '../content/entry-errors.ts';
 import { keyFrom } from '../content/drafts.ts';
 import { requireLiveEntries } from '../content/live-entries.ts';
-import { type EntryData, type Project } from '../content/entry-files.ts';
+import type { EntryData, Project } from '../content/entry-types.ts';
 import {
 	HalfChangedError,
 	inWriteQueue,
@@ -164,23 +164,31 @@ async function findTaken(
 	return [...errors.values()];
 }
 
+/** Throws what stands in the way of a new taxonomy. */
+export async function requireFreeTaxonomy(
+	{ root }: Pick<Project, 'root'>,
+	handle: string,
+): Promise<void> {
+	if (!isTaxonomyHandle(handle)) throw invalid('handle', 'Choose another handle');
+	if (await exists(taxonomyFolder(root, handle))) {
+		throw invalid('handle', 'Another taxonomy has this handle');
+	}
+	// Entries still refer to its terms, so a new one would take over their references.
+	if (await exists(deletedFolder(root, AREA, handle))) {
+		throw invalid(
+			'handle',
+			'A deleted taxonomy has this handle. Restore it or delete it permanently first',
+		);
+	}
+}
+
 export function createTaxonomy(
 	project: Project,
 	{ handle, ...definition }: { handle: string; title: string; route?: string | undefined },
 ): Promise<void> {
 	return inWriteQueue(async () => {
 		const { root } = project;
-		if (!isTaxonomyHandle(handle)) throw invalid('handle', 'Choose another handle');
-		if (await exists(taxonomyFolder(root, handle))) {
-			throw invalid('handle', 'Another taxonomy has this handle');
-		}
-		// Entries still refer to its terms, so a new one would take over their references.
-		if (await exists(deletedFolder(root, AREA, handle))) {
-			throw invalid(
-				'handle',
-				'A deleted taxonomy has this handle. Restore it or delete it permanently first',
-			);
-		}
+		await requireFreeTaxonomy(project, handle);
 		const blueprint = taxonomyBlueprintPath(root, handle);
 		if (!(await exists(blueprint))) {
 			const fields = [

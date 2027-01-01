@@ -1,5 +1,5 @@
-import type { FieldError } from '../blueprints/blueprint-types.ts';
-import type { EntryData } from '../content/entry-files.ts';
+import type { FieldError } from '../../field-types.ts';
+import type { EntryData } from '../content/entry-types.ts';
 import type { AffectedPage } from '../globals/global-impact-types.ts';
 import type { SectionPage } from './section-impact-types.ts';
 

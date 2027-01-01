@@ -87,7 +87,7 @@
 					<RowLink href="/admin/globals/{row.handle}" class="font-medium">
 						{row.title}
 					</RowLink>
-					<p class="font-mono text-xs text-muted-foreground">{row.handle}</p>
+					<Caption verbatim>{row.handle}</Caption>
 				</td>
 				<td>{row.fields}</td>
 				<td>

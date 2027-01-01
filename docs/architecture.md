@@ -127,7 +127,7 @@ Code, which the CMS never writes: `src/`, `snaga.config.ts`, `vite.config.ts`.
 
 ### `data/`: never in Git
 
-`snaga.db` holds accounts, sessions, invitations, unsaved work, form submissions and the log. `search.db` is the index of the site search. `images/` holds resized pictures. Back the folder up separately. Do not edit or commit it, and do not delete it on a real site.
+`snaga.db` holds accounts, sessions, invitations, unsaved work, form submissions and the log. `search.db` is the index of the site search. `images/` holds resized pictures. `import/` and `import-wordpress/` hold uploaded files of the import, for seven days at most. Back the folder up separately. Do not edit or commit it, and do not delete it on a real site.
 
 ## Draft and live
 

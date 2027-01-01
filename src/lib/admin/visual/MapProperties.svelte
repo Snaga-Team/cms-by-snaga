@@ -9,6 +9,7 @@
 	import type { PageForm } from '../templates/template-form.svelte.ts';
 	import Alert from '../ui/Alert.svelte';
 	import Button from '../ui/Button.svelte';
+	import Caption from '../ui/Caption.svelte';
 	import CheckboxRow from '../ui/CheckboxRow.svelte';
 	import Dialog from '../ui/Dialog.svelte';
 	import Field from '../ui/Field.svelte';
@@ -101,7 +102,7 @@
 								(excluded = on ? excluded.filter((id) => id !== one.id) : [...excluded, one.id])}
 						>
 							<span class="min-w-0 truncate">{form.labelOf(`${field.handle}.${one.id}`)}</span>
-							<span class="ml-auto font-mono text-xs text-muted-foreground">{one.id}</span>
+							<Caption verbatim as="span" class="ml-auto">{one.id}</Caption>
 						</CheckboxRow>
 					</li>
 				{/each}

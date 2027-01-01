@@ -1,10 +1,11 @@
 import { assetUses, type AssetUse } from '../../asset-types.ts';
 import { statesOf } from '../../conditions.ts';
-import type { Project } from '../content/entry-files.ts';
+import type { Project } from '../content/entry-types.ts';
 import { findSocialImage } from '../assets/public-assets.ts';
 import type { SeoLookups } from './seo-lookups.ts';
 import type { SeoSubject } from './seo-owners.ts';
-import type { SeoSettings, XCard } from './seo-settings.ts';
+import type { SeoSettings } from './seo-settings.ts';
+import type { XCard } from './seo-options.ts';
 import { textFor, type SeoTexts } from './seo-texts.ts';
 import type { SeoSource } from './seo-types.ts';
 

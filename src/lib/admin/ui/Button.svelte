@@ -20,7 +20,7 @@
 	import type { HTMLAnchorAttributes, HTMLButtonAttributes } from 'svelte/elements';
 
 	type Props = Omit<HTMLButtonAttributes, 'type'> &
-		Pick<HTMLAnchorAttributes, 'href' | 'target'> & {
+		Pick<HTMLAnchorAttributes, 'href' | 'target' | 'download'> & {
 			type?: 'button' | 'submit';
 			variant?: keyof typeof variants;
 			size?: keyof typeof sizes;

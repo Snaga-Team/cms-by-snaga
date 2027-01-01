@@ -1,13 +1,14 @@
 import { InvalidFileError } from '../storage/files.ts';
 import type { SnagaConfig } from '../../index.ts';
 import { openDisks } from '../assets/disks.ts';
-import type { Project } from '../content/entry-files.ts';
+import type { Project } from '../content/entry-types.ts';
 import { refreshSites } from '../settings/site-changes.ts';
 import { openTheme } from '../styles/shared-styles.ts';
 import { openComponents } from '../visual/components.ts';
 import { CliError, type Answer, type Problem } from './cli-types.ts';
 import { examine } from './doctor.ts';
 import { describeSchema } from './schema.ts';
+import { answerImport } from './import.ts';
 import { answerPage } from './page.ts';
 import { answerShot } from './shot.ts';
 import { checkSite } from './site-check.ts';
@@ -99,8 +100,9 @@ export const usage = `pnpm cms <command> [name] [--json]
   doctor              Versions, files that connect the CMS, environment
   shot <address>      Pictures of a page of the running site, to look at
   page                Elements of a page in a short form: kit, outline, show, put, remove, new
+  import              Entries of another site into drafts: template, check, run
 
-They only read files, except \`page put\`, \`page remove\` and \`page new\`. \`validate\` and \`doctor\` end
+They only read files, except \`page put\`, \`page remove\`, \`page new\` and \`import\`. \`validate\` and \`doctor\` end
 with code 1 when there is an error.`;
 
 const commands: Record<string, (root: string, load: LoadConfig, name?: string) => Promise<Answer>> =
@@ -186,13 +188,14 @@ export async function answer(
 	const more = names.slice(1);
 	const run = Object.hasOwn(commands, command) ? commands[command] : undefined;
 	const takesName = ['components', 'fields', 'schema'].includes(command);
-	const isLong = command === 'page' || command === 'shot';
+	const isLong = ['page', 'shot', 'import'].includes(command);
 	if (!isLong && (!run || rest.length > 0 || (name !== undefined && !takesName))) {
 		return { data: { error: 'No such command', usage }, text: usage, failed: true };
 	}
 	try {
 		if (command === 'shot') return await answerShot(more);
 		if (command === 'page') return await answerPage(await openProject(root, load), more);
+		if (command === 'import') return await answerImport(await openProject(root, load), more);
 		return await run!(root, load, name);
 	} catch (error) {
 		const message = messageOf(error).replaceAll(`${root}/`, '');

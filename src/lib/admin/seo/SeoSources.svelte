@@ -5,6 +5,7 @@
 	import { tick } from 'svelte';
 	import type { SeoDefaultsForm, SourceList, SourceRow } from './seo-defaults.svelte.ts';
 	import Button from '../ui/Button.svelte';
+	import Caption from '../ui/Caption.svelte';
 	import Select from '../ui/Select.svelte';
 
 	/** Where descriptions or social images come from. The first source that is not empty is used. */
@@ -108,9 +109,9 @@
 								<GripVertical class="size-4" aria-hidden="true" />
 							</span>
 						{/if}
-						<span class="font-mono text-xs text-muted-foreground" aria-hidden="true">
+						<Caption verbatim as="span" aria-hidden="true">
 							{String(index + 1).padStart(2, '0')}
-						</span>
+						</Caption>
 						<Select
 							id="seo-source-{id}"
 							bind:value={() => value, (next) => form.setSource(list, id, next)}

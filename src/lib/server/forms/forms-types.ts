@@ -1,5 +1,5 @@
 import type { FormField, FormSettings } from '../../form-fields.ts';
-import type { FieldError } from '../blueprints/blueprint-types.ts';
+import type { FieldError } from '../../field-types.ts';
 import type { Outdated } from './submissions-types.ts';
 
 export interface FormRow {

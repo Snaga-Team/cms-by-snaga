@@ -1,7 +1,8 @@
 import { json } from '@sveltejs/kit';
 import { z } from 'zod';
 import { PAGES } from '../../admin-path.ts';
-import { can, type Access } from '../access/access.ts';
+import { can } from '../access/access.ts';
+import type { Access } from '../access/access-types.ts';
 import { categoriesOf, readBlueprint } from '../blueprints/blueprint-read.ts';
 import type { Collection } from '../storage/collections.ts';
 import {
@@ -16,7 +17,8 @@ import {
 } from './deleted.ts';
 import { AddressTakenError, EntryNotFoundError, InvalidFieldsError } from './entry-errors.ts';
 import { readAddresses } from './addresses.ts';
-import { readTree, titleOf, type EntryRef, type Project } from './entry-files.ts';
+import { readTree, titleOf } from './entry-files.ts';
+import type { EntryRef, Project } from './entry-types.ts';
 import { apiError, diskError, forbidden, notFound, readBody } from '../responses.ts';
 import type { People } from './review-api.ts';
 import { findTerms, nameOf } from '../taxonomies/taxonomies.ts';

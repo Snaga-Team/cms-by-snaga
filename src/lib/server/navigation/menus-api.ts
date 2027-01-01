@@ -1,10 +1,11 @@
 import { z } from 'zod';
 import { ITEMS, partsOf, placed, type MenuItem } from '../../menu.ts';
 import { readMenuBlueprint } from '../blueprints/blueprint-read.ts';
-import type { Access } from '../access/access.ts';
-import type { EntryData, Project } from '../content/entry-files.ts';
+import type { Access } from '../access/access-types.ts';
+import type { EntryData, Project } from '../content/entry-types.ts';
 import { MOST_CHOICES } from '../content/related.ts';
-import { newSetFields, type KnownSet, type SetsApi } from '../globals/globals-api.ts';
+import { newSetFields } from '../globals/set-answers.ts';
+import type { KnownSet, SetsApi } from '../globals/sets-context.ts';
 import { BROKEN_ITEMS, findUnknown, itemsOf, listTargets, MENUS_KIND } from './menus.ts';
 import { originOnly, outdatedFields } from '../content/translations.ts';
 import type { MenuDetails, MenuRowDetails, MenuTexts, TargetChoices } from './menus-types.ts';

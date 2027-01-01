@@ -107,7 +107,7 @@
 			{@render cells(row)}
 			<td>{row.by}</td>
 			<Caption as="td">{formatDate(row.deleted)}</Caption>
-			<td class="font-mono text-xs text-muted-foreground">{daysUntil(row.expires)}</td>
+			<Caption verbatim as="td">{daysUntil(row.expires)}</Caption>
 			<td class="w-12">
 				{#if mayAct(row)}
 					<ActionsMenu label="Actions for {nameOf(row)}">

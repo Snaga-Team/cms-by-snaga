@@ -26,12 +26,21 @@ import { openDisks } from './assets/disks.ts';
 import { findLiveEntries, type LiveEntry, type LiveValues } from './content/live-entries.ts';
 import { readGitSettings } from './git/git.ts';
 import { registerFormsCleanup } from './forms/forms.ts';
+import { registerImportsCleanup } from './import/imports.ts';
+import { registerWpImportsCleanup } from './import/wordpress/wordpress-imports.ts';
 import { registerDeletedSetsCleanup } from './globals/global-changes.ts';
 import { findGlobal, GLOBAL_SETS, type LiveGlobal } from './globals/globals.ts';
 import { isPreview, previewedAt } from './visual/preview-request.ts';
 import { createHandle, loadAdmin, type AdminData } from './handle.ts';
-import { findMenu, MENUS_KIND, type SiteMenu } from './navigation/menus.ts';
-import { findFiles, findImages, type SiteFile, type SiteImage } from './assets/public-assets.ts';
+import { findMenu, MENUS_KIND, type SiteMenu, type SiteMenuItem } from './navigation/menus.ts';
+import {
+	findFiles,
+	findImages,
+	richTextOf,
+	withPictures,
+	type SiteFile,
+	type SiteImage,
+} from './assets/public-assets.ts';
 import { findComposition, findLayout, findListPage } from './visual/public-composition.ts';
 import {
 	findTerm,
@@ -47,8 +56,6 @@ import {
 	type SiteEntry,
 	type SiteLink,
 } from './content/public-relations.ts';
-import { richTextToHtml } from '../rich-text.ts';
-import { valueAt } from '../structure.ts';
 import { readSso, ssoView, type SsoSettings } from './access/sso.ts';
 import { findMetadata, type SiteMetadata } from './seo/seo.ts';
 import type { SeoSubject } from './seo/seo-owners.ts';
@@ -148,7 +155,10 @@ export interface Cms {
 	 * `@snaga/cms/site`. Empty in a preview. Ask in the `load` of the layout with `url.pathname`.
 	 */
 	findScripts(pathname: string): Promise<SiteScripts>;
-	/** Safe HTML of a field of type `rich_text`, for `{@html}`. */
+	/**
+	 * Safe HTML of a field of type `rich_text`, for `{@html}`, with its pictures. They are only there
+	 * in values that came from the methods here.
+	 */
 	richText(entry: LiveValues, field: string): string;
 	/**
 	 * The language of a page and the address of its home page, also where there is no entry. Use it
@@ -239,17 +249,32 @@ export function createCms(config: SnagaConfig, root: string = process.cwd()): Cm
 			const found = previewed ?? live;
 			// A page of a list that is not there is no page at all.
 			if (found && !(await hasListPage({ root, config }, pathname, found))) return undefined;
-			if (previewed) return previewed;
+			if (!found) return undefined;
 			// The list is shared and frozen, and a site can add something of its own to what it gets.
-			return found && { ...found, data: { ...found.data }, inherited: [...found.inherited] };
+			return withPictures({ root, config }, { ...found, inherited: [...found.inherited] });
 		},
-		findGlobal: (handle, locale) => findGlobal({ root, config }, handle, locale),
-		findMenu: (handle, locale) => findMenu({ root, config }, handle, locale),
+		async findGlobal(handle, locale) {
+			const found = await findGlobal({ root, config }, handle, locale);
+			return found && withPictures({ root, config }, found);
+		},
+		async findMenu(handle, locale) {
+			const menu = await findMenu({ root, config }, handle, locale);
+			const prepare = async (item: SiteMenuItem): Promise<SiteMenuItem> => ({
+				...(await withPictures({ root, config }, item)),
+				items: await Promise.all(item.items.map(prepare)),
+			});
+			return menu && { ...menu, items: await Promise.all(menu.items.map(prepare)) };
+		},
 		findImages: (entry, field) => findImages({ root, config }, entry, field),
 		findFiles: (entry, field) => findFiles({ root, config }, entry, field),
 		findTerms: (entry, field) => findTermsIn({ root, config }, entry, field),
 		findLink: (entry, field) => findLink({ root, config }, entry, field),
-		findEntries: (entry, field) => findEntriesIn({ root, config }, entry, field),
+		findEntries: async (entry, field) =>
+			Promise.all(
+				(await findEntriesIn({ root, config }, entry, field)).map((found) =>
+					withPictures({ root, config }, found),
+				),
+			),
 		findForms: (entry, field) => findForms({ root, config }, entry, field),
 		findPeople: async (entry, field) => findPeople(await getAuth(), entry, field),
 		findComposition: async (entry, field) =>
@@ -270,7 +295,7 @@ export function createCms(config: SnagaConfig, root: string = process.cwd()): Cm
 				'data' in page && (await hasQuery({ root, config }, page)),
 			),
 		findScripts: (pathname) => findScripts({ root, config }, pathname),
-		richText: ({ data }, field) => richTextToHtml(valueAt(data, field)),
+		richText: richTextOf,
 		findTerm: (pathname) => findTerm({ root, config }, addressHere(config, pathname)),
 		findSite(pathname) {
 			const shown = previewedAt(pathname)?.locale;
@@ -283,7 +308,7 @@ export function createCms(config: SnagaConfig, root: string = process.cwd()): Cm
 			openDisks(root, config);
 			isIndexingLocked();
 			await refreshSites({ root, config });
-			const { submissions } = await getAuth();
+			const { submissions, imports, wpImports } = await getAuth();
 			// Left by uploads that a stop of the server cut off.
 			await rm(join(root, 'data/tmp'), { recursive: true, force: true });
 			// A problem in Deleted is no reason to stop the site.
@@ -298,6 +323,8 @@ export function createCms(config: SnagaConfig, root: string = process.cwd()): Cm
 			}
 			registerDeletedSitesCleanup(cleanup, project);
 			registerFormsCleanup(cleanup, project, submissions);
+			registerImportsCleanup(cleanup, project, imports);
+			registerWpImportsCleanup(cleanup, project, wpImports);
 			// The content of a demo stays as it was made.
 			if (!isDemoMode()) await cleanup.start();
 			// The site does not wait for the index, which can take a while to make.

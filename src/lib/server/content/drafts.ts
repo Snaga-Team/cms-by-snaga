@@ -23,12 +23,8 @@ import {
 	withBases,
 } from './translations.ts';
 import { placePage } from './tree.ts';
-import type { SeenVersions } from './entry-types.ts';
+import type { SeenVersions, Entry, EntryData, EntryRef, Project } from './entry-types.ts';
 import {
-	type Entry,
-	type EntryData,
-	type EntryRef,
-	type Project,
 	authorsOf,
 	entryDataSchema,
 	entryPath,
@@ -160,6 +156,17 @@ export function keyFrom({ slug, title }: EntryData, fallback = 'entry'): string 
 	return key || fallback;
 }
 
+/** The name, or with a number when the collection or its deleted entries have it. */
+export async function freeKey(root: string, collection: string, name: string): Promise<string> {
+	const taken = new Set([
+		...(await listRefs(root, collection, undefined, { all: true })).map(({ key }) => key),
+		...(await listDeletedKeys(root, collection)),
+	]);
+	let key = name;
+	for (let n = 2; taken.has(key); n++) key = `${name}-${n}`;
+	return key;
+}
+
 /**
  * Creates a draft under a new key. A translation of an existing entry is `saveDraft`. A page goes
  * under `parent`, after the pages that are already there.
@@ -190,15 +197,7 @@ export function createEntry(
 		});
 		requireOpen(blueprint, base, data, fields, mayDesign);
 		requirePolicies(project.root, blueprint.fields, [base], data);
-		const taken = new Set([
-			...(await listRefs(project.root, collection.handle, undefined, { all: true })).map(
-				({ key }) => key,
-			),
-			...(await listDeletedKeys(project.root, collection.handle)),
-		]);
-		const name = target.key ?? keyFrom(data);
-		let key = name;
-		for (let n = 2; taken.has(key); n++) key = `${name}-${n}`;
+		const key = await freeKey(project.root, collection.handle, target.key ?? keyFrom(data));
 		if (collection.handle === PAGES) {
 			const next = placePage((await readTree(project.root)).tree, key, target.parent);
 			if (!next) {

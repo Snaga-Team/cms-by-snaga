@@ -2,7 +2,7 @@
 	import { tick } from 'svelte';
 	import { formatSize } from '../../asset-types.ts';
 	import type { DuplicateRow } from '../../server/assets/asset-images-types.ts';
-	import type { Container } from '../../server/assets/assets.ts';
+	import type { Container } from '../../server/assets/asset-schemas.ts';
 	import { api, type ApiResult } from '../api.ts';
 	import { changes } from '../changes.svelte.ts';
 	import { count } from '../format.ts';

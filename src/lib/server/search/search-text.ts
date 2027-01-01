@@ -5,7 +5,7 @@ import { textOf } from '../../rich-text.ts';
 import { valueAt } from '../../structure.ts';
 import { typeError, isEmpty } from '../blueprints/field-checks.ts';
 import type { Field } from '../blueprints/blueprint-schema.ts';
-import type { Project } from '../content/entry-files.ts';
+import type { Project } from '../content/entry-types.ts';
 import type { LiveValues } from '../content/live-entries.ts';
 import { findTermsIn } from '../taxonomies/public-terms.ts';
 

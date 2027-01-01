@@ -4,7 +4,7 @@
 	import { count } from '../format.ts';
 	import Alert from '../ui/Alert.svelte';
 	import Badge from '../ui/Badge.svelte';
-	import { captionClass } from '../ui/Caption.svelte';
+	import Caption, { captionClass } from '../ui/Caption.svelte';
 
 	/** Pages that show a shared section, on the site or in a draft. */
 	interface Props {
@@ -52,7 +52,7 @@
 						<td class="px-3 py-2">
 							<p class="font-medium wrap-anywhere">{title}</p>
 							{#if note}
-								<p class="font-mono text-xs wrap-anywhere text-muted-foreground">{note}</p>
+								<Caption verbatim class="wrap-anywhere">{note}</Caption>
 							{/if}
 						</td>
 						<td class="px-3 py-2 text-muted-foreground">{source}</td>

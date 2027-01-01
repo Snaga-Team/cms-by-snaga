@@ -32,7 +32,6 @@ import {
 	pageBodyIn,
 } from '../../composition.ts';
 import { entryId } from '../../relations.ts';
-import { richTextToHtml } from '../../rich-text.ts';
 import { listTexts, numbersOf, PAGE_PARAM, QUERY_PARAM } from '../../list-pages.ts';
 import type { SiteComposition, SiteNode, SitePages } from '../../site/composition.ts';
 import { isValues, valueAt } from '../../structure.ts';
@@ -40,7 +39,7 @@ import type { StyleProperty } from '../../style-properties.ts';
 import { entriesOf, partMark } from '../../styles.ts';
 import type { Variable } from '../../theme.ts';
 import { findAssets } from '../assets/assets.ts';
-import type { Auth } from '../access/auth.ts';
+import type { AccountSource } from '../access/access-types.ts';
 import { isEmpty, typeError } from '../blueprints/field-checks.ts';
 import { readBlueprint, readGlobalBlueprint, seoTabFields } from '../blueprints/blueprint-read.ts';
 import { type Field } from '../blueprints/blueprint-schema.ts';
@@ -55,7 +54,8 @@ import {
 	shownLayout,
 	TEMPLATE_SCOPE,
 } from './list-pages.ts';
-import { originOf, type Project } from '../content/entry-files.ts';
+import { originOf } from '../content/entry-files.ts';
+import type { Project } from '../content/entry-types.ts';
 import { type LiveEntry, type LiveValues } from '../content/live-entries.ts';
 import { findGlobal } from '../globals/globals.ts';
 import { findMenu } from '../navigation/menus.ts';
@@ -68,7 +68,7 @@ import {
 	nodesIn,
 	withPreview,
 } from './preview-request.ts';
-import { findFiles, findImages } from '../assets/public-assets.ts';
+import { findFiles, findImages, findRichText } from '../assets/public-assets.ts';
 import { countPages, listCards, type Cards } from '../content/entry-cards.ts';
 import { findForms } from '../forms/public-forms.ts';
 import { findEntriesIn, findLink, findPeople } from '../content/public-relations.ts';
@@ -89,7 +89,7 @@ import { errorLog } from '../log.ts';
 
 const logError = errorLog('Templates');
 
-type Accounts = Pick<Auth, 'account'>;
+type Accounts = AccountSource;
 
 /** Turns values of the fields into what a component needs. */
 function reader(project: Project, accounts: Accounts) {
@@ -144,7 +144,7 @@ function reader(project: Project, accounts: Accounts) {
 			case 'menu':
 				return findMenu(project, value as string, values.locale);
 			case 'rich_text':
-				return richTextToHtml(value);
+				return findRichText(project, one, handle);
 			case 'group':
 				return isValues(value) ? readInside(field.fields, value, one) : undefined;
 			case 'repeater':

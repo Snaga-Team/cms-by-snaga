@@ -74,11 +74,11 @@
 				<RowLink href="/admin/navigation/{row.handle}" class="font-medium">
 					{row.title}
 				</RowLink>
-				<p class="font-mono text-xs text-muted-foreground">{row.handle}</p>
+				<Caption verbatim>{row.handle}</Caption>
 			</td>
 			<td>{row.items}</td>
 			<td>{row.maxDepth}</td>
-			<td class="font-mono text-xs text-muted-foreground">navigation/{row.handle}</td>
+			<Caption verbatim as="td">navigation/{row.handle}</Caption>
 			<Caption as="td">{formatAgo(row.updated)}</Caption>
 			<!-- Above the link of the row. -->
 			<td class="relative z-1 w-12">

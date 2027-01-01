@@ -12,4 +12,7 @@ export interface NotificationView {
 }
 
 /** `request` waits for a decision of the recipient, the others tell the result to the requester. */
-export type NotificationKind = 'request' | 'approved' | 'changes' | 'published';
+export type NotificationKind = 'request' | 'approved' | 'changes' | 'published' | ImportNews;
+
+/** Of many entries at once. `import-review` goes to the reviewer. */
+export type ImportNews = 'import-done' | 'import-stopped' | 'import-review';

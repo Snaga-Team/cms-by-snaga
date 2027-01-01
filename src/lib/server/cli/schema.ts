@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { roleSchema } from '../access/access.ts';
-import { assetSchema, containerSchema } from '../assets/assets.ts';
+import { assetSchema, containerSchema } from '../assets/asset-schemas.ts';
 import {
 	blueprintSchema,
 	fieldSchemas,
@@ -10,7 +10,7 @@ import {
 import { treeSchema } from '../content/tree.ts';
 import { formSchema } from '../forms/forms.ts';
 import { setSchema } from '../globals/globals.ts';
-import { redirectsSchema } from '../seo/redirects.ts';
+import { redirectsSchema } from '../seo/redirect-schemas.ts';
 import { settingsSchema as seoSchema } from '../seo/seo-settings.ts';
 import { settingsSchema } from '../settings/project-settings.ts';
 import { collectionSchema } from '../storage/collections.ts';

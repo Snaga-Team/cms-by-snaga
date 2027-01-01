@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { ComponentProps } from 'svelte';
 	import { sectionOf, SIDEBAR } from '../../field-types.ts';
+	import Caption from '../ui/Caption.svelte';
 	import Tabs from '../ui/Tabs.svelte';
 	import DraftAlerts from './DraftAlerts.svelte';
 	import DraftSections from './DraftSections.svelte';
@@ -67,7 +68,7 @@
 		<dl class="mt-4 flex flex-col gap-3">
 			{#each leftovers as [handle, value] (handle)}
 				<div>
-					<dt class="font-mono text-xs text-muted-foreground">{handle}</dt>
+					<Caption verbatim as="dt">{handle}</Caption>
 					<dd class="mt-1 font-mono text-xs wrap-anywhere whitespace-pre-wrap">
 						{typeof value === 'string' ? value : JSON.stringify(value, null, 2)}
 					</dd>

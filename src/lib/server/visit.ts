@@ -6,9 +6,12 @@ import { canSection, readAccess } from './access/access.ts';
 import type { Auth } from './access/auth.ts';
 import { assetIdsIn } from './blueprints/references-in.ts';
 import { isDemoMode, isReading, refuseInDemo } from './demo-mode/demo-mode.ts';
-import type { Project } from './content/entry-files.ts';
+import type { Project } from './content/entry-types.ts';
 import type { Mailer } from './access/mail.ts';
 import { previewIdIn, readShown, trialsOf } from './visual/preview.ts';
+import { isImportPreviewId } from './import/import-page.ts';
+import { importShown } from './import/import-shown.ts';
+import { isImportImage, serveImportImage, standInOf } from './import/preview-image.ts';
 import { inPreview, withoutScripts, type PreviewRequest } from './visual/preview-request.ts';
 import { afterForm, answerForm, createLimit } from './forms/public-forms.ts';
 import { isInTrials } from './styles/site-fonts.ts';
@@ -83,7 +86,9 @@ export function createSiteResponder(
 			const session = await auth.getSession(event.request.headers, { extend: false });
 			if (!session) return undefined;
 			const access = await readAccess(project.root, session.user);
-			const shown = await readShown(project, auth.copies, access, session.user.id, id);
+			const shown = isImportPreviewId(id)
+				? await importShown({ project, access, userId: session.user.id, auth }, id)
+				: await readShown(project, auth.copies, access, session.user.id, id);
 			if (!shown) return undefined;
 			const seesStyles = await maySeeStyles(project, access);
 			return {
@@ -98,6 +103,12 @@ export function createSiteResponder(
 				if (isShown(asset, shown)) return true;
 				return !!shown?.styles && isInTrials(project.root, shown.styles, asset);
 			});
+		}
+		// A picture of an old site, for the preview of an import entry only. Its address is not a file.
+		if (isImportImage(pathname)) {
+			const stand = standInOf(pathname);
+			const url = stand && (await findShown())?.remote?.get(stand);
+			return url ? serveImportImage(url) : new Response('Not found', { status: 404 });
 		}
 		const answered = await answerForm(event, {
 			project,

@@ -26,19 +26,11 @@ import {
 import { findAssets } from '../assets/assets.ts';
 import { readBlueprint, readGlobalBlueprint } from '../blueprints/blueprint-read.ts';
 import { type Blueprint, type Field } from '../blueprints/blueprint-schema.ts';
-import type { FieldError } from '../blueprints/blueprint-types.ts';
+import type { FieldError } from '../../field-types.ts';
 import { listCollections, type Collection } from '../storage/collections.ts';
 import { componentsOf } from '../visual/components.ts';
-import {
-	listEntries,
-	loadVersions,
-	originOf,
-	titleOf,
-	type Entry,
-	type EntryData,
-	type Project,
-} from '../content/entry-files.ts';
-import type { Versions } from '../content/entry-types.ts';
+import { listEntries, loadVersions, originOf, titleOf } from '../content/entry-files.ts';
+import type { Entry, EntryData, Project, Versions } from '../content/entry-types.ts';
 import { readPublic, readYaml, readYamlCached } from '../storage/files.ts';
 import { sharedStyleErrors } from '../styles/shared-styles.ts';
 import {
@@ -50,7 +42,7 @@ import {
 	type SetKind,
 } from '../globals/globals.ts';
 import { errorLog } from '../log.ts';
-import type { LayoutChoices, SectionChoice } from './templates-types.ts';
+import type { LayoutChoices, SectionChoice } from '../content/related-types.ts';
 
 const logError = errorLog('Templates');
 

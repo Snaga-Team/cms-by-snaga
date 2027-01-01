@@ -482,7 +482,7 @@
 				{#await import('./RichTextEditor.svelte')}
 					<Skeleton class="h-40 w-full" />
 				{:then { default: RichTextEditor }}
-					<RichTextEditor {field} bind:value {control} {readonly} {shared} />
+					<RichTextEditor {field} bind:value {control} {readonly} {shared} {library} />
 				{:catch}
 					<p class="text-danger-text">The editor did not load. Open the page again.</p>
 				{/await}

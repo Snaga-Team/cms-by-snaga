@@ -66,7 +66,7 @@ fields:
 
 ## rich_text
 
-`allow` is a list of `heading`, `bold`, `italic`, `strike`, `link`, `bullet_list`, `ordered_list`, `quote`, `code`. Everything is allowed without it. The format of the value is in [content.md](content.md#rich-text). HTML and Markdown in the value do not work: `Body must be formatted text`.
+`allow` is a list of `heading`, `bold`, `italic`, `strike`, `link`, `bullet_list`, `ordered_list`, `quote`, `code`, `image`. Everything is allowed without it. The format of the value is in [content.md](content.md#rich-text). HTML and Markdown in the value do not work: `Body must be formatted text`.
 
 ## number, options and dates
 
@@ -89,7 +89,7 @@ cover:
     alt: Concrete walls in the morning
 ```
 
-- `container` is a handle from `assets/<handle>.yaml`, see [assets.md](assets.md). `folder` also takes folders inside it.
+- `container` is a handle from `assets/<handle>.yaml`, see [assets.md](assets.md), or `'*'` for any container. `folder` also takes folders inside it.
 - `types`: `jpeg`, `png`, `webp`, `avif`, `gif`, `pdf`, `woff2`.
 - `alt` is for this place only; without it the text of the file is used.
 - `asset` is the `id` in the description next to the file, never a path.

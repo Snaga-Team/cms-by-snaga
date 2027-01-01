@@ -1,8 +1,9 @@
 import { json } from '@sveltejs/kit';
 import { z } from 'zod';
-import { can, canSection, readAccess, type Access } from '../access/access.ts';
+import { can, canSection, readAccess } from '../access/access.ts';
+import type { Access } from '../access/access-types.ts';
 import type { Auth } from '../access/auth.ts';
-import type { EntryRef, Project } from '../content/entry-files.ts';
+import type { EntryRef, Project } from '../content/entry-types.ts';
 import { readSaved, type PreviewedEntry } from './preview.ts';
 import { previewAt, type PreviewRequest } from './preview-request.ts';
 import { apiError, notFound, readBody } from '../responses.ts';

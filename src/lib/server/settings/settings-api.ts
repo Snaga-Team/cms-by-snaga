@@ -3,12 +3,13 @@ import { json } from '@sveltejs/kit';
 import { z } from 'zod';
 import { integrationsSchema, scriptsSchema, TEST_LOADER } from '../../scripts.ts';
 import { siteSchema } from '../../sites.ts';
-import { can, canSection, canSettings, type Access } from '../access/access.ts';
+import { can, canSection, canSettings } from '../access/access.ts';
+import type { Access } from '../access/access-types.ts';
 import { toRow } from '../assets/asset-answers.ts';
 import { findAssets } from '../assets/assets.ts';
 import { assetIdsIn } from '../blueprints/references-in.ts';
 import { InvalidFieldsError } from '../content/entry-errors.ts';
-import { type Project } from '../content/entry-files.ts';
+import type { Project } from '../content/entry-types.ts';
 import { describeNote, isOver } from '../content/deleted-folders.ts';
 import { FileChangedError, inWriteQueue, writeAll } from '../storage/files.ts';
 import {

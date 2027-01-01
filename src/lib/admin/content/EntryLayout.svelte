@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { LayoutChoices } from '../../server/templates/templates-types.ts';
+	import type { LayoutChoices } from '../../server/content/related-types.ts';
 	import type { DraftForm } from './draft-form.svelte.ts';
 	import Button from '../ui/Button.svelte';
 	import Field from '../ui/Field.svelte';

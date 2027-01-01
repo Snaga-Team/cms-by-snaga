@@ -85,7 +85,7 @@ return { cover, text: cms.richText(entry, 'text') };
 {@html data.text}
 ```
 
-`richText` gives safe HTML made from a document, so `{@html}` is fine here. Do not use it for other fields.
+`richText` gives safe HTML made from a document, so `{@html}` is fine here. Its pictures come only with values from the methods of `cms`: a value that you read from a file or rebuilt yourself is shown without them. Do not use it for other fields.
 
 ## Whole site
 

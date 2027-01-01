@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { siteName } from '../access/roles.ts';
 	import type { SeoForm } from './seo-form.svelte.ts';
-	import type { XCard } from '../../server/seo/seo-settings.ts';
+	import type { XCard } from '../../server/seo/seo-options.ts';
 	import Card from '../ui/Card.svelte';
 	import Field from '../ui/Field.svelte';
 	import Input from '../ui/Input.svelte';

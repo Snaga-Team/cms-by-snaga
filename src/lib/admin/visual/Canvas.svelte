@@ -44,6 +44,7 @@
 		mayDesign: boolean;
 		/** The person can choose files from the library. */
 		seesLibrary: boolean;
+		originLocale: string;
 		selected: string | undefined;
 		/** What is open inside the chosen element, such as a menu. The elements stay in place then. */
 		inside?: string | undefined;
@@ -63,6 +64,7 @@
 		previewing,
 		mayDesign,
 		seesLibrary,
+		originLocale,
 		selected,
 		inside,
 		onselect,
@@ -297,6 +299,8 @@
 			{box}
 			{scale}
 			{stageHeight}
+			{seesLibrary}
+			{originLocale}
 			onclose={writing.close}
 		/>
 	{/if}

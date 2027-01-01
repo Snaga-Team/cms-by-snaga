@@ -180,9 +180,19 @@ export async function readBlueprint(root: string, collection: Collection): Promi
 	const path = entryBlueprintPath(root, collection);
 	const file = await readYamlCached(path, blueprintSchema);
 	if (!file) throw new Error(`Blueprint not found: ${path}`);
-	const fields = await expandIn(root, path, file.data.fields);
+	return completeBlueprint(root, collection, file.data);
+}
+
+/** What `readBlueprint` gives for the text of a file, which can be not written yet. */
+export async function completeBlueprint(
+	root: string,
+	collection: Collection,
+	data: Blueprint,
+): Promise<Blueprint> {
+	const path = entryBlueprintPath(root, collection);
+	const fields = await expandIn(root, path, data.fields);
 	const { fields: complete, ...rest } = completeEntry(
-		{ ...file.data, fields: withComponents(root, fields) },
+		{ ...data, fields: withComponents(root, fields) },
 		collection.route !== undefined,
 	);
 	if (collection.route === undefined) return { ...rest, fields: complete };

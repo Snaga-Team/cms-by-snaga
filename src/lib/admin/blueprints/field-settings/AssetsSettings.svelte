@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { assetTypeNames, assetTypes } from '../../../asset-types.ts';
+	import { ANY_CONTAINER, assetTypeNames, assetTypes } from '../../../asset-types.ts';
 	import TextSetting from '../../builder-parts/TextSetting.svelte';
 	import ChoiceSetting from './ChoiceSetting.svelte';
 	import SeveralSetting from './SeveralSetting.svelte';
@@ -14,7 +14,10 @@
 	name="container"
 	label="Container"
 	value={text('container')}
-	options={toOptions(props.builder.view.containers)}
+	options={[
+		...toOptions(props.builder.view.containers),
+		{ value: ANY_CONTAINER, label: 'Any container' },
+	]}
 	error={errorOf('container')}
 	{readonly}
 	onchange={(next) => set('container', next)}

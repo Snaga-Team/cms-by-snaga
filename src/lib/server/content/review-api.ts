@@ -1,8 +1,10 @@
 import { json } from '@sveltejs/kit';
 import { z } from 'zod';
-import { can, readAccess, type Access } from '../access/access.ts';
-import type { Account, Auth } from '../access/auth.ts';
-import { readEntry, type Entry, type EntryRef, type Project } from './entry-files.ts';
+import { can, readAccess } from '../access/access.ts';
+import type { Access, Account } from '../access/access-types.ts';
+import type { Auth } from '../access/auth.ts';
+import { readEntry } from './entry-files.ts';
+import type { Entry, EntryRef, Project } from './entry-types.ts';
 import { inWriteQueue } from '../storage/files.ts';
 import { apiError, forbidden, notFound, readBody } from '../responses.ts';
 import { withoutBases } from './translations.ts';
@@ -15,6 +17,14 @@ export type People = Pick<
 	Auth,
 	'users' | 'account' | 'reviews' | 'notifications' | 'copies' | 'shares'
 >;
+
+/** A deleted entry leaves nothing behind: another one can get the same file name one day. */
+export function forgetEntry(people: People, ref: EntryRef): void {
+	people.reviews.remove(ref);
+	people.copies.remove(ref);
+	people.shares.remove(ref);
+	people.notifications.remove(ref);
+}
 
 const seenSchema = z.strictObject({ live: z.string().optional(), draft: z.string().optional() });
 const note = z.string().trim().max(1000, 'Use at most 1000 characters').default('');
@@ -34,7 +44,7 @@ const decideSchema = z.strictObject({
 });
 
 /** Undefined for a person who cannot publish here now. The role is read again every time. */
-async function publisherAccess(
+export async function publisherAccess(
 	root: string,
 	account: Account | undefined,
 	{ collection, locale }: Omit<EntryRef, 'key'>,
@@ -50,10 +60,10 @@ async function publisherAccess(
 	}
 }
 
-async function listReviewers(
+export async function listReviewers(
 	root: string,
 	people: People,
-	ref: EntryRef,
+	ref: Omit<EntryRef, 'key'>,
 	userId: string,
 ): Promise<Reviewer[]> {
 	const found: { id: string; name: string; role: string }[] = [];
@@ -69,6 +79,14 @@ async function listReviewers(
 		// The email of another person is not for everyone, so the role tells namesakes apart.
 		label: found.filter((other) => other.name === name).length > 1 ? `${name} · ${role}` : name,
 	}));
+}
+
+/** Publishing has served the review. Later edits need a new one. */
+export function endReview(people: People, ref: EntryRef, userId: string): void {
+	const requester = people.reviews.get(ref)?.requester;
+	people.reviews.remove(ref);
+	people.notifications.endRequest(ref);
+	people.notifications.add(ref, 'published', requester, userId);
 }
 
 /** What a person who may see the entry sees of its review. */

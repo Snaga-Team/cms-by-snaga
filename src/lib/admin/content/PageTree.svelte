@@ -228,9 +228,9 @@
 								>
 									{row.title}
 								</RowLink>
-								<p class="truncate font-mono text-xs text-muted-foreground">
+								<Caption verbatim class="truncate">
 									{row.address ? decodeURI(row.address) : 'No address yet'}
-								</p>
+								</Caption>
 							</div>
 						</TreeCell>
 					</td>

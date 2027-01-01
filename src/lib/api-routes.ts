@@ -44,6 +44,21 @@ import type { DashboardView } from './server/dashboard/dashboard-types.ts';
 import type { DeletedList, DeletedRow } from './server/content/deleted-types.ts';
 import type { FormCheck, FormList, FormView } from './server/forms/forms-types.ts';
 import type { GitFile, GitPush, GitRefresh, GitView } from './server/git/git-types.ts';
+import type {
+	ImportList,
+	ImportReport,
+	ImportTemplate,
+	ImportView,
+	ReportEntries,
+	ReportLog,
+	UndoReview,
+} from './server/import/import-types.ts';
+import type {
+	WpChoiceView,
+	WpEntries,
+	WpImportList,
+	WpImportView,
+} from './server/import/wordpress/wordpress-types.ts';
 import type { Impact } from './server/globals/global-impact-types.ts';
 import type {
 	GlobalList,
@@ -54,7 +69,7 @@ import type {
 } from './server/globals/globals-types.ts';
 import type { GroupList, GroupView } from './server/access/groups-types.ts';
 import type { MenuList, MenuView, TargetChoices } from './server/navigation/menus-types.ts';
-import type { EntryChoices } from './server/content/related-types.ts';
+import type { EntryChoices, LayoutChoices } from './server/content/related-types.ts';
 import type { NotificationView } from './server/content/notifications-types.ts';
 import type { PreviewAddress } from './server/visual/preview.ts';
 import type { Reviewer, ReviewView } from './server/content/review-types.ts';
@@ -90,7 +105,6 @@ import type {
 } from './server/taxonomies/taxonomies-types.ts';
 import type { TemplateUsage } from './server/templates/template-impact.ts';
 import type {
-	LayoutChoices,
 	LeaseView,
 	SourcesView,
 	TemplateList,
@@ -132,6 +146,19 @@ export type LeaseAddress =
 export type ApiMethod = 'GET' | 'POST' | 'PUT' | 'DELETE';
 
 interface Fixed {
+	'GET import': ImportList;
+	'GET import/csv': ImportTemplate;
+	'GET import/wordpress': WpImportList;
+	'GET import/wordpress/*': WpImportView;
+	'GET import/wordpress/*/entries': WpEntries;
+	'GET import/wordpress/*/choice': WpChoiceView;
+	'GET import/*': ImportView;
+	'GET import/*/report': ImportReport;
+	'GET import/*/undo': UndoReview;
+	'GET import/*/entries': ReportEntries;
+	'GET import/*/log': ReportLog;
+	'GET import/*/reviewers': Reviewer[];
+
 	'POST auth/sign-in/email': { twoFactorRedirect?: boolean };
 	'GET auth/passkey/generate-authenticate-options': PublicKeyCredentialRequestOptionsJSON;
 	'GET auth/passkey/generate-register-options': PublicKeyCredentialCreationOptionsJSON;

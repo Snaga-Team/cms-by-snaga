@@ -76,7 +76,7 @@
 				<RowLink href="/admin/taxonomies/{row.handle}" class="font-medium">
 					{row.title}
 				</RowLink>
-				<p class="font-mono text-xs text-muted-foreground">{row.handle}</p>
+				<Caption verbatim>{row.handle}</Caption>
 			</td>
 			<td>{row.terms}</td>
 			<td class="text-muted-foreground">{row.collections.join(', ') || '—'}</td>

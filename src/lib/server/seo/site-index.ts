@@ -2,7 +2,8 @@ import { canonicalIn, canonicalProblem, NO_DEFAULT, type Visibility } from '../.
 import { addressOn, domainOf, pathOf, siteWithHost } from '../../sites.ts';
 import { listCollections, type SeoDefaults } from '../storage/collections.ts';
 import { listLiveEntries } from '../content/live-entries.ts';
-import { originOf, type EntryRef, type Project } from '../content/entry-files.ts';
+import { originOf } from '../content/entry-files.ts';
+import type { EntryRef, Project } from '../content/entry-types.ts';
 import { readPublic } from '../storage/files.ts';
 import { robotsConflicts, robotsText } from './robots.ts';
 import type { SeoOwner } from './seo-types.ts';

@@ -186,9 +186,12 @@
 				bind:this={main}
 				id="main"
 				tabindex="-1"
-				class="h-full overflow-y-auto p-6 outline-none lg:px-10 lg:pt-8 lg:pb-10"
+				class="h-full overflow-y-auto p-6 outline-none has-data-full-height:flex has-data-full-height:flex-col lg:px-10 lg:pt-8 lg:pb-10"
 			>
-				<div class="mx-auto max-w-400">
+				<!-- A page with `data-full-height` takes the whole height and width, as its bar has to. -->
+				<div
+					class="mx-auto max-w-400 has-data-full-height:mx-0 has-data-full-height:flex has-data-full-height:max-w-none has-data-full-height:shrink-0 has-data-full-height:grow has-data-full-height:flex-col"
+				>
 					{@render children()}
 				</div>
 			</main>

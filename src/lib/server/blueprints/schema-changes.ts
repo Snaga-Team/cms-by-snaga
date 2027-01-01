@@ -4,19 +4,20 @@ import { assetUses } from '../../asset-types.ts';
 import type { RawField } from '../../blueprint-draft.ts';
 import { isComposition, isLocalPage } from '../../composition.ts';
 import { statesOf } from '../../conditions.ts';
-import { infoOf, type FieldType } from '../../field-types.ts';
+import { infoOf, type FieldType, type FieldError } from '../../field-types.ts';
 import { partsOf, placed } from '../../menu.ts';
 import { entryIds } from '../../relations.ts';
 import { isRichText, type RichText, type RichTextNode } from '../../rich-text.ts';
 import { formInside, isStructure, isValues, valuesInside } from '../../structure.ts';
 import { termIds } from '../../taxonomy.ts';
-import { can, canSection, type Access } from '../access/access.ts';
-import { findAssets, type Asset } from '../assets/assets.ts';
+import { can, canSection } from '../access/access.ts';
+import type { Access } from '../access/access-types.ts';
+import { findAssets } from '../assets/assets.ts';
+import type { Asset } from '../assets/asset-schemas.ts';
 import type { Owner } from './blueprint-files-types.ts';
 import { assetIdsIn } from './references-in.ts';
 import { isEmpty, typeError } from './field-checks.ts';
 import { keptHandles, type Field, type Form } from './blueprint-schema.ts';
-import type { FieldError } from './blueprint-types.ts';
 import {
 	entryPath,
 	listDeletedKeys,
@@ -24,9 +25,8 @@ import {
 	loadEntries,
 	originOf,
 	serialize,
-	type EntryData,
-	type Project,
 } from '../content/entry-files.ts';
+import type { EntryData, Project } from '../content/entry-types.ts';
 import { hashOf, type FileEdit } from '../storage/files.ts';
 import { GLOBAL_SETS, listVersions, valuesPath } from '../globals/globals.ts';
 import { itemsOf, MENUS_KIND } from '../navigation/menus.ts';

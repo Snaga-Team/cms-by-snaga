@@ -13,8 +13,9 @@ import {
 	type RawField,
 	type RawSection,
 } from '../../blueprint-draft.ts';
+import { ANY_CONTAINER } from '../../asset-types.ts';
 import { isGroup, findLoop, sourcesOf, type RuleGroup } from '../../conditions.ts';
-import { CONTENT, infoOf, plainSections, plainTabs } from '../../field-types.ts';
+import { CONTENT, infoOf, plainSections, plainTabs, type FieldError } from '../../field-types.ts';
 import { formInside, isStructure } from '../../structure.ts';
 import {
 	blueprintSchema,
@@ -43,11 +44,10 @@ import {
 	withComponents,
 } from './blueprint-read.ts';
 import { defaultProblem, isEmpty } from './field-checks.ts';
-import type { FieldError } from './blueprint-types.ts';
 import { listContainers } from '../assets/assets.ts';
 import { listCollections } from '../storage/collections.ts';
 import { InvalidFieldsError } from '../content/entry-errors.ts';
-import { type Project } from '../content/entry-files.ts';
+import type { Project } from '../content/entry-types.ts';
 import { hashOf, inWriteQueue, writeAll } from '../storage/files.ts';
 import { exists } from '../content/deleted-folders.ts';
 import { PAGES } from '../../admin-path.ts';
@@ -364,7 +364,11 @@ function checkForm(
 				add(handle, 'type', 'A Visual Editor needs a page. Give the collection a route first.');
 			} else if (isMany) add(handle, 'type', 'There is already a Visual Editor here.');
 		}
-		if (field.type === 'assets' && !containers.has(field.container)) {
+		if (
+			field.type === 'assets' &&
+			field.container !== ANY_CONTAINER &&
+			!containers.has(field.container)
+		) {
 			add(handle, 'container', 'Choose a container');
 		}
 		if (field.type === 'taxonomy' && !taxonomies.has(field.taxonomy)) {

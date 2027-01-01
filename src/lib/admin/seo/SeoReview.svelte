@@ -49,7 +49,7 @@
 				{#each review.pages as { address, title, source, before, after, social, indexing } (address)}
 					<li>
 						<h3 class="font-medium">{source} · {title}</h3>
-						<p class="font-mono text-xs text-muted-foreground">{showAddress(address)}</p>
+						<Caption verbatim>{showAddress(address)}</Caption>
 						{#if isSame(before, after) && social.length + indexing.length > 0}
 							{@render rows([...social, ...indexing])}
 						{:else if isSame(before, after)}

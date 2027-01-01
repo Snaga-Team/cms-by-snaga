@@ -17,6 +17,7 @@
 		type Pick,
 		type ToPage,
 	} from '../../preview/messages.ts';
+	import AnchorLines from './AnchorLines.svelte';
 	import Alert from '../ui/Alert.svelte';
 	import Button from '../ui/Button.svelte';
 
@@ -101,6 +102,7 @@
 		hovered: [],
 		marked: [],
 		empty: [],
+		anchors: [],
 		isMeasuring: false,
 	});
 	/** The page shows an older copy than the server has. */
@@ -279,6 +281,7 @@
 			{@render overlay(boxes)}
 		{:else if status === 'ready' && !interactive}
 			<div class="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+				<AnchorLines anchors={boxes.anchors} {onselect} />
 				{#each boxes.hovered as box, index (index)}
 					<div class="absolute outline outline-info" style={place(box)}></div>
 				{/each}

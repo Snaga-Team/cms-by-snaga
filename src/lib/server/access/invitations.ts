@@ -1,5 +1,6 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
+import { rowAs, rowsAs } from '../storage/rows.ts';
 
 const LIFETIME = 7 * 24 * 60 * 60 * 1000;
 
@@ -42,9 +43,8 @@ export function createInvitations(database: DatabaseSync) {
 	const remove = database.prepare('DELETE FROM snaga_invitation WHERE id = ?');
 
 	return {
-		// SQLite types a row as a record of values; the query names the columns.
-		list: () => all.all() as unknown as Invitation[],
-		get: (id: string) => byId.get(id) as Invitation | undefined,
+		list: () => rowsAs<Invitation>(all.all()),
+		get: (id: string) => rowAs<Invitation>(byId.get(id)),
 
 		/** One invitation per address: the new link replaces the old one. The token is not kept. */
 		create(email: string, role: string): { token: string; expires: string } {
@@ -56,7 +56,7 @@ export function createInvitations(database: DatabaseSync) {
 
 		/** Undefined for a link that was used, replaced, revoked, expired or never existed. */
 		find: (token: string) =>
-			byToken.get(hashOf(token), new Date().toISOString()) as Invitation | undefined,
+			rowAs<Invitation>(byToken.get(hashOf(token), new Date().toISOString())),
 
 		findByEmail: (email: string) =>
 			byEmail.get(email, new Date().toISOString()) as Invitation | undefined,

@@ -1,3 +1,4 @@
+import { ANCHOR } from '../composition.ts';
 import { ELEMENT_MARK, type Box, type Level, type Pick } from './messages.ts';
 
 /** What a mark says. Undefined for any other node. */
@@ -87,10 +88,14 @@ export function pick(under: string[], chosen: string[], how: Pick): string | und
 	return under[Math.max(0, Math.min(shared, chosen.length - 1, under.length - 1))];
 }
 
+export const ANCHORS = `.snaga-${ANCHOR}`;
 /** One frame for the whole element. A container with nothing in it can have no height. */
 export function boxOf(range: Range): Box[] {
 	const { x, y, width, height } = range.getBoundingClientRect();
-	return width > 0 || height > 0 ? [{ x, y, width, height }] : [];
+	const [first] = elementsInside(range);
+	// It has no size, but a place.
+	const isAnchor = first?.matches(ANCHORS) && first.getClientRects().length > 0;
+	return width > 0 || height > 0 || isAnchor ? [{ x, y, width, height }] : [];
 }
 
 /** Neighbours in a row stand along `x`, and those in a grid of several columns too. */

@@ -1,16 +1,7 @@
 import type { FormField } from '../../form-fields.ts';
+import { toCsvFile } from '../csv.ts';
 import { answerText, type FieldLabels } from '../../submission-text.ts';
 import type { Submission } from './submissions.ts';
-
-/**
- * A table program runs a cell that starts with one of these signs. With other settings it may also
- * split cells at semicolons, tabs and lines, so what stands after them is a start as well.
- */
-const formula = /(^|[;\t\r\n])(?= *[=+\-@＝＋－＠])/g;
-const cell = (value: string | number) =>
-	typeof value === 'number'
-		? String(value)
-		: `"${value.replace(formula, "$1'").replaceAll('"', '""')}"`;
 
 /** Fields of the form now, then those that are left only in the submissions. */
 function columnsOf(fields: readonly FormField[], submissions: readonly Submission[]) {
@@ -46,8 +37,5 @@ export function toCsv(
 			}),
 		];
 	});
-	// The mark tells Excel that it is UTF-8.
-	return `\uFEFF${[[...head, ...columns.map(([, label]) => label)], ...rows]
-		.map((row) => `${row.map(cell).join(',')}\r\n`)
-		.join('')}`;
+	return toCsvFile([[...head, ...columns.map(([, label]) => label)], ...rows]);
 }

@@ -1,4 +1,4 @@
-import type { EntryData } from './entry-files.ts';
+import type { SnagaConfig } from '../../index.ts';
 import type { StoredFile } from '../storage/files-types.ts';
 
 export type EntryState = 'draft' | 'published' | 'unpublished-changes';
@@ -16,4 +16,26 @@ export interface Versions {
 export interface SeenVersions {
 	live?: string;
 	draft?: string;
+}
+
+export type EntryData = {
+	title?: string | undefined;
+	slug?: string | undefined;
+	[field: string]: unknown;
+};
+
+export interface EntryRef {
+	collection: string;
+	/** File stem. Permanent: it does not follow later slug changes. */
+	key: string;
+	locale: string;
+	/** The files are in `content/.deleted`. */
+	deleted?: boolean;
+}
+
+export interface Entry extends EntryRef, Versions {}
+
+export interface Project {
+	root: string;
+	config: SnagaConfig;
 }

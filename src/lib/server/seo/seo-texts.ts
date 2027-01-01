@@ -4,15 +4,16 @@ import { elementsIn, isComposition, type CompositionNode } from '../../compositi
 import { entryIds, userIds } from '../../relations.ts';
 import { firstParagraph } from '../../rich-text.ts';
 import { textIn } from '../../taxonomy.ts';
-import type { Auth } from '../access/auth.ts';
+import type { AccountSource } from '../access/access-types.ts';
 import type { LiveEntry } from '../content/live-entries.ts';
-import type { Project } from '../content/entry-files.ts';
+import type { Project } from '../content/entry-types.ts';
 import { findGlobal, GLOBAL_SETS } from '../globals/globals.ts';
 import { findEntriesIn } from '../content/public-relations.ts';
 import { findTermsIn } from '../taxonomies/public-terms.ts';
 import type { SeoLookups } from './seo-lookups.ts';
 import type { SeoSubject } from './seo-owners.ts';
-import { DEFAULT_TITLE, type SeoSettings, type SeoText } from './seo-settings.ts';
+import { DEFAULT_TITLE, type SeoSettings } from './seo-settings.ts';
+import type { SeoText } from './seo-options.ts';
 import { fill, LOOSE_ENDS, oneLine, plainText, variablesOf } from './seo-variables.ts';
 import type { GeneralSeo, GeneralTexts, TextHandle } from './seo-types.ts';
 
@@ -55,7 +56,7 @@ export type SeoTexts = ReturnType<typeof createTexts>;
 /** The titles and descriptions of pages, of every level. */
 export function createTexts(
 	project: Project,
-	people: Pick<Auth, 'account'>,
+	people: AccountSource,
 	settings: SeoSettings,
 	{ blueprintOf, defaultsOf }: SeoLookups,
 ) {

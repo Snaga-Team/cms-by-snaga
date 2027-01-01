@@ -162,6 +162,7 @@
 				{form}
 				view={canvas}
 				{structure}
+				{originLocale}
 				title={name}
 				{caption}
 				{isVisual}

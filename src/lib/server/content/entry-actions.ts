@@ -2,7 +2,7 @@ import { json } from '@sveltejs/kit';
 import { z } from 'zod';
 import { adminPath, PAGES } from '../../admin-path.ts';
 import { can, canSection } from '../access/access.ts';
-import type { Account } from '../access/auth.ts';
+import type { Account } from '../access/access-types.ts';
 import { termIdsIn } from '../blueprints/references-in.ts';
 import { type Blueprint } from '../blueprints/blueprint-schema.ts';
 import { changesStructure } from '../../composition.ts';
@@ -11,15 +11,17 @@ import { createEntry, saveDraft } from './drafts.ts';
 import { ClosedSourceError, EntryConflictError, StructureError } from './entry-errors.ts';
 import { movePage } from './page-moves.ts';
 import { publishEntry, publishReviewed, reviewEntry, unpublishEntry } from './publishing.ts';
-import { readEntry, titleOf, type Entry, type EntryRef } from './entry-files.ts';
+import { readEntry, titleOf } from './entry-files.ts';
+import type { Entry, EntryRef } from './entry-types.ts';
 import { deleteEntry } from './deleted.ts';
 import { deleteGuard, deletionError, NotAllowedError } from './deleted-api.ts';
 import { findWarnings, pathOf } from './page-checks.ts';
 import type { PageIssue } from './page-checks-types.ts';
-import { goneSchema, movedSchema, withRedirects, type PageRef } from '../seo/redirects.ts';
+import { goneSchema, movedSchema, withRedirects } from '../seo/redirects.ts';
+import type { PageRef } from '../seo/redirect-schemas.ts';
 import { reviewRequestMail } from '../access/mail.ts';
 import { apiError, forbidden, notFound, readBody } from '../responses.ts';
-import { handleReviewApi } from './review-api.ts';
+import { endReview, forgetEntry, handleReviewApi } from './review-api.ts';
 import { itemRule, relatedProblem, sourceProblem } from './related.ts';
 import { changesLocalPages, inherit, originOnly } from './translations.ts';
 import { workLeft } from '../../translated-page.ts';
@@ -185,13 +187,7 @@ export async function removeEntry(context: EntryContext): Promise<Response> {
 		if (!(error instanceof EntryConflictError)) return deletionError(error);
 		return apiError(409, 'conflict', 'The entry changed after you opened it. Look at it again.');
 	}
-	// Another entry can get the same file name one day.
-	for (const locale of allLocales) {
-		people.reviews.remove({ ...ref, locale });
-		people.copies.remove({ ...ref, locale });
-		people.shares.remove({ ...ref, locale });
-		people.notifications.remove({ ...ref, locale });
-	}
+	for (const locale of allLocales) forgetEntry(people, { ...ref, locale });
 	return json({ deleted: true });
 }
 
@@ -300,11 +296,7 @@ export async function publish(context: EntryContext, reviewed: boolean): Promise
 						? publishReviewed(project, target, seen, approved)
 						: publishEntry(project, target, seen),
 				);
-				// The review has served its purpose. Later edits need a new one.
-				const requester = people.reviews.get(target)?.requester;
-				people.reviews.remove(target);
-				people.notifications.endRequest(target);
-				people.notifications.add(target, 'published', requester, userId);
+				endReview(people, target, userId);
 				await showChanged(context, target);
 				if (people.copies.opened(target)) {
 					const by = { id: userId, name: people.account(userId)?.name ?? '' };

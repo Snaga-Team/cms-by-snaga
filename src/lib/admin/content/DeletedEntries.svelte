@@ -6,6 +6,7 @@
 		DeletedRow,
 	} from '../../server/content/deleted-types.ts';
 	import { api, type ApiResult } from '../api.ts';
+	import Caption from '../ui/Caption.svelte';
 	import Select from '../ui/Select.svelte';
 	import DeletedList from './DeletedList.svelte';
 	import NotFound from '../NotFound.svelte';
@@ -96,9 +97,9 @@
 			<td class="w-2/5 max-w-0 min-w-60">
 				<p class="truncate font-medium">{row.title}</p>
 				{#if list?.hasAddresses}
-					<p class="truncate font-mono text-xs text-muted-foreground">
+					<Caption verbatim class="truncate">
 						{row.address ? decodeURI(row.address) : 'No address yet'}
-					</p>
+					</Caption>
 				{/if}
 			</td>
 			{#if list?.hasCategories}

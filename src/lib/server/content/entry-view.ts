@@ -1,25 +1,17 @@
 import { json } from '@sveltejs/kit';
 import { PAGES } from '../../admin-path.ts';
-import { can, canSection, type Access } from '../access/access.ts';
+import { can, canSection } from '../access/access.ts';
+import type { Access } from '../access/access-types.ts';
 import { toRow } from '../assets/asset-answers.ts';
 import { readBlueprint, allFields, andComponents } from '../blueprints/blueprint-read.ts';
 import { type Blueprint } from '../blueprints/blueprint-schema.ts';
 import type { Collection } from '../storage/collections.ts';
 import { checkValues } from './publishing.ts';
-import {
-	listRefs,
-	listShownEntries,
-	listVersionsOf,
-	loadEntries,
-	loadShownEntry,
-	readEntry,
-	type Entry,
-	type EntryRef,
-	type Project,
-} from './entry-files.ts';
+import { listNearEntries, listRefs, listVersionsOf, readEntry } from './entry-files.ts';
+import type { Entry, EntryRef, Project, Versions } from './entry-types.ts';
 import { readAddresses } from './addresses.ts';
+import { liveSiteAround } from './live-site.ts';
 import { readOrSkip } from '../storage/files.ts';
-import type { Versions } from './entry-types.ts';
 import { castState } from '../visual/copy-api.ts';
 import { findMentioned } from './mentioned.ts';
 import { findWarnings, toIssue } from './page-checks.ts';
@@ -38,7 +30,8 @@ import { workLeft } from '../../translated-page.ts';
 import { statesOf } from '../../conditions.ts';
 import { layoutChoices } from '../templates/templates.ts';
 import { valuesOf } from '../visual/working-copies.ts';
-import type { EntryVersions, EntryView, PageChecks, PageSeo, TermName } from './content-types.ts';
+import type { EntryVersions, EntryView, PageChecks, PageSeo } from './content-types.ts';
+import type { TermName } from './related-types.ts';
 import {
 	isVisible,
 	refOf,
@@ -64,18 +57,8 @@ function countMissing(entry: Versions, origin: Versions | undefined, blueprint: 
 	}).length;
 }
 
-/** A page needs the pages above it for its address, another entry only its own locales. */
 async function addressOf(project: Project, collection: Collection, entry: Entry, slug: unknown) {
-	const { root } = project;
-	const { handle } = collection;
-	const entries =
-		handle === PAGES
-			? await listShownEntries(root, handle)
-			: await loadEntries(
-					root,
-					(await listRefs(root, handle)).filter(({ key }) => key === entry.key),
-					loadShownEntry,
-				);
+	const entries = await listNearEntries(project.root, collection.handle, entry.key);
 	const addresses = await readAddresses(project, collection, undefined, entries, readOrSkip);
 	return addresses.live(entry, typeof slug === 'string' ? slug : undefined);
 }
@@ -279,7 +262,12 @@ export async function answerChecks(context: EntryContext): Promise<Response> {
 		const { copy, release } = await people.copies.acquire(project, target);
 		const values = valuesOf(copy);
 		release();
-		const { taken, ...found } = await checkValues(project, target, values);
+		const { taken, ...found } = await checkValues(
+			project,
+			target,
+			values,
+			liveSiteAround(project, collection, target),
+		);
 		const errors = taken ? [...found.errors, takenError(taken)] : found.errors;
 		return json({
 			issues: [

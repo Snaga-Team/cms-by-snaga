@@ -5,6 +5,7 @@
 	import type { Builder } from './builder.svelte.ts';
 	import { iconOf } from './field-icons.ts';
 	import Button from '../ui/Button.svelte';
+	import Caption from '../ui/Caption.svelte';
 	import Dialog from '../ui/Dialog.svelte';
 	import Input from '../ui/Input.svelte';
 
@@ -77,7 +78,7 @@
 					<Icon class="size-4 shrink-0" aria-hidden="true" />
 					<span class="min-w-0 flex-1 truncate">
 						{labelOf(one.field)}
-						<span class="ml-2 font-mono text-xs text-muted-foreground">{one.field.handle}</span>
+						<Caption verbatim as="span" class="ml-2">{one.field.handle}</Caption>
 					</span>
 					<span class="text-xs text-muted-foreground">{one.place}</span>
 				</button>

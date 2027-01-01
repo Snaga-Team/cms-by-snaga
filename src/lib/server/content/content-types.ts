@@ -1,19 +1,22 @@
-import type { Tab } from '../../field-types.ts';
+import type {
+	TermName,
+	EntryName,
+	PersonName,
+	RelatedChoices,
+	LayoutChoices,
+} from './related-types.ts';
+import type { Tab, FieldError } from '../../field-types.ts';
 import type { Visibility } from '../../indexing.ts';
 import type { AssetRow } from '../assets/assets-types.ts';
-import type { FieldError } from '../blueprints/blueprint-types.ts';
 import type { Field } from '../blueprints/blueprint-schema.ts';
 import type { MovedAddress } from './collection-changes-types.ts';
-import type { EntryData } from './entry-files.ts';
-import type { EntryState, SeenVersions } from './entry-types.ts';
+import type { EntryData, EntryState, SeenVersions } from './entry-types.ts';
 import type { AffectedPage } from '../globals/global-impact-types.ts';
 import type { PageIssue } from './page-checks-types.ts';
-import type { EntryName, PersonName, RelatedChoices } from './related-types.ts';
 import type { ReviewView } from './review-types.ts';
 import type { PictureView } from '../seo/seo-preview-types.ts';
-import type { XCard } from '../seo/seo-settings.ts';
+import type { XCard } from '../seo/seo-options.ts';
 import type { GeneralSeo } from '../seo/seo-types.ts';
-import type { LayoutChoices } from '../templates/templates-types.ts';
 
 export interface CollectionRow {
 	handle: string;
@@ -181,12 +184,6 @@ export interface EntryVersions {
 	outdated: Record<string, unknown>;
 	/** Paths of texts that came into a separate layout from the origin and wait for a translation. */
 	copied: string[];
-}
-
-export interface TermName {
-	/** `categories/design`. */
-	id: string;
-	name: string;
 }
 
 export interface EntryView extends EntryVersions, RelatedChoices {

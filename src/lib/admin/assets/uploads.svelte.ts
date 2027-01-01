@@ -8,7 +8,7 @@ import {
 	listTypes,
 } from '../../asset-types.ts';
 import type { AssetRow } from '../../server/assets/assets-types.ts';
-import type { Container } from '../../server/assets/assets.ts';
+import type { Container } from '../../server/assets/asset-schemas.ts';
 import { changes } from '../changes.svelte.ts';
 import { count } from '../format.ts';
 
@@ -211,7 +211,7 @@ class Uploads {
 		const { status, body } = await answer;
 		if (status === 201) {
 			item.state = 'ready';
-			item.asset = body as unknown as AssetRow;
+			item.asset = body as typeof body & AssetRow;
 			changes.assets++;
 			return;
 		}

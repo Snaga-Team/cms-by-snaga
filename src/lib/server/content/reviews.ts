@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
-import type { EntryData, EntryRef } from './entry-files.ts';
+import type { EntryData, EntryRef } from './entry-types.ts';
 import type { ReviewStatus } from './reviews-types.ts';
 
 interface Review extends EntryRef {

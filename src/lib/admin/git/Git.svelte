@@ -17,6 +17,7 @@
 	import Badge from '../ui/Badge.svelte';
 	import Button from '../ui/Button.svelte';
 	import { captionClass } from '../ui/Caption.svelte';
+	import Caption from '../ui/Caption.svelte';
 	import Card from '../ui/Card.svelte';
 	import Checkbox from '../ui/Checkbox.svelte';
 	import Dialog from '../ui/Dialog.svelte';
@@ -432,7 +433,7 @@
 		description="By {commit.by}, {formatMoment(commit.at)}"
 	>
 		<p class="whitespace-pre-wrap wrap-anywhere">{commit.description || 'No description.'}</p>
-		<p class="mt-4 font-mono text-xs wrap-anywhere text-muted-foreground">{commit.id}</p>
+		<Caption verbatim class="mt-4 wrap-anywhere">{commit.id}</Caption>
 		{#snippet footer()}
 			<Button variant="outline" onclick={() => (commit = undefined)}>Close</Button>
 		{/snippet}

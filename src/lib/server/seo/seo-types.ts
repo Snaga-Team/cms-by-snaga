@@ -4,9 +4,9 @@ import type { Visibility } from '../../indexing.ts';
 import type { SiteSchemaName } from '../../schema-names.ts';
 import type { AssetRow } from '../assets/assets-types.ts';
 import type { RedirectView } from './redirects-types.ts';
-import type { RedirectStatus } from './redirects.ts';
+import type { RedirectStatus } from './redirect-schemas.ts';
 import type { SchemaView } from './schema-sources-types.ts';
-import type { SeoText, XCard } from './seo-settings.ts';
+import type { SeoText, XCard } from './seo-options.ts';
 import type { SchemaMap, SchemaSource } from './structured-data-types.ts';
 import type { Site } from '../../sites.ts';
 
@@ -19,7 +19,7 @@ export interface RedirectRow {
 	/** What was typed. Undefined for a page. */
 	url: string | undefined;
 	status: RedirectStatus;
-	source: 'manual' | 'automatic';
+	source: 'manual' | 'automatic' | 'import';
 	state: RedirectView['state'];
 	/** Sent back with a change. */
 	seen: string;

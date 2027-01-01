@@ -1,8 +1,8 @@
 import type { Tab } from '../../field-types.ts';
 import type { Field } from '../blueprints/blueprint-schema.ts';
-import type { EntryVersions, LocaleStatus, TermName } from '../content/content-types.ts';
+import type { EntryVersions, LocaleStatus } from '../content/content-types.ts';
+import type { TermName, RelatedChoices } from '../content/related-types.ts';
 import type { ApplyImpact } from './global-impact-types.ts';
-import type { RelatedChoices } from '../content/related-types.ts';
 
 export interface SetRow {
 	handle: string;
@@ -79,12 +79,4 @@ export interface GlobalReview extends ApplyImpact {
 /** `POST …/preview`: the name of the edit, for addresses of previews. */
 export interface SetPreview {
 	edit: string;
-}
-
-/** One thing that the site shows differently after a change. */
-export interface SetChange {
-	handle: string;
-	label: string;
-	before: unknown;
-	after: unknown;
 }

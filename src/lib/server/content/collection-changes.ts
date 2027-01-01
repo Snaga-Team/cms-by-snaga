@@ -14,7 +14,8 @@ import {
 } from '../storage/collections.ts';
 import { exists } from './deleted-folders.ts';
 import { EntryNotFoundError, invalid } from './entry-errors.ts';
-import { listEntries, titleOf, type Project } from './entry-files.ts';
+import { listEntries, titleOf } from './entry-files.ts';
+import type { Project } from './entry-types.ts';
 import { listLiveEntries, requireLiveEntries } from './live-entries.ts';
 import { readAddresses } from './addresses.ts';
 import type { AffectedPage } from '../globals/global-impact-types.ts';
@@ -155,40 +156,54 @@ async function requireFreeRoute(
 	if (taken) throw invalid('route', `${decodeURI(taken)} is already on the site under this route`);
 }
 
+/** Throws what stands in the way of a new collection. `isBegun`: its blueprint may be there. */
+export async function requireFreeHandle(
+	{ root }: Pick<Project, 'root'>,
+	handle: string,
+	isBegun = false,
+): Promise<void> {
+	const collections = await listCollections(root);
+	// `deleted` is a part of addresses in the admin.
+	if (handle === PAGES || handle === 'deleted' || handle === 'constructor') {
+		throw invalid('handle', `“${handle}” is kept by the CMS. Use another handle.`);
+	}
+	if (collections.some((collection) => collection.handle === handle)) {
+		throw invalid('handle', 'Another collection has this handle');
+	}
+	// Files of a collection that was removed by hand would come back to life here.
+	if (
+		(await exists(join(root, 'content', handle))) ||
+		(await exists(join(root, 'content/.deleted', handle)))
+	) {
+		throw invalid('handle', `The folder content/${handle} already exists`);
+	}
+	const blueprints = join(root, 'blueprints/collections', handle);
+	if (!isBegun && (await exists(blueprints))) {
+		throw invalid('handle', `The folder blueprints/collections/${handle} already exists`);
+	}
+}
+
+/** `begun`: the text of the blueprint, for work that a stop of the server can leave half done. */
 export function createCollection(
 	project: Project,
 	{ title, handle, route, source }: z.infer<typeof newCollectionSchema>,
+	begun?: string,
 ): Promise<void> {
 	return inWriteQueue(async () => {
 		const { root } = project;
 		const collections = await listCollections(root);
-		// `deleted` is a part of addresses in the admin.
-		if (handle === PAGES || handle === 'deleted' || handle === 'constructor') {
-			throw invalid('handle', `“${handle}” is kept by the CMS. Use another handle.`);
-		}
-		if (collections.some((collection) => collection.handle === handle)) {
-			throw invalid('handle', 'Another collection has this handle');
-		}
-		// Files of a collection that was removed by hand would come back to life here.
-		if (
-			(await exists(join(root, 'content', handle))) ||
-			(await exists(join(root, 'content/.deleted', handle)))
-		) {
-			throw invalid('handle', `The folder content/${handle} already exists`);
-		}
-		const blueprints = join(root, 'blueprints/collections', handle);
-		if (await exists(blueprints)) {
-			throw invalid('handle', `The folder blueprints/collections/${handle} already exists`);
-		}
+		await requireFreeHandle(project, handle, begun !== undefined);
 		await requireFreeRoute(project, handle, route);
 
-		let text = stringify({
-			title,
-			fields: [
-				{ handle: 'title', type: 'text', required: true },
-				...(route ? [{ handle: 'slug', type: 'text', required: true }] : []),
-			],
-		});
+		let text =
+			begun ??
+			stringify({
+				title,
+				fields: [
+					{ handle: 'title', type: 'text', required: true },
+					...(route ? [{ handle: 'slug', type: 'text', required: true }] : []),
+				],
+			});
 		if (source !== undefined) {
 			if (!collections.some((collection) => collection.handle === source)) {
 				throw invalid('source', 'Choose a blueprint');

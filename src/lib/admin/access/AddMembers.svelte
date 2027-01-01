@@ -2,6 +2,7 @@
 	import type { GroupPerson } from '../../server/access/groups-types.ts';
 	import { count } from '../format.ts';
 	import Button from '../ui/Button.svelte';
+	import Caption from '../ui/Caption.svelte';
 	import CheckboxRow from '../ui/CheckboxRow.svelte';
 	import Dialog from '../ui/Dialog.svelte';
 	import Field from '../ui/Field.svelte';
@@ -58,9 +59,9 @@
 								{person.name || person.email || 'Invited user'}
 							</span>
 							{#if person.name && person.email}
-								<span class="block truncate font-mono text-xs text-muted-foreground">
+								<Caption verbatim as="span" class="block truncate">
 									{person.email}
-								</span>
+								</Caption>
 							{/if}
 						</span>
 						<span class="text-muted-foreground">{person.roles.join(', ')}</span>

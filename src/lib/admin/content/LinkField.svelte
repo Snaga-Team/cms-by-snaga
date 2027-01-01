@@ -9,8 +9,7 @@
 	} from '../../relations.ts';
 	import type { AssetList, AssetRow } from '../../server/assets/assets-types.ts';
 	import type { Field as FieldDefinition } from '../../server/blueprints/blueprint-schema.ts';
-	import type { TermName } from '../../server/content/content-types.ts';
-	import type { EntryName } from '../../server/content/related-types.ts';
+	import type { TermName, EntryName } from '../../server/content/related-types.ts';
 	import { api } from '../api.ts';
 	import type { Names } from '../../merge.ts';
 	import Button from '../ui/Button.svelte';

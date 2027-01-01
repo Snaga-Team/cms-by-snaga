@@ -4,6 +4,7 @@
 	import { siteName } from '../access/roles.ts';
 	import Alert from '../ui/Alert.svelte';
 	import Button from '../ui/Button.svelte';
+	import Caption from '../ui/Caption.svelte';
 	import Dialog from '../ui/Dialog.svelte';
 	import RedirectOption from '../seo/RedirectOption.svelte';
 
@@ -33,9 +34,9 @@
 					{#each moved as { title, from, to } (from)}
 						<li class="border-b px-3 py-2 last:border-b-0">
 							<p class="truncate font-medium">{title}</p>
-							<p class="font-mono text-xs wrap-anywhere text-muted-foreground">
+							<Caption verbatim class="wrap-anywhere">
 								{decodeURI(from)} → {decodeURI(to)}
-							</p>
+							</Caption>
 						</li>
 					{/each}
 				</ul>

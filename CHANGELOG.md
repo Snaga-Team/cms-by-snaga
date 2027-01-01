@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.4.0
+
+Move an old site to Snaga CMS: from WordPress, from a table, or with a coding agent.
+
+- **Tools → Import** brings entries of another site into drafts, step by step. It checks everything before it writes, and the live site changes only when you publish.
+- WordPress: upload its export file. Posts, pages with their tree and blocks, custom types and fields, categories, tags, menus, pictures and redirects from old addresses move. Choose what goes where, and create collections and fields that are missing on the way.
+- CSV: one file for one collection and language, with a template to fill in.
+- Preview an entry before the import, field by field and on a page of your site.
+- A report says what moved, what needs attention and what stayed behind. An import can be undone for 30 days.
+- The theme, comments and users of WordPress do not move. A block that the CMS does not know stays in the draft as a placeholder, and the draft cannot be published until it is gone.
+- `pnpm cms import` does the same for coding agents. An agent can also rebuild the design of the old site. See `docs/import.md`.
+- Pictures in formatted text, with their own alternative text and caption.
+- New element Anchor: a place on a page for links such as `/pricing#faq`.
+- A double click renames a layer in the visual editor.
+- An assets field can take files of any container.
+- Preview addresses, SEO and the checks of a page are much faster on a site with thousands of entries.
+
+When you update:
+
+- Pictures in formatted text come as `<figure><img><figcaption>`. Give `figure` its margins in your CSS. To keep pictures out of a field, list what it allows in `allow`.
+- Administrators can import at once. Others need the right to manage Import in their role, and to create entries in the collection.
+- An import writes `imports/` in the folder of the site. Commit it: the CMS needs it to skip what has already moved and to undo.
+- To let agents import, copy `.agents/skills/snaga-import` and its line in `AGENTS.md` from the template of a site. The script `cms` has to be in `package.json`, see 0.3.0.
+
 ## 0.3.1
 
 A public demo of a site, and coding agents build pages with less reading and writing.

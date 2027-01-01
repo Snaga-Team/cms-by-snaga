@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { slugify } from '../../slug.ts';
+import { rowAs, rowsAs } from '../storage/rows.ts';
 
 export interface Group {
 	/** Made from the first name, stays when the name changes. */
@@ -72,8 +73,7 @@ export function createGroups(database: DatabaseSync, transaction: <T>(action: ()
 		'UPDATE snaga_group_member SET userId = ?, invitationId = NULL WHERE invitationId = ?',
 	);
 
-	// SQLite types a row as a record of values; the queries here name the columns of `Group`.
-	const list = () => all.all() as unknown as Group[];
+	const list = () => rowsAs<Group>(all.all());
 	const membersOf = (handle: string) => members.all(handle).map(({ id }) => String(id));
 	function setMember(handle: string, id: string, isMember: boolean): void {
 		if (!isMember) return void leave.run(handle, id);
@@ -83,11 +83,11 @@ export function createGroups(database: DatabaseSync, transaction: <T>(action: ()
 
 	return {
 		list,
-		get: (handle: string) => byHandle.get(handle) as unknown as Group | undefined,
+		get: (handle: string) => rowAs<Group>(byHandle.get(handle)),
 		/** Ids of accounts and invitations. */
 		membersOf,
 		/** Of an account or an invitation. */
-		groupsOf: (id: string) => groups.all(id) as unknown as Group[],
+		groupsOf: (id: string) => rowsAs<Group>(groups.all(id)),
 
 		create(name: string, description: string): string {
 			const base =

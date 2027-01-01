@@ -9,6 +9,7 @@
 	import { handleFrom } from '../handle-from.ts';
 	import Alert from '../ui/Alert.svelte';
 	import Button from '../ui/Button.svelte';
+	import Caption from '../ui/Caption.svelte';
 	import Dialog from '../ui/Dialog.svelte';
 	import Field from '../ui/Field.svelte';
 	import Input from '../ui/Input.svelte';
@@ -97,7 +98,7 @@
 	<form id="container-form" class="grid gap-4 sm:grid-cols-2" onsubmit={save} novalidate>
 		{#if message}<div class="sm:col-span-2"><Alert>{message}</Alert></div>{/if}
 		{#if locked?.place}
-			<p class="font-mono text-xs wrap-anywhere text-muted-foreground sm:col-span-2">{location}</p>
+			<Caption verbatim class="wrap-anywhere sm:col-span-2">{location}</Caption>
 		{/if}
 		<Field
 			id="container-title"

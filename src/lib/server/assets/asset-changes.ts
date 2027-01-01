@@ -5,10 +5,9 @@ import { z } from 'zod';
 import { assetIdPattern, isFont, isImage } from '../../asset-types.ts';
 import { editProblem, plainEdit, sameEdit, type ImageEdit } from '../../image-edit.ts';
 import type { Cleanup } from '../cleanup.ts';
-import type { Project } from '../content/entry-files.ts';
+import type { Project } from '../content/entry-types.ts';
 import { eraseVersions, keepVersion, listVersions, readVersions } from './asset-versions.ts';
 import {
-	assetSchema,
 	describeAsset,
 	findAssets,
 	findContents,
@@ -26,9 +25,8 @@ import {
 	storeOf,
 	UploadError,
 	versionsFolder,
-	type Asset,
-	type Container,
 } from './assets.ts';
+import { assetSchema, type Asset, type Container } from './asset-schemas.ts';
 import { DAY, KEPT_DAYS } from '../content/deleted.ts';
 import { disksOf, type Disk, type Listing } from './disks.ts';
 import { readFont } from './fonts.ts';

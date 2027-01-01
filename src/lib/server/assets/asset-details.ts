@@ -2,10 +2,9 @@ import { basename, extname } from 'node:path';
 import { stringify } from 'yaml';
 import type { z } from 'zod';
 import type { Cleanup } from '../cleanup.ts';
-import type { Project } from '../content/entry-files.ts';
+import type { Project } from '../content/entry-types.ts';
 import { AssetNotFoundError, requireAsset } from './asset-changes.ts';
 import {
-	assetSchema,
 	freeName,
 	listContainers,
 	openStore,
@@ -13,10 +12,9 @@ import {
 	readLibrary,
 	sameName,
 	storeOf,
-	type Asset,
-	type Container,
 	type Store,
 } from './assets.ts';
+import { assetSchema, type Asset, type Container } from './asset-schemas.ts';
 import { allFields } from '../blueprints/blueprint-read.ts';
 import { type Field } from '../blueprints/blueprint-schema.ts';
 import { openAll } from '../blueprints/fieldsets.ts';

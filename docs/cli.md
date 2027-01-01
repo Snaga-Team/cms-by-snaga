@@ -1,6 +1,6 @@
 # Command line
 
-`pnpm cms <command>` answers questions about the site, checks its files and changes elements of its pages. Only `page put`, `page remove` and `page new` write. It does not open `data/`, and only `shot` needs a running site.
+`pnpm cms <command>` answers questions about the site, checks its files and changes elements of its pages. Only `page put`, `page remove`, `page new` and `import` write. Only `import` opens `data/`, and only `shot` needs a running site.
 
 The site has it as a script in `package.json`. Add it when it is missing:
 
@@ -20,6 +20,7 @@ Run it in the folder of the site, next to `snaga.config.ts`. It reads `.env` whe
 | `schema [kind]` | Without a name: kinds of files and types of fields. With one: its JSON Schema |
 | `doctor` | Versions, the files that connect the CMS, environment variables, Git |
 | `page …` | Elements of a page in a short form, see [below](#page) |
+| `import …` | Entries of another site into drafts, see [import](import.md) |
 | `shot <address>` | Pictures of a page of the running site, see [below](#shot) |
 
 The owner of fields is `blog`, or with the area when two have the same name: `collections/blog`, `taxonomies/categories`, `globals/contacts`, `navigation/primary`, `fieldsets/address`.

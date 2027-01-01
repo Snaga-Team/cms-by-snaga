@@ -10,6 +10,7 @@
 	import Alert from '../ui/Alert.svelte';
 	import Badge from '../ui/Badge.svelte';
 	import Button from '../ui/Button.svelte';
+	import Caption from '../ui/Caption.svelte';
 	import Checkbox from '../ui/Checkbox.svelte';
 	import Empty from '../ui/Empty.svelte';
 	import LocaleBadge from '../ui/LocaleBadge.svelte';
@@ -199,7 +200,7 @@
 										>
 											{row.title}
 										</RowButton>
-										<p class="truncate font-mono text-xs text-muted-foreground">{row.link}</p>
+										<Caption verbatim class="truncate">{row.link}</Caption>
 									</div>
 								</TreeCell>
 							</td>

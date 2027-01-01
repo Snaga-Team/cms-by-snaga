@@ -1,4 +1,4 @@
-import type { PageRef, Redirect } from './redirects.ts';
+import type { PageRef, Redirect } from './redirect-schemas.ts';
 
 /** Something with a page of its own on the site now. */
 export interface LivePage {
@@ -9,7 +9,8 @@ export interface LivePage {
 
 export interface RedirectView {
 	redirect: Redirect;
-	state: 'active' | 'disabled' | 'missing' | 'occupied';
+	/** `waiting`: it starts to work when the imported entry is published. */
+	state: 'active' | 'disabled' | 'missing' | 'waiting' | 'occupied';
 	/** Where a visitor ends up. Undefined without a destination or while it is missing. */
 	to: string | undefined;
 	/** The page that it follows. Undefined for an address, and while the page is not on the site. */

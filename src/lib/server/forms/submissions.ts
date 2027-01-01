@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto';
-import type { DatabaseSync } from 'node:sqlite';
+import type { DatabaseSync, SQLOutputValue } from 'node:sqlite';
 import { periodBefore, periodsOf, type FormSettings } from '../../form-fields.ts';
 import type { Outdated, SubmissionStatus } from './submissions-types.ts';
+import { rowAs } from '../storage/rows.ts';
 
 /** One letter about it. `waiting`: it is being sent right now. */
 export interface Delivery {
@@ -38,6 +39,12 @@ export interface Submission extends NewSubmission {
 	erased: boolean;
 	/** Empty: nobody was to get a letter. */
 	deliveries: Delivery[];
+}
+/** As the table keeps it. */
+interface StoredSubmission extends Omit<Submission, 'answers' | 'erased' | 'deliveries'> {
+	answers: string;
+	erased: number;
+	deliveries: string;
 }
 /** A set for a file, fixed when somebody asked for it. */
 interface Export {
@@ -139,14 +146,15 @@ export function createSubmissions(database: DatabaseSync) {
 		WHERE deliveries LIKE '%"waiting"%'
 	`);
 	const exports = new Map<string, Export>();
-	// SQLite does not know the columns, and the three below are stored as text and a number.
-	const read = ({ answers, erased, deliveries, ...row }: Record<string, unknown>) =>
-		({
-			...row,
-			answers: JSON.parse(answers as string),
+	function read(row: Record<string, SQLOutputValue>): Submission {
+		const { answers, erased, deliveries, ...rest } = rowAs<StoredSubmission>(row)!;
+		return {
+			...rest,
+			answers: JSON.parse(answers),
 			erased: erased === 1,
-			deliveries: JSON.parse(deliveries as string),
-		}) as unknown as Submission;
+			deliveries: JSON.parse(deliveries),
+		};
+	}
 	/** All or nothing. */
 	function together(action: () => number): number {
 		database.exec('BEGIN IMMEDIATE');

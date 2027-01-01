@@ -1,11 +1,12 @@
 import { isImage } from '../../asset-types.ts';
 import type { PropertyKind } from '../../schema-config.ts';
 import { isRichText, textOf } from '../../rich-text.ts';
-import { can, canSection, type Access } from '../access/access.ts';
+import { can, canSection } from '../access/access.ts';
+import type { Access } from '../access/access-types.ts';
 import { readBlueprint, readTaxonomyFields } from '../blueprints/blueprint-read.ts';
 import { type Field } from '../blueprints/blueprint-schema.ts';
 import { listCollections } from '../storage/collections.ts';
-import type { Project } from '../content/entry-files.ts';
+import type { Project } from '../content/entry-types.ts';
 import { GLOBAL_SETS, listSets } from '../globals/globals.ts';
 import { isSameOwner } from './seo-owners.ts';
 import type { SeoOwner, SeoVariable } from './seo-types.ts';

@@ -1,3 +1,6 @@
+import { forgetVersion, isBeingImported } from '../import/journal.ts';
+import { stubsIn } from '../../rich-text.ts';
+import { textsIn } from '../../composition.ts';
 import { canonicalErrors } from '../seo/seo-checks.ts';
 import { rename, rm } from 'node:fs/promises';
 import { PAGES } from '../../admin-path.ts';
@@ -6,14 +9,14 @@ import { isLocalPage } from '../../composition.ts';
 import { checkFields, isEmpty } from '../blueprints/field-checks.ts';
 import { readBlueprint } from '../blueprints/blueprint-read.ts';
 import type { Blueprint } from '../blueprints/blueprint-schema.ts';
-import type { FieldError } from '../blueprints/blueprint-types.ts';
+import type { FieldError } from '../../field-types.ts';
 import type { Collection } from '../storage/collections.ts';
 import { inWriteQueue, writeFileAtomic } from '../storage/files.ts';
 import { findMentioned } from './mentioned.ts';
 import { layoutBlockers } from '../templates/templates.ts';
 import { inherit, originOnly } from './translations.ts';
 import { ancestorsOf } from './tree.ts';
-import type { SeenVersions, Versions } from './entry-types.ts';
+import type { SeenVersions, Versions, Entry, EntryData, EntryRef, Project } from './entry-types.ts';
 import {
 	AddressTakenError,
 	EntryConflictError,
@@ -22,11 +25,7 @@ import {
 	PageError,
 } from './entry-errors.ts';
 import {
-	type Entry,
-	type EntryData,
-	type EntryRef,
 	HOME,
-	type Project,
 	entryPath,
 	listEntries,
 	loadEntry,
@@ -38,6 +37,11 @@ import {
 } from './entry-files.ts';
 import { type MovedEntry, checkAddresses, cutOffMessage } from './addresses.ts';
 import { requireSeen } from './drafts.ts';
+import type { LiveSite } from './live-site.ts';
+
+/** Why a text with a stub of an import is not published. */
+export const STUB_LEFT =
+	'A block of the old site was not transferred. Remove its placeholder first';
 
 export interface Blockers {
 	/** The version as the site would show it: a translation with what it takes from the origin. */
@@ -84,15 +88,26 @@ async function findBlockers(
 	collection: Collection,
 	ref: EntryRef,
 	own: EntryData,
+	site?: LiveSite,
 ): Promise<Blockers> {
 	const blueprint = await readBlueprint(project.root, collection);
 	const locale = originOf(project);
 	const origin =
 		ref.locale === locale ? undefined : await loadEntry(project.root, { ...ref, locale });
 	const { data, errors } = await checkComplete(project, blueprint, ref.locale, own, origin);
-	errors.push(...(await findRepeats(project, collection, blueprint, ref, data)));
+	errors.push(...(await findRepeats(project, collection, blueprint, ref, data, site)));
 	errors.push(...(await layoutBlockers(project, collection, blueprint, data)));
 	if (collection.route) errors.push(...(await canonicalErrors(project, ref, own)));
+	if (await isBeingImported(project.root, ref)) {
+		const message = 'The import of this draft is not finished. Continue it in Import first';
+		errors.push({ handle: 'title', message });
+	}
+	for (const [handle, value] of Object.entries(data)) {
+		if (textsIn(value).some((text) => stubsIn(text).length > 0)) {
+			const message = STUB_LEFT;
+			errors.push({ handle, message });
+		}
+	}
 	const { slug } = data;
 	const found = { data, blueprint, errors, moved: [] };
 	if (!collection.route || !slug) return { ...found, taken: undefined };
@@ -107,18 +122,22 @@ async function findBlockers(
 		}
 	}
 	const change = { entry: { ref, live: own } };
-	const { moved, taken, cutOff } = await checkAddresses(project, change);
+	const { moved, taken, cutOff } = await checkAddresses(project, change, await site?.places());
 	if (cutOff) errors.push({ handle: 'slug', message: cutOffMessage(cutOff, ref.locale) });
 	return { ...found, taken, moved: moved.filter(({ from, to }) => from && from !== to) };
 }
 
-/** What would keep these values from going live now. They may be not saved yet. */
+/**
+ * What would keep these values from going live now. They may be not saved yet. With `site` it is
+ * quick, but does not see files that cannot be read.
+ */
 export async function checkValues(
 	project: Project,
 	ref: EntryRef,
 	values: EntryData,
+	site?: LiveSite,
 ): Promise<Blockers> {
-	return findBlockers(project, await requireNames(project, ref), ref, values);
+	return findBlockers(project, await requireNames(project, ref), ref, values, site);
 }
 
 /** Unique texts that another live entry of the collection has in the same locale. */
@@ -128,6 +147,7 @@ export async function findRepeats(
 	blueprint: Blueprint,
 	{ key, locale }: EntryRef,
 	data: EntryData,
+	site?: LiveSite,
 ): Promise<FieldError[]> {
 	const states = statesOf(blueprint, data);
 	const unique = blueprint.fields.filter(
@@ -138,17 +158,22 @@ export async function findRepeats(
 			!isEmpty(data[field.handle]),
 	);
 	if (unique.length === 0) return [];
-	const others = (await listEntries(project.root, collection)).filter(
-		(entry) => entry.key !== key && entry.live,
-	);
-	const origin = originOf(project);
-	const originData = (key: string) =>
-		others.find((entry) => entry.key === key && entry.locale === origin)?.live?.data;
-	const shown = others
-		.filter((entry) => entry.locale === locale)
-		.map(({ key, live }) =>
-			locale === origin ? live!.data : inherit(live!.data, originData(key), originOnly(blueprint)),
+	const readShown = async () => {
+		const others = (await listEntries(project.root, collection)).filter(
+			(entry) => entry.key !== key && entry.live,
 		);
+		const origin = originOf(project);
+		const originData = (key: string) =>
+			others.find((entry) => entry.key === key && entry.locale === origin)?.live?.data;
+		return others
+			.filter((entry) => entry.locale === locale)
+			.map(({ key, live }) =>
+				locale === origin
+					? live!.data
+					: inherit(live!.data, originData(key), originOnly(blueprint)),
+			);
+	};
+	const shown = await (site ? site.others() : readShown());
 	const plain = (value: unknown) => String(value).trim().toLowerCase();
 	return unique
 		.filter(({ handle }) =>
@@ -274,6 +299,8 @@ export function unpublishEntry(
 
 		// One step in both cases.
 		const live = entryPath(root, ref, 'live');
+		// Undo of an import takes only what was never public. First, so a stop in between is safe.
+		await forgetVersion(root, ref);
 		if (current.draft) await rm(live);
 		else await rename(live, entryPath(root, ref, 'draft'));
 		const saved = await loadEntry(root, ref);

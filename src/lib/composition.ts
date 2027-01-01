@@ -1,11 +1,12 @@
 import type { Field } from './server/blueprints/blueprint-schema.ts';
-import type { FieldError } from './server/blueprints/blueprint-types.ts';
+import type { FieldError } from './field-types.ts';
 import type { Source } from './bindings.ts';
 import { labelFrom } from './blueprint-draft.ts';
 import { isEmpty } from './is-empty.ts';
 import { labelOfProperty } from './style-properties.ts';
 import { classesOf, entriesOf, ROOT, showPlace } from './styles.ts';
 import { isValues } from './structure.ts';
+import { isRichText, type RichText } from './rich-text.ts';
 
 type Values = Record<string, unknown>;
 
@@ -95,6 +96,8 @@ export const PAGE_BODY = 'page_body';
 export const PAGE_BODY_ID = 'page-body';
 /** Kept here, and not in `components.ts`, which takes its names from this file. */
 export const COLLECTION_LIST = 'collection_list';
+/** A place on the page for links with `#`. */
+export const ANCHOR = 'anchor';
 /** Its slot that is shown in the place of the cards when there are no entries. */
 export const EMPTY_SLOT = 'empty';
 /** Shows what the visitor has searched for, not a collection. */
@@ -168,6 +171,37 @@ export function elementsIn(
 		{ node, parents },
 		...Object.values(node.slots ?? {}).flatMap((inside) => elementsIn(inside, [...parents, node])),
 	]);
+}
+/** Every formatted text of a value: the value itself, or the texts in the props of its elements. */
+export function textsIn(value: unknown): RichText[] {
+	if (isRichText(value)) return [value];
+	if (!isComposition(value)) return [];
+	return elementsIn(value).flatMap(({ node }) =>
+		Object.values(node.props ?? {}).filter(isRichText),
+	);
+}
+/** The same value with each formatted text changed by `change`. Everything else stays. */
+export function mapTexts(value: unknown, change: (text: RichText) => RichText): unknown {
+	if (isRichText(value)) return change(value);
+	if (!isComposition(value)) return value;
+	const visit = (nodes: readonly CompositionNode[]): CompositionNode[] =>
+		nodes.map((node) => ({
+			...node,
+			...(node.props && {
+				props: Object.fromEntries(
+					Object.entries(node.props).map(([name, inside]) => [
+						name,
+						isRichText(inside) ? change(inside) : inside,
+					]),
+				),
+			}),
+			...(node.slots && {
+				slots: Object.fromEntries(
+					Object.entries(node.slots).map(([name, inside]) => [name, visit(inside)]),
+				),
+			}),
+		}));
+	return visit(value);
 }
 export const elementAt = (value: unknown, id: string | undefined): FoundElement | undefined =>
 	isComposition(value) ? elementsIn(value).find(({ node }) => node.id === id) : undefined;

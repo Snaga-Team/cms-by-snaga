@@ -18,7 +18,7 @@ import { classesOf } from '../../styles.ts';
 import { isValues } from '../../structure.ts';
 import { pathOf } from '../content/page-checks.ts';
 import { AddressTakenError, InvalidFieldsError } from '../content/entry-errors.ts';
-import type { EntryData, Project } from '../content/entry-files.ts';
+import type { EntryData, Project } from '../content/entry-types.ts';
 import { hashOf } from '../storage/files.ts';
 import { listStyles } from '../styles/shared-styles.ts';
 import { CliError, type Answer, type Problem } from './cli-types.ts';

@@ -53,14 +53,14 @@
 					<AssetPreview asset={row} variant="thumb" class="size-10 shrink-0" />
 					<div class="min-w-0 flex-1">
 						<AssetLink {row} {list} class="block truncate font-medium" />
-						<p class="truncate font-mono text-xs text-muted-foreground">
+						<Caption verbatim class="truncate">
 							{[
 								row.width && `${row.width} × ${row.height} px`,
 								row.folder !== list.folder && row.folder,
 							]
 								.filter(Boolean)
 								.join(' · ')}
-						</p>
+						</Caption>
 					</div>
 				</div>
 			</td>

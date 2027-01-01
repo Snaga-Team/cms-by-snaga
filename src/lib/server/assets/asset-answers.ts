@@ -1,6 +1,7 @@
 import { listTypes, type AssetType } from '../../asset-types.ts';
-import type { Access } from '../access/access.ts';
-import { ContainerGoneError, UploadError, type Asset } from './assets.ts';
+import type { Access } from '../access/access-types.ts';
+import { ContainerGoneError, UploadError } from './assets.ts';
+import type { Asset } from './asset-schemas.ts';
 import { DamagedFileError, lookOf } from './images.ts';
 import { apiError, diskError, notFound } from '../responses.ts';
 import type { AssetRow } from './assets-types.ts';

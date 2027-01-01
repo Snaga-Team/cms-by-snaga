@@ -1,8 +1,8 @@
 import { json } from '@sveltejs/kit';
 import { z } from 'zod';
-import { can, canSection, canSeo, type Access } from '../access/access.ts';
-import type { Auth } from '../access/auth.ts';
-import type { Project } from '../content/entry-files.ts';
+import { can, canSection, canSeo } from '../access/access.ts';
+import type { Access, AccountSource } from '../access/access-types.ts';
+import type { Project } from '../content/entry-types.ts';
 import { forbidden, notFound, readBody } from '../responses.ts';
 import {
 	applyDefaults,
@@ -18,7 +18,8 @@ import {
 } from './seo-changes.ts';
 import { findSchemaProblems, listSchemas, showSchemaSources } from './schema-sources.ts';
 import { showPreview } from './seo-preview.ts';
-import { DEFAULT_TITLE, readSeo, socialImageSchema, type SeoText } from './seo-settings.ts';
+import { DEFAULT_TITLE, readSeo, socialImageSchema } from './seo-settings.ts';
+import type { SeoText } from './seo-options.ts';
 import { isSameOwner } from './seo-owners.ts';
 import { listVariables } from './seo-variables.ts';
 import type { SeoOwner } from './seo-types.ts';
@@ -186,7 +187,7 @@ export async function readDefaults(
 /** Refusals that the settings of the site have too are thrown. */
 export async function handleDefaultsApi(
 	project: Project,
-	people: Pick<Auth, 'account'>,
+	people: AccountSource,
 	access: Access,
 	request: Request,
 	wanted: SeoOwner,

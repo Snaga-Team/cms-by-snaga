@@ -2,6 +2,7 @@
 	import type { VariableView } from '../../server/styles/styles-types.ts';
 
 	import { describeFontValue } from './font-value.ts';
+	import Caption from '../ui/Caption.svelte';
 
 	/** A color is seen, everything else is read. */
 	let { variable }: { variable: Pick<VariableView, 'group' | 'value' | 'dark' | 'font'> } =
@@ -19,7 +20,7 @@
 		<span class="sr-only">{colors.join(', dark ')}</span>
 	</span>
 {:else}
-	<span class="max-w-28 truncate font-mono text-xs text-muted-foreground" title={shown}>
+	<Caption verbatim as="span" class="max-w-28 truncate" title={shown}>
 		{shown}
-	</span>
+	</Caption>
 {/if}

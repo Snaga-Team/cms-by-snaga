@@ -1,6 +1,6 @@
 import type { Components } from '../../composition.ts';
-import type { EntryVersions, TermName } from '../content/content-types.ts';
-import type { RelatedChoices } from '../content/related-types.ts';
+import type { EntryVersions } from '../content/content-types.ts';
+import type { TermName, RelatedChoices } from '../content/related-types.ts';
 
 /** `GET components`. */
 export interface ComponentList {

@@ -14,7 +14,7 @@ The documents here belong to exactly this version. Open only the one you need.
 
 ## Look at the site first
 
-Run in the folder of the site. Every command takes `--json`, and only `page put`, `page remove` and `page new` write. See [docs/cli.md](docs/cli.md).
+Run in the folder of the site. Every command takes `--json`, and only `page put`, `page remove`, `page new` and `import` write. See [docs/cli.md](docs/cli.md).
 
 | Question | Command |
 |---|---|
@@ -26,6 +26,7 @@ Run in the folder of the site. Every command takes `--json`, and only `page put`
 | What can I build a page from, with which classes and pictures? | `pnpm cms page kit` |
 | What stands on a page? | `pnpm cms page outline home`, `pnpm cms page show home <id>` |
 | How does the page look? | `pnpm cms shot /pricing` |
+| How do I bring entries of another site? | `pnpm cms import` |
 | Is my change right? | `pnpm cms validate` |
 | Why does it not start? | `pnpm cms doctor` |
 
@@ -41,6 +42,7 @@ If the site has no `cms` script: `node node_modules/@snaga/cms/bin/cms.mjs valid
 | Fields of entries: tabs, sections, conditions, fieldsets | [docs/blueprints.md](docs/blueprints.md) |
 | Every type of field, its value in YAML and how the site reads it | [docs/fields.md](docs/fields.md) |
 | Files of entries, drafts, rich text | [docs/content.md](docs/content.md) |
+| Entries from a table, WordPress or another site | [docs/import.md](docs/import.md) |
 | Languages and translations | [docs/localization.md](docs/localization.md) |
 | Menus and global sets | [docs/navigation.md](docs/navigation.md) |
 | Templates and shared sections | [docs/templates.md](docs/templates.md) |

@@ -66,13 +66,7 @@ export const navigation: NavigationGroup[] = [
 			{ path: 'forms', label: 'Forms', icon: ClipboardList },
 			{ path: 'git', label: 'Git', icon: GitBranch },
 			{ path: 'seo', label: 'SEO', icon: SearchCheck },
-			{
-				path: 'import',
-				label: 'Import',
-				icon: Import,
-				later:
-					'This section will bring content from WordPress, Markdown and CSV files into this site.',
-			},
+			{ path: 'import', label: 'Import', icon: Import },
 			{
 				path: 'addons',
 				label: 'Addons',

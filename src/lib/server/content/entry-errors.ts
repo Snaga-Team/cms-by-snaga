@@ -1,5 +1,5 @@
-import type { FieldError } from '../blueprints/blueprint-types.ts';
-import type { Entry, EntryRef } from './entry-files.ts';
+import type { FieldError } from '../../field-types.ts';
+import type { Entry, EntryRef } from './entry-types.ts';
 
 /** The person may edit what is on the page, but not what the page is made of. */
 export class StructureError extends Error {

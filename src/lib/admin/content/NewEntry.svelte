@@ -2,7 +2,7 @@
 	import { goto } from '$app/navigation';
 	import { adminPath, PAGES, thingOf } from '../../admin-path.ts';
 	import type { PageTree } from '../../server/content/content-types.ts';
-	import type { LayoutChoices } from '../../server/templates/templates-types.ts';
+	import type { LayoutChoices } from '../../server/content/related-types.ts';
 	import { slugify } from '../../slug.ts';
 	import { api, type FieldError } from '../api.ts';
 	import Alert from '../ui/Alert.svelte';

@@ -4,9 +4,9 @@ import { labelFrom } from '../../blueprint-draft.ts';
 import { classesOf, entriesOf, ROOT, showPlace, type StyleEntry } from '../../styles.ts';
 import { labelOfProperty, type StyleProperty } from '../../style-properties.ts';
 import { variableIn, type Variable, type VariableGroup } from '../../theme.ts';
-import type { Access } from '../access/access.ts';
-import type { FieldError } from '../blueprints/blueprint-types.ts';
-import type { EntryData, Project } from '../content/entry-files.ts';
+import type { Access } from '../access/access-types.ts';
+import type { FieldError } from '../../field-types.ts';
+import type { EntryData, Project } from '../content/entry-types.ts';
 import { listSets } from '../globals/globals.ts';
 import {
 	findNodeUses,

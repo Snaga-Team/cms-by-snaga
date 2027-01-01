@@ -241,7 +241,12 @@ export function cssOf(
 						const text = write(property as StyleProperty, value!);
 						if (text === undefined) return [];
 						const names =
-							property === 'backdrop-filter' ? [`-webkit-${property}`, property] : [property];
+							property === 'backdrop-filter'
+								? [`-webkit-${property}`, property]
+								: // An anchor inside takes its gap back, see `Core.svelte`.
+									property === 'row-gap' && part === ROOT
+									? [property, '--snaga-row-gap']
+									: [property];
 						return names.map((one) => `${one}: ${text}`);
 					},
 				);

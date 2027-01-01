@@ -3,15 +3,15 @@ import { join } from 'node:path';
 import { parseDocument, stringify } from 'yaml';
 import { z } from 'zod';
 import { BODY, type CompositionNode } from '../../composition.ts';
-import type { Access } from '../access/access.ts';
+import type { Access } from '../access/access-types.ts';
 import { deletedFolder, deleteFolder, exists } from '../content/deleted-folders.ts';
 import { readBlueprint } from '../blueprints/blueprint-read.ts';
 import { checkFields } from '../blueprints/field-checks.ts';
 import { listCollections, type Collection } from '../storage/collections.ts';
 import { applyChanges, requireDraft, requireKnown } from '../content/drafts.ts';
-import { entryPath, serialize, type EntryData, type Project } from '../content/entry-files.ts';
+import { entryPath, serialize } from '../content/entry-files.ts';
+import type { EntryData, Project, SeenVersions, Versions } from '../content/entry-types.ts';
 import { invalid } from '../content/entry-errors.ts';
-import type { SeenVersions, Versions } from '../content/entry-types.ts';
 import {
 	inWriteQueue,
 	readYaml,

@@ -6,6 +6,7 @@
 	import { changes } from '../changes.svelte.ts';
 	import { restoreAsset } from './restore-asset.ts';
 	import AlertDialog from '../ui/AlertDialog.svelte';
+	import Caption from '../ui/Caption.svelte';
 	import AssetPreview from './AssetPreview.svelte';
 	import DeletedList from '../content/DeletedList.svelte';
 
@@ -84,7 +85,7 @@
 				<AssetPreview asset={row} variant="thumb" class="size-10 shrink-0" />
 				<div class="min-w-0">
 					<p class="truncate font-medium" title={row.name}>{row.name}</p>
-					<p class="truncate font-mono text-xs text-muted-foreground">{placeOf(row)}</p>
+					<Caption verbatim class="truncate">{placeOf(row)}</Caption>
 				</div>
 			</div>
 		</td>

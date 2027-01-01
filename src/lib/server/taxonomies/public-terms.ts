@@ -2,7 +2,7 @@ import { valueAt } from '../../structure.ts';
 import { termIds, textIn } from '../../taxonomy.ts';
 import { COLLECTION_LIST, type CompositionNode } from '../../composition.ts';
 import { listLiveEntries, type LiveValues } from '../content/live-entries.ts';
-import { type Project } from '../content/entry-files.ts';
+import type { Project } from '../content/entry-types.ts';
 import {
 	allTexts,
 	findTerms,

@@ -1,6 +1,7 @@
-import { canSection, type Access } from '../access/access.ts';
+import { canSection } from '../access/access.ts';
+import type { Access } from '../access/access-types.ts';
 import { termIdsIn } from '../blueprints/references-in.ts';
-import type { FieldError } from '../blueprints/blueprint-types.ts';
+import type { FieldError } from '../../field-types.ts';
 import {
 	AddressTakenError,
 	EntryConflictError,
@@ -11,7 +12,7 @@ import {
 	ClosedSourceError,
 	TreeChangedError,
 } from './entry-errors.ts';
-import { type Entry } from './entry-files.ts';
+import type { Entry } from './entry-types.ts';
 import { NotAllowedError } from './deleted-api.ts';
 import { apiError, diskError, forbidden, notFound } from '../responses.ts';
 import type { EntryVersions } from './content-types.ts';

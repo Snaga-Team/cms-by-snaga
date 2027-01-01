@@ -13,7 +13,8 @@ import {
 	type FolderProblem,
 } from './asset-details.ts';
 import { toRow } from './asset-answers.ts';
-import { cleanBase, folderNameSchema, type Container } from './assets.ts';
+import { cleanBase } from './assets.ts';
+import { folderNameSchema, type Container } from './asset-schemas.ts';
 import { apiError, diskError, forbidden, notFound, readBody } from '../responses.ts';
 import type { People } from '../content/review-api.ts';
 import { errorLog } from '../log.ts';

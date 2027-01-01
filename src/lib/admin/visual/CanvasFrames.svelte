@@ -3,6 +3,7 @@
 	import { PAGE_BODY } from '../../composition.ts';
 	import type { FromPage } from '../../preview/messages.ts';
 	import type { PropState } from '../../translated-page.ts';
+	import AnchorLines from './AnchorLines.svelte';
 	import { distances, scaled } from './canvas.ts';
 	import ElementIcon from './ElementIcon.svelte';
 	import { lookOf, type ChosenElement, type translationOf } from './elements.ts';
@@ -139,6 +140,7 @@
 			</div>
 		{/if}
 	{/each}
+	<AnchorLines anchors={places.anchors} {scale} {onselect} />
 	{#if hovered}
 		<div class="absolute outline outline-brand-secondary" style={scaled(hovered, scale)}></div>
 	{/if}

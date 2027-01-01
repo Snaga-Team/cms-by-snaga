@@ -1,3 +1,4 @@
+import type { EntryData, EntryRef, Entry, Project, Versions } from './entry-types.ts';
 import { stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
@@ -17,7 +18,6 @@ import {
 import { hiddenLocales } from '../settings/hidden-locales.ts';
 import { BASES, withoutBases } from './translations.ts';
 import { buildTree, serializeTree, treeSchema, type Placed, type Tree } from './tree.ts';
-import type { Versions } from './entry-types.ts';
 import { EntryNotFoundError } from './entry-errors.ts';
 
 /** Shared by all locales. One file, so moving a whole branch is one write. */
@@ -30,25 +30,7 @@ export const HOME = '/';
 export const entryDataSchema = z.looseObject({
 	title: z.string().optional(),
 	slug: z.string().optional(),
-});
-
-export type EntryData = z.infer<typeof entryDataSchema>;
-
-export interface EntryRef {
-	collection: string;
-	/** File stem. Permanent: it does not follow later slug changes. */
-	key: string;
-	locale: string;
-	/** The files are in `content/.deleted`. */
-	deleted?: boolean;
-}
-
-export interface Entry extends EntryRef, Versions {}
-
-export interface Project {
-	root: string;
-	config: SnagaConfig;
-}
+}) satisfies z.ZodType<EntryData>;
 
 /** `<key>.<locale>.yaml` is the live version, `<key>.<locale>.draft.yaml` the working one. */
 export function parseEntryFileName(file: string) {
@@ -136,6 +118,23 @@ export async function listEntries(root: string, collection: string): Promise<Ent
 /** For screens: an entry with a file that cannot be read is among the others, with a mark. */
 export const listShownEntries = async (root: string, collection: string): Promise<Entry[]> =>
 	loadEntries(root, await listRefs(root, collection), loadShownEntry);
+
+/**
+ * What the address of an entry depends on: a page needs the pages above it, another entry only its
+ * own locales. For screens, as `listShownEntries`.
+ */
+export const listNearEntries = async (
+	root: string,
+	collection: string,
+	key: string,
+): Promise<Entry[]> =>
+	collection === PAGES
+		? listShownEntries(root, collection)
+		: loadEntries(
+				root,
+				(await listRefs(root, collection)).filter((ref) => ref.key === key),
+				loadShownEntry,
+			);
 
 /** All locales of one entry. */
 export const listVersionsOf = async (

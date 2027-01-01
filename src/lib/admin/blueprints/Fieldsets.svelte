@@ -113,7 +113,7 @@
 				<RowLink {href} class="font-medium">
 					{row.title}
 				</RowLink>
-				<p class="font-mono text-xs text-muted-foreground">{row.path}</p>
+				<Caption verbatim>{row.path}</Caption>
 			</td>
 			<td class="w-1/3 text-muted-foreground">{usedBy(row)}</td>
 			<td>

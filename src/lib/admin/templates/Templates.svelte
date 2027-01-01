@@ -147,7 +147,7 @@
 							<RowLink {href} class={['font-medium', !row.isFound && 'text-muted-foreground']}>
 								{row.title}
 							</RowLink>
-							<p class="font-mono text-xs text-muted-foreground">{fileOf(row)}</p>
+							<Caption verbatim>{fileOf(row)}</Caption>
 						</div>
 					</TreeCell>
 				</td>
@@ -179,7 +179,7 @@
 							>
 								<div class="min-w-0">
 									<RowLink href={own} class="font-medium">{title}</RowLink>
-									<p class="font-mono text-xs text-muted-foreground">{variantLine}: {handle}</p>
+									<Caption verbatim>{variantLine}: {handle}</Caption>
 								</div>
 							</TreeCell>
 						</td>

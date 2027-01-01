@@ -10,7 +10,7 @@ import {
 	type RawFieldset,
 	type RawSection,
 } from '../../blueprint-draft.ts';
-import { CONTENT } from '../../field-types.ts';
+import { CONTENT, type FieldError } from '../../field-types.ts';
 import { isStructure } from '../../structure.ts';
 import {
 	BlueprintChangedError,
@@ -28,10 +28,10 @@ import {
 import type { Owner } from './blueprint-files-types.ts';
 import { expand, fieldsetPath, fieldsetsIn, NestingError } from './blueprint-read.ts';
 import { type Field } from './blueprint-schema.ts';
-import type { FieldError } from './blueprint-types.ts';
 import { exists } from '../content/deleted-folders.ts';
 import { InvalidFieldsError, invalid } from '../content/entry-errors.ts';
-import { listRefs, type Project } from '../content/entry-files.ts';
+import { listRefs } from '../content/entry-files.ts';
+import type { Project } from '../content/entry-types.ts';
 import {
 	inWriteQueue,
 	listFiles,

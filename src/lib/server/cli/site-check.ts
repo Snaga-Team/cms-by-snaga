@@ -1,7 +1,9 @@
 import { join, relative } from 'node:path';
 import { PAGES } from '../../admin-path.ts';
-import { listContainers, readLibrary, storeOf, type Container } from '../assets/assets.ts';
-import { roleSchema, type Access } from '../access/access.ts';
+import { listContainers, readLibrary, storeOf } from '../assets/assets.ts';
+import type { Container } from '../assets/asset-schemas.ts';
+import { roleSchema } from '../access/access.ts';
+import type { Access } from '../access/access-types.ts';
 import {
 	BlueprintNotFoundError,
 	checkBlueprint,
@@ -10,7 +12,7 @@ import {
 } from '../blueprints/blueprint-files.ts';
 import { ownerAreas } from '../../blueprint-draft.ts';
 import { readBlueprint } from '../blueprints/blueprint-read.ts';
-import type { FieldError } from '../blueprints/blueprint-types.ts';
+import type { FieldError } from '../../field-types.ts';
 import { listFieldsets } from '../blueprints/fieldsets.ts';
 import {
 	contentFolder,
@@ -20,9 +22,8 @@ import {
 	originOf,
 	parseEntryFileName,
 	TREE_PATH,
-	type EntryRef,
-	type Project,
 } from '../content/entry-files.ts';
+import type { EntryRef, Project } from '../content/entry-types.ts';
 import { listLiveEntries } from '../content/live-entries.ts';
 import { findWarnings, pathOf } from '../content/page-checks.ts';
 import { checkComplete, checkValues, findRepeats } from '../content/publishing.ts';
@@ -40,7 +41,8 @@ import {
 } from '../globals/globals.ts';
 import { MENUS_KIND } from '../navigation/menus.ts';
 import { canonicalErrors } from '../seo/seo-checks.ts';
-import { redirectsPath, redirectsSchema } from '../seo/redirects.ts';
+import { redirectsPath } from '../seo/redirects.ts';
+import { redirectsSchema } from '../seo/redirect-schemas.ts';
 import { readSeo } from '../seo/seo-settings.ts';
 import { readSettings, settingsPath } from '../settings/project-settings.ts';
 import { collectionSchema, listCollections, type Collection } from '../storage/collections.ts';

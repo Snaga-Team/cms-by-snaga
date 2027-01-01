@@ -14,7 +14,7 @@ import { formInside, isStructure, valuesInside } from '../../structure.ts';
 import { readBlueprint } from '../blueprints/blueprint-read.ts';
 import type { Field } from '../blueprints/blueprint-schema.ts';
 import { amountOf, countPages, type ListPlace } from '../content/entry-cards.ts';
-import type { EntryData, EntryRef, Project } from '../content/entry-files.ts';
+import type { EntryData, EntryRef, Project } from '../content/entry-types.ts';
 import { findLiveEntries, type LiveEntry, type LiveValues } from '../content/live-entries.ts';
 import { addressHere } from '../settings/request-site.ts';
 import type { SearchQuestion, SiteSearch } from '../search/site-search-types.ts';

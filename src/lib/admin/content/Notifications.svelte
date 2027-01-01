@@ -2,7 +2,10 @@
 	import { goto } from '$app/navigation';
 	import Bell from '@lucide/svelte/icons/bell';
 	import { DropdownMenu as Menu } from 'bits-ui';
-	import type { NotificationView } from '../../server/content/notifications-types.ts';
+	import type {
+		NotificationKind,
+		NotificationView,
+	} from '../../server/content/notifications-types.ts';
 	import { api, type ApiResult } from '../api.ts';
 	import { formatAgo } from '../format.ts';
 	import Button from '../ui/Button.svelte';
@@ -46,11 +49,15 @@
 		await api('POST', 'notifications/read', { ids });
 	}
 
-	const say = {
-		request: (title: string) => `sent “${title}” for review`,
-		approved: (title: string) => `approved “${title}”`,
-		changes: (title: string) => `requested changes to “${title}”`,
-		published: (title: string) => `published “${title}”`,
+	/** Goes after the name of the person, which news from the server does not have. */
+	const say: Record<NotificationKind, (title: string) => string> = {
+		request: (title) => `sent “${title}” for review`,
+		approved: (title) => `approved “${title}”`,
+		changes: (title) => `requested changes to “${title}”`,
+		published: (title) => `published “${title}”`,
+		'import-done': (title) => `Import of “${title}” is finished`,
+		'import-stopped': (title) => `Import of “${title}” has stopped`,
+		'import-review': () => 'sent imported entries for review',
 	};
 </script>
 

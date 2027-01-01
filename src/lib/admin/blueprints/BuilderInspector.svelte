@@ -141,7 +141,7 @@
 			<Icon class="size-4 shrink-0" aria-hidden="true" />
 			<div class="min-w-0 flex-1">
 				<h2 class={[titleClass, 'truncate']}>{labelOf(card.field) || 'No label'}</h2>
-				<p class="truncate font-mono text-xs text-muted-foreground">{card.field.handle}</p>
+				<Caption verbatim class="truncate">{card.field.handle}</Caption>
 			</div>
 			{#if mayEdit}
 				<ActionsMenu label="Field actions" size="icon-sm">
@@ -400,7 +400,7 @@
 					<InspectorRow label="View usage" value={uses} onclick={onusage} />
 				</section>
 			{/if}
-			<p class="font-mono text-xs wrap-anywhere text-muted-foreground">{view.path}</p>
+			<Caption verbatim class="wrap-anywhere">{view.path}</Caption>
 			<div class="flex gap-2">
 				<Button variant="outline" onclick={onpreview}>Preview</Button>
 				<Button variant="outline" onclick={onyaml}>View YAML</Button>

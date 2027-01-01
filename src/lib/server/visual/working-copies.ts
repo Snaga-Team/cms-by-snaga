@@ -18,20 +18,13 @@ import { arrangePage, nodesToArrange, originOnlyName } from '../../translated-pa
 import { changesOf, rebase, same, type Values } from '../../merge.ts';
 import { isEmpty } from '../../is-empty.ts';
 import { decodeUpdate, encodeUpdate, SharedText, textKind } from '../../shared-text.ts';
-import type { Access } from '../access/access.ts';
+import type { Access } from '../access/access-types.ts';
 import { readBlueprint } from '../blueprints/blueprint-read.ts';
 import { type Field } from '../blueprints/blueprint-schema.ts';
 import { EntryConflictError, EntryNotFoundError } from '../content/entry-errors.ts';
-import {
-	originOf,
-	readEntry,
-	requireNames,
-	type Entry,
-	type EntryRef,
-	type Project,
-} from '../content/entry-files.ts';
+import { originOf, readEntry, requireNames } from '../content/entry-files.ts';
+import type { Entry, EntryRef, Project, SeenVersions } from '../content/entry-types.ts';
 import { saveDraft } from '../content/drafts.ts';
-import type { SeenVersions } from '../content/entry-types.ts';
 import { basesOf, inherit, originOnly, withoutBases } from '../content/translations.ts';
 import { policyErrors, stylesIn, themeOf } from '../styles/shared-styles.ts';
 import { styleProblem } from '../styles/styles.ts';
@@ -442,6 +435,10 @@ export function createWorkingCopies(database: DatabaseSync) {
 					? [...ready.clients].map((client) => ({ client, copy: ready }))
 					: [],
 			),
+
+		/** Somebody has it open, or has left changes in it that are not in the draft. */
+		isKept: (ref: EntryRef) =>
+			open.has(nameOf(ref).join('/')) || find.get(...nameOf(ref)) !== undefined,
 
 		/** Everyone who has any entry open. */
 		everyone: () =>

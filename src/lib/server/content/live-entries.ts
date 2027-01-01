@@ -6,17 +6,8 @@ import { hiddenLocales } from '../settings/hidden-locales.ts';
 import { readBlueprint } from '../blueprints/blueprint-read.ts';
 import { listCollections, type Collection } from '../storage/collections.ts';
 import { inherit, inheritedFields, originOnly, withoutBases } from './translations.ts';
-import {
-	type Entry,
-	type EntryData,
-	type EntryRef,
-	type Project,
-	listEntries,
-	listRefs,
-	loadEntries,
-	loadEntry,
-	readTree,
-} from './entry-files.ts';
+import { listEntries, listRefs, loadEntries, loadEntry, readTree } from './entry-files.ts';
+import type { Entry, EntryData, EntryRef, Project } from './entry-types.ts';
 import { readAddresses } from './addresses.ts';
 import { PAGES } from '../../admin-path.ts';
 import { errorLog } from '../log.ts';

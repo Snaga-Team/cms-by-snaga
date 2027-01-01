@@ -1,5 +1,3 @@
-import type { SectionChoice } from '../templates/templates-types.ts';
-
 /** An entry that a field refers to or can refer to. */
 export interface EntryName {
 	/** `blog/first`. */
@@ -49,4 +47,27 @@ export interface RelatedChoices {
 	collectionChoices: CollectionChoice[];
 	/** Published shared sections, for a form with elements. */
 	sectionChoices: SectionChoice[];
+}
+
+export interface TermName {
+	/** `categories/design`. */
+	id: string;
+	name: string;
+}
+
+/** A published section that a page can have. */
+export interface SectionChoice {
+	handle: string;
+	title: string;
+	/** Default first. */
+	variants: { handle: string; title: string }[];
+	/** Menus that its elements show. */
+	menus: string[];
+}
+
+/** Published templates and layouts that an entry can choose from. */
+export interface LayoutChoices {
+	/** Handle of the template of the collection. A page can have another one. */
+	own: string | undefined;
+	templates: { handle: string; title: string; variants: { handle: string; title: string }[] }[];
 }

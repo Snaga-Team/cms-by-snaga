@@ -201,3 +201,12 @@ export const isLayoutField = ({
 	handle: string;
 	system?: boolean | undefined;
 }) => system === true && layoutHandles.includes(handle);
+
+export interface FieldError {
+	handle: string;
+	message: string;
+	/** For an element of a page: its property, which `handle` does not name. */
+	prop?: string;
+	/** The mistake is in where the value comes from. */
+	isBinding?: boolean;
+}

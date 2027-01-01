@@ -11,6 +11,7 @@
 	import { initially } from '../initially.ts';
 	import Badge from '../ui/Badge.svelte';
 	import Button from '../ui/Button.svelte';
+	import Caption from '../ui/Caption.svelte';
 	import Card from '../ui/Card.svelte';
 	import PageHeader from '../ui/PageHeader.svelte';
 	import SearchInput from '../ui/SearchInput.svelte';
@@ -157,14 +158,16 @@
 											{#if one.isChanged}<Badge>Changed</Badge>{/if}
 											{const light = $derived(one.font ? describeFontValue(one.font) : one.value)}
 											{const dark = $derived(one.dark === one.value ? undefined : one.dark)}
-											<span
-												class="max-w-1/2 truncate font-mono text-xs text-muted-foreground"
+											<Caption
+												verbatim
+												as="span"
+												class="max-w-1/2 truncate"
 												title={dark === undefined ? light : `${one.value} / ${dark}`}
 											>
 												{light}{#if dark !== undefined}<span class="sr-only">, dark </span>
 													<span aria-hidden="true">/</span>
 													{dark}{/if}
-											</span>
+											</Caption>
 										</button>
 									</li>
 								{:else}

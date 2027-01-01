@@ -55,7 +55,13 @@ const showParts = (values: Values, names: Names): string[] =>
 export function showValue(value: unknown, names: Names = {}): string {
 	if (isEmpty(value)) return 'Empty';
 	if (typeof value === 'boolean') return value ? 'On' : 'Off';
-	if (isRichText(value)) return textOf(value);
+	if (isRichText(value)) {
+		return textOf(value, ({ asset, alt, caption }) =>
+			[`Image: ${names[asset]?.name ?? `unknown file ${asset}`}`, alt && `Alt: ${alt}`, caption]
+				.filter(Boolean)
+				.join(' · '),
+		);
+	}
 	if (isComposition(value)) return showComposition(value, (props) => showParts(props, names));
 	if (isLocalPage(value)) {
 		return Object.values(value[LOCAL])

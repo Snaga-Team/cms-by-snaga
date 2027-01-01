@@ -4,7 +4,7 @@ import { own, SHARED } from '../../composition.ts';
 import { statesOf } from '../../conditions.ts';
 import { isEmpty } from '../../is-empty.ts';
 import { WRITING_MARK, type FromPage, type ToPage } from '../../preview/messages.ts';
-import { isRichText, richTextToHtml, textOf } from '../../rich-text.ts';
+import { isRichText, richTextToHtml, textOf, type RichTextImage } from '../../rich-text.ts';
 import type { Field } from '../../server/blueprints/blueprint-schema.ts';
 import { elementOf } from './elements.ts';
 import type { PageForm } from '../templates/template-form.svelte.ts';
@@ -114,6 +114,9 @@ export class PageWriting {
 		const found = this.#textAt(path, '');
 		if (found) this.#start({ ...found, isNew: true });
 	}
+	/** The page leaves out a file that is gone. Of the others only the tag matters here. */
+	#picture = ({ asset }: RichTextImage) =>
+		this.#of.form.files[asset] && { src: '', srcset: '', alt: '', width: 0, height: 0 };
 	#start(place: TextPlace & { isNew?: boolean }) {
 		const { path, field, value } = place;
 		this.place = place;
@@ -124,7 +127,10 @@ export class PageWriting {
 			isLong: field.type !== 'text',
 			...(field.type === 'rich_text' && {
 				tags: [
-					...new DOMParser().parseFromString(richTextToHtml(value), 'text/html').body.children,
+					...new DOMParser().parseFromString(
+						richTextToHtml(value, this.#picture, { showStubs: true }),
+						'text/html',
+					).body.children,
 				].map(({ tagName }) => tagName.toLowerCase()),
 			}),
 		});

@@ -79,7 +79,7 @@
 				<RowLink href="/admin/forms/{row.handle}" class="font-medium">
 					{row.title}
 				</RowLink>
-				<p class="font-mono text-xs text-muted-foreground">{row.handle}</p>
+				<Caption verbatim>{row.handle}</Caption>
 			</td>
 			<td>{row.fields}</td>
 			{#if seesSubmissions}<td>{row.submissions}</td>{/if}

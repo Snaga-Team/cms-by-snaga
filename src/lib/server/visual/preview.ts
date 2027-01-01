@@ -1,15 +1,11 @@
+import { PAGES } from '../../admin-path.ts';
 import { PREVIEW } from '../../preview/messages.ts';
-import { can, type Access } from '../access/access.ts';
+import { can } from '../access/access.ts';
+import type { Access } from '../access/access-types.ts';
 import { readBlueprint } from '../blueprints/blueprint-read.ts';
 import { listCollections } from '../storage/collections.ts';
-import {
-	listVersionsOf,
-	originOf,
-	type Entry,
-	type EntryData,
-	type EntryRef,
-	type Project,
-} from '../content/entry-files.ts';
+import { listVersionsOf, originOf } from '../content/entry-files.ts';
+import type { Entry, EntryData, EntryRef, Project } from '../content/entry-types.ts';
 import { readAddresses } from '../content/addresses.ts';
 import { showLive, type LiveEntry } from '../content/live-entries.ts';
 import { GLOBAL_SETS, loadSet, readSet, type SetKind } from '../globals/globals.ts';
@@ -186,8 +182,10 @@ async function showValues(
 		locked,
 	);
 	const slug = typeof values.slug === 'string' ? values.slug : undefined;
+	// A page needs the pages above it for its address, another entry only its own locales.
+	const near = collection.handle === PAGES ? undefined : versions;
 	return {
 		entry: { ...ref, ...shown },
-		address: (await readAddresses(project, collection)).planned(ref, slug),
+		address: (await readAddresses(project, collection, undefined, near)).planned(ref, slug),
 	};
 }

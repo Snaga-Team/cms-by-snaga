@@ -5,6 +5,7 @@
 	import { changes } from '../changes.svelte.ts';
 	import { restoreThing } from '../restore-things.ts';
 	import AlertDialog from '../ui/AlertDialog.svelte';
+	import Caption from '../ui/Caption.svelte';
 	import DeletedList from './DeletedList.svelte';
 	import NotFound from '../NotFound.svelte';
 
@@ -142,7 +143,7 @@
 		{#snippet cells(row)}
 			<td class="w-2/5 max-w-0 min-w-60">
 				<p class="truncate font-medium" title={row.title}>{row.title}</p>
-				<p class="truncate font-mono text-xs text-muted-foreground">{row.name}</p>
+				<Caption verbatim class="truncate">{row.name}</Caption>
 			</td>
 		{/snippet}
 	</DeletedList>

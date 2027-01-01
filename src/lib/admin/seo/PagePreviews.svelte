@@ -5,7 +5,7 @@
 <script lang="ts">
 	import type { ComponentProps } from 'svelte';
 	import type { CardsView } from '../../server/seo/seo-preview.ts';
-	import type { XCard } from '../../server/seo/seo-settings.ts';
+	import type { XCard } from '../../server/seo/seo-options.ts';
 	import DeviceTabs from '../ui/DeviceTabs.svelte';
 	import SearchResult from '../ui/SearchResult.svelte';
 	import ViewTabs from '../ui/ViewTabs.svelte';

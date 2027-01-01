@@ -194,9 +194,9 @@
 					{:else}
 						<p class="truncate font-medium">{row.name}</p>
 					{/if}
-					<p class="truncate font-mono text-xs text-muted-foreground">
+					<Caption verbatim class="truncate">
 						{row.address ? decodeURI(row.address) : row.key}
-					</p>
+					</Caption>
 				</td>
 				<td class="w-2/5 max-w-0 min-w-40 text-muted-foreground">
 					<p class="truncate" title={descriptionOf(row)}>{descriptionOf(row)}</p>

@@ -3,7 +3,7 @@
 	import X from '@lucide/svelte/icons/x';
 	import { termIds, textIn } from '../../taxonomy.ts';
 	import type { Field as FieldDefinition } from '../../server/blueprints/blueprint-schema.ts';
-	import type { TermName } from '../../server/content/content-types.ts';
+	import type { TermName } from '../../server/content/related-types.ts';
 	import type {
 		TermForm as TermFormData,
 		TermList,

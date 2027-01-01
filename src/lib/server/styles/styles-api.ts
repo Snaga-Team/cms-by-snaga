@@ -3,14 +3,16 @@ import { json } from '@sveltejs/kit';
 import { z } from 'zod';
 import { stylesOf } from '../../styles.ts';
 import { fontValueSchema, variableGroupSchema } from '../../theme-config.ts';
-import { can, canSection, type Access } from '../access/access.ts';
+import { can, canSection } from '../access/access.ts';
+import type { Access } from '../access/access-types.ts';
 import { listCollections } from '../storage/collections.ts';
 import { componentsOf } from '../visual/components.ts';
-import { HOME, type EntryData, type Project } from '../content/entry-files.ts';
-import type { SeenVersions, Versions } from '../content/entry-types.ts';
+import { HOME } from '../content/entry-files.ts';
+import type { EntryData, Project, SeenVersions, Versions } from '../content/entry-types.ts';
 import { readYaml } from '../storage/files.ts';
 import { requireNoErrors, SetConflictError } from '../globals/global-changes.ts';
-import { chooseSamples, globalsError, listSamples } from '../globals/globals-api.ts';
+import { chooseSamples, listSamples } from '../globals/samples.ts';
+import { globalsError } from '../globals/set-answers.ts';
 import type { SampleChoices, SetSample } from '../globals/globals-types.ts';
 import { listLiveEntries } from '../content/live-entries.ts';
 import { NotEditorError, requireEditor, useLease } from '../templates/leases.ts';
@@ -42,7 +44,7 @@ import {
 } from './style-changes.ts';
 import { fontErrors, showFontFiles } from './site-fonts.ts';
 import { findStyleUsage, reviewStyle, reviewVariables } from './style-impact.ts';
-import { leaseSchema, nameOfPerson, seenSchema, showLease } from '../templates/templates-api.ts';
+import { leaseSchema, nameOfPerson, seenSchema, showLease } from '../templates/lease-answers.ts';
 import type {
 	BaseView,
 	StyleLibrary,

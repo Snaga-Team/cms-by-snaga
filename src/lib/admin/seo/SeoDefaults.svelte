@@ -9,6 +9,7 @@
 	import Alert from '../ui/Alert.svelte';
 	import AlertDialog from '../ui/AlertDialog.svelte';
 	import Button from '../ui/Button.svelte';
+	import Caption from '../ui/Caption.svelte';
 	import Card from '../ui/Card.svelte';
 	import Field from '../ui/Field.svelte';
 	import LeaveGuard from '../ui/LeaveGuard.svelte';
@@ -159,7 +160,7 @@
 						/>
 					{/if}
 				</div>
-				<p class="font-mono text-xs text-muted-foreground">{view.route}</p>
+				<Caption verbatim>{view.route}</Caption>
 				<Tabs
 					label="Defaults"
 					value={tab}

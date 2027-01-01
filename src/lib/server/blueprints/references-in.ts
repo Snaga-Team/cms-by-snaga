@@ -1,15 +1,24 @@
 import { assetIdPattern } from '../../asset-types.ts';
+import { imageOf, type RichTextNode } from '../../rich-text.ts';
 import { collectionHandles, entryIds, formIds } from '../../relations.ts';
 import { termIds } from '../../taxonomy.ts';
 
+/** The file of a picture in a formatted text. */
+function pictureOf(value: unknown): string[] | undefined {
+	const image = imageOf(value as RichTextNode);
+	return image && [image.asset];
+}
+
 /** How a list in a field names other things. */
 const kinds = {
-	asset: (value: unknown) =>
-		(Array.isArray(value) ? value : []).flatMap((item) =>
+	asset: (value: unknown) => [
+		...((Array.isArray(value) ? undefined : pictureOf(value)) ?? []),
+		...(Array.isArray(value) ? value : []).flatMap((item) =>
 			typeof item?.asset === 'string' && assetIdPattern.test(item.asset)
 				? [item.asset as string]
 				: [],
 		),
+	],
 	term: termIds,
 	entry: entryIds,
 	/** A place where a form stands, by the id of the form. */
@@ -47,6 +56,10 @@ function swapped({ crop: _, ...item }: Record<string, unknown>, kind: Kind, to: 
 export function swapReference(kind: Kind, data: unknown, from: string, to: string): unknown {
 	if (typeof data !== 'object' || data === null) return data;
 	if (!Array.isArray(data)) {
+		if (kind === 'asset' && pictureOf(data)?.[0] === from) {
+			const { attrs } = data as RichTextNode;
+			return { ...data, attrs: { ...attrs, asset: to } };
+		}
 		return Object.fromEntries(
 			Object.entries(data).map(([key, value]) => [key, swapReference(kind, value, from, to)]),
 		);

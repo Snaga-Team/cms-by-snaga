@@ -13,9 +13,13 @@
 		box: Box;
 		scale: number;
 		stageHeight: number;
+		/** The person can choose files from the library. */
+		seesLibrary: boolean;
+		originLocale: string;
 		onclose: () => void;
 	}
-	let { form, place, mount, box, scale, stageHeight, onclose }: Props = $props();
+	let { form, place, mount, box, scale, stageHeight, seesLibrary, originLocale, onclose }: Props =
+		$props();
 
 	const path = $derived(place.path);
 	const field = $derived(place.field);
@@ -37,6 +41,13 @@
 			bind:value={() => form.read(path, form.shown), (next) => form.set(path, next)}
 			readonly={false}
 			control={{ id: `canvas-${path}`, 'aria-describedby': undefined }}
+			library={{
+				files: form.files,
+				locale: form.locale,
+				originLocale,
+				seesLibrary,
+				onfiles: form.learnFiles,
+			}}
 			{mount}
 		/>
 	{:catch}

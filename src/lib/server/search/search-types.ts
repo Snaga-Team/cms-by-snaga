@@ -1,5 +1,6 @@
 import type { ActionsData } from '../dashboard/dashboard-types.ts';
-import type { FoundType } from './search-api.ts';
+
+export type FoundType = 'entries' | 'files' | 'people';
 
 export interface Found {
 	id: string;

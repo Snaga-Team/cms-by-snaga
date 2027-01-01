@@ -1,5 +1,5 @@
 import type { DateSettings } from '../../dates.ts';
-import type { Project } from '../content/entry-files.ts';
+import type { Project } from '../content/entry-types.ts';
 import { readYamlCached } from '../storage/files.ts';
 import { datesOf, readSettings, type ProjectSettings } from './project-settings.ts';
 import { findIcon } from '../assets/public-assets.ts';

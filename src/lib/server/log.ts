@@ -1,8 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite';
-import type { LogRow } from './log-types.ts';
+import type { LogLevel, LogRow } from './log-types.ts';
 
-export const logLevels = ['error', 'warning', 'info'] as const;
-export type LogLevel = (typeof logLevels)[number];
+export const logLevels = ['error', 'warning', 'info'] as const satisfies LogLevel[];
 
 interface LogFilter {
 	levels: readonly LogLevel[];

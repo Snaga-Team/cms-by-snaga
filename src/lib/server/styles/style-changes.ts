@@ -1,11 +1,11 @@
 import { readFile, rename, rm } from 'node:fs/promises';
 import { own } from '../../composition.ts';
 import { isStyleHandle } from '../../theme.ts';
-import type { Access } from '../access/access.ts';
+import type { Access } from '../access/access-types.ts';
 import { componentsOf } from '../visual/components.ts';
 import { invalid } from '../content/entry-errors.ts';
-import { serialize, type EntryData, type Project } from '../content/entry-files.ts';
-import type { SeenVersions, Versions } from '../content/entry-types.ts';
+import { serialize } from '../content/entry-files.ts';
+import type { EntryData, Project, SeenVersions, Versions } from '../content/entry-types.ts';
 import { inWriteQueue, writeAll, writeFileAtomic } from '../storage/files.ts';
 import {
 	ImpactChangedError,

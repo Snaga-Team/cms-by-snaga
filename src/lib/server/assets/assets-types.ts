@@ -1,4 +1,4 @@
-import type { Asset, Container } from './assets.ts';
+import type { Asset, Container } from './asset-schemas.ts';
 
 export interface AssetRow extends Omit<Asset, 'author' | 'changed' | 'changedBy'> {
 	/** Address of its previews. The same as `hash` while nobody edited the picture. */

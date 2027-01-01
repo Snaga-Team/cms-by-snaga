@@ -16,6 +16,7 @@
 	import { Combobox } from 'bits-ui';
 	import { tick } from 'svelte';
 	import Button from './Button.svelte';
+	import Caption from './Caption.svelte';
 
 	/** A choice from a list that is too long to show: the server finds by what is typed. */
 	interface Props {
@@ -133,9 +134,9 @@
 						<span class="min-w-0">
 							<span class="block truncate">{option.title}</span>
 							{#if option.note}
-								<span class="block truncate font-mono text-xs text-muted-foreground">
+								<Caption verbatim as="span" class="block truncate">
 									{option.note}
-								</span>
+								</Caption>
 							{/if}
 						</span>
 						{#if selected}<Check class="size-4 shrink-0" aria-hidden="true" />{/if}

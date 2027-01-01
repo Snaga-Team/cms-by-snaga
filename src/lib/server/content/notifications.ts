@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
-import type { EntryRef } from './entry-files.ts';
-import type { NotificationKind } from './notifications-types.ts';
+import type { EntryRef } from './entry-types.ts';
+import type { ImportNews, NotificationKind } from './notifications-types.ts';
 
 interface Notification extends EntryRef {
 	id: string;
@@ -14,6 +14,10 @@ interface Notification extends EntryRef {
 }
 
 const LIMIT = 50;
+/** Such a key no entry can have. */
+export const IMPORT_KEY = 'import:';
+
+export type Notifications = ReturnType<typeof createNotifications>;
 
 /**
  * One notification for each person, entry and locale: news replaces what it makes old. The title of
@@ -75,6 +79,19 @@ export function createNotifications(database: DatabaseSync) {
 			if (!recipient || recipient === actor) return;
 			const created = new Date().toISOString();
 			save.run(randomUUID(), recipient, kind, collection, key, locale, actor, created);
+		},
+
+		/** News of a whole import. Without `actor` it is the server that tells. */
+		addImport(
+			kind: ImportNews,
+			{ id, collections, locale }: { id: string; collections: readonly string[]; locale: string },
+			recipient: string,
+			actor?: string,
+		): void {
+			const created = new Date().toISOString();
+			const key = `${IMPORT_KEY}${id}`;
+			const collection = collections.join(',');
+			save.run(randomUUID(), recipient, kind, collection, key, locale, actor ?? null, created);
 		},
 
 		/** The request was decided, withdrawn or given to someone else. */

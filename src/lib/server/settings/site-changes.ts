@@ -4,10 +4,12 @@ import { isDeepStrictEqual } from 'node:util';
 import type { Cleanup } from '../cleanup.ts';
 import type { SnagaConfig } from '../../index.ts';
 import { siteProblems, type Site } from '../../sites.ts';
-import { can, canSection, type Access } from '../access/access.ts';
+import { can, canSection } from '../access/access.ts';
+import type { Access } from '../access/access-types.ts';
 import { deletedFolder, isOver, trashOf } from '../content/deleted-folders.ts';
 import { InvalidFieldsError } from '../content/entry-errors.ts';
-import { parseEntryFileName, type Project } from '../content/entry-files.ts';
+import { parseEntryFileName } from '../content/entry-files.ts';
+import type { Project } from '../content/entry-types.ts';
 import {
 	FileChangedError,
 	hashOf,
@@ -23,7 +25,8 @@ import {
 	settingsPath,
 	type ProjectSettings,
 } from './project-settings.ts';
-import { listLivePages, withRedirects, type PageRef } from '../seo/redirects.ts';
+import { listLivePages, withRedirects } from '../seo/redirects.ts';
+import type { PageRef } from '../seo/redirect-schemas.ts';
 import type { LivePage } from '../seo/redirects-types.ts';
 import { listTaxonomies, type TermData } from '../taxonomies/taxonomies.ts';
 import { listTermFiles } from '../taxonomies/taxonomy-changes.ts';

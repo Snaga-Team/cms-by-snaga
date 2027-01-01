@@ -86,7 +86,7 @@
 					instructions: undefined,
 					required: false,
 					localizable: true,
-				} as unknown as FieldDefinition}
+				} as FieldDefinition}
 				bind:value={
 					() => field.default,
 					(next) => set('default', next === '' || next === null ? undefined : next)

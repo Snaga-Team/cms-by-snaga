@@ -6,15 +6,8 @@ import { z } from 'zod';
 import { assetTypeNames } from '../../asset-types.ts';
 import { listDeletedAssets } from './asset-changes.ts';
 import { fieldsFor } from './asset-details.ts';
-import {
-	ContainerGoneError,
-	containerOf,
-	containerSchema,
-	listContainers,
-	rootSchema,
-	storeOf,
-	type Container,
-} from './assets.ts';
+import { ContainerGoneError, containerOf, listContainers, storeOf } from './assets.ts';
+import { containerSchema, rootSchema, type Container } from './asset-schemas.ts';
 import { disksOf, SITE_DISK, type Disk } from './disks.ts';
 import { invalid } from '../content/entry-errors.ts';
 import { inWriteQueue, readYaml, writeFileAtomic } from '../storage/files.ts';

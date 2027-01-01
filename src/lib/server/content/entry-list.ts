@@ -1,21 +1,14 @@
 import { json } from '@sveltejs/kit';
 import { z } from 'zod';
 import { PAGES } from '../../admin-path.ts';
-import { can, canSection, type Access } from '../access/access.ts';
+import { can, canSection } from '../access/access.ts';
+import type { Access } from '../access/access-types.ts';
 import { categoriesOf, readBlueprint } from '../blueprints/blueprint-read.ts';
 import type { Collection } from '../storage/collections.ts';
 import { readOrSkip } from '../storage/files.ts';
-import {
-	HOME,
-	listShownEntries,
-	readTree,
-	titleOf,
-	type Entry,
-	type EntryData,
-	type Project,
-} from './entry-files.ts';
+import { HOME, listShownEntries, readTree, titleOf } from './entry-files.ts';
+import type { Entry, EntryData, Project, Versions } from './entry-types.ts';
 import { readAddresses } from './addresses.ts';
-import type { Versions } from './entry-types.ts';
 import type { People } from './review-api.ts';
 import { idOf, listTerms, nameOf } from '../taxonomies/taxonomies.ts';
 import { originOnly, outdatedFields } from './translations.ts';

@@ -90,7 +90,7 @@
 					<RowLink href={hrefOf(row)} class="font-medium">
 						{row.title}
 					</RowLink>
-					<p class="font-mono text-xs text-muted-foreground">{row.path}</p>
+					<Caption verbatim>{row.path}</Caption>
 				</td>
 				<td class="w-1/2 text-muted-foreground">{row.ownerTitle}</td>
 				<td>

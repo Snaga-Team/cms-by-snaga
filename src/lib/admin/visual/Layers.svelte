@@ -455,7 +455,14 @@
 						}}
 					/>
 				{:else}
-					<span class="min-w-0 flex-1 truncate">
+					<!-- The keyboard has Enter for it. -->
+					<!-- svelte-ignore a11y_no_static_element_interactions -->
+					<span
+						class="min-w-0 flex-1 truncate"
+						ondblclick={() => {
+							if (element && mayArrange) structure.renaming = element.path;
+						}}
+					>
 						{row.label}{#if overlay && translation}{` · ${translation.label}`}{/if}
 					</span>
 					{#if translation && (overlay || isIssue)}

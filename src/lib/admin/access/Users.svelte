@@ -154,7 +154,7 @@
 						<p class="font-medium">{labelOf(row)}</p>
 					{/if}
 					{#if row.name && row.email}
-						<p class="font-mono text-xs text-muted-foreground">{row.email}</p>
+						<Caption verbatim>{row.email}</Caption>
 					{/if}
 				</td>
 				<td>

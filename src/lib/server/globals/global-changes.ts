@@ -2,8 +2,8 @@ import { rename, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { stringify } from 'yaml';
 import type { Cleanup } from '../cleanup.ts';
-import type { Access } from '../access/access.ts';
-import type { FieldError } from '../blueprints/blueprint-types.ts';
+import type { Access } from '../access/access-types.ts';
+import type { FieldError } from '../../field-types.ts';
 import { KeyTakenError } from '../content/deleted.ts';
 import {
 	cleanFolders,
@@ -25,8 +25,8 @@ import {
 	requireLocalizable,
 } from '../content/drafts.ts';
 import { InvalidFieldsError, invalid } from '../content/entry-errors.ts';
-import { originOf, serialize, type EntryData, type Project } from '../content/entry-files.ts';
-import type { SeenVersions, Versions } from '../content/entry-types.ts';
+import { originOf, serialize } from '../content/entry-files.ts';
+import type { EntryData, Project, SeenVersions, Versions } from '../content/entry-types.ts';
 import { inWriteQueue, listFiles, readYaml, writeFileAtomic } from '../storage/files.ts';
 import { reviewApply, reviewDeletion } from './global-impact.ts';
 import {

@@ -13,8 +13,7 @@
 	import { tick, untrack } from 'svelte';
 	import { thingOf, PAGES } from '../../admin-path.ts';
 	import type { SignedInData } from '../../server/handle.ts';
-	import type { FoundType } from '../../server/search/search-api.ts';
-	import type { Found, SearchData } from '../../server/search/search-types.ts';
+	import type { FoundType, Found, SearchData } from '../../server/search/search-types.ts';
 	import { api } from '../api.ts';
 	import { clearCache } from '../utilities/clear-cache.ts';
 	import { navigation } from '../navigation.ts';

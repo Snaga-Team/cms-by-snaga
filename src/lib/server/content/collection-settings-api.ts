@@ -1,7 +1,8 @@
 import type { ApiContext } from '../api-context.ts';
 import { json } from '@sveltejs/kit';
 import { PAGES } from '../../admin-path.ts';
-import { can, canSection, type Access } from '../access/access.ts';
+import { can, canSection } from '../access/access.ts';
+import type { Access } from '../access/access-types.ts';
 import { readBlueprint } from '../blueprints/blueprint-read.ts';
 import { listCollections, type Collection } from '../storage/collections.ts';
 import {
@@ -15,7 +16,8 @@ import {
 	saveSettings,
 } from './collection-changes.ts';
 import { InvalidFieldsError } from './entry-errors.ts';
-import { listShownEntries, type Project } from './entry-files.ts';
+import { listShownEntries } from './entry-files.ts';
+import type { Project } from './entry-types.ts';
 import { movedSchema, withRedirects } from '../seo/redirects.ts';
 import { apiError, forbidden, notFound, readBody } from '../responses.ts';
 import type {

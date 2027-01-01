@@ -1,8 +1,7 @@
 import { toast } from 'svelte-sonner';
 import { sorted } from '../../composition.ts';
 import type { AssetRow } from '../../server/assets/assets-types.ts';
-import type { EntryData } from '../../server/content/entry-files.ts';
-import type { SeenVersions } from '../../server/content/entry-types.ts';
+import type { EntryData, SeenVersions } from '../../server/content/entry-types.ts';
 import type { StyleKind } from '../../server/styles/shared-styles.ts';
 import type { StyleReview } from '../../server/styles/style-impact.ts';
 import type { StyleLibrary, VariableView } from '../../server/styles/styles-types.ts';
@@ -308,7 +307,7 @@ export class SharedStyles {
 					const { value, dark, font } =
 						data.value === undefined && one.developer
 							? one.developer
-							: (data as unknown as VariableView);
+							: (data as typeof data & VariableView);
 					return [one.handle, { ...one, title, value, dark, font }];
 				}),
 			),

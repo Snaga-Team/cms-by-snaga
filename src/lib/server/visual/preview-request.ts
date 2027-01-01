@@ -2,7 +2,7 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import type { CompositionNode } from '../../composition.ts';
 import { pathOf } from '../../sites.ts';
 import { PREVIEW } from '../../preview/messages.ts';
-import type { EntryData, EntryRef } from '../content/entry-files.ts';
+import type { EntryData, EntryRef } from '../content/entry-types.ts';
 import type { LiveEntry } from '../content/live-entries.ts';
 import type { SetKind } from '../globals/globals.ts';
 
@@ -32,6 +32,8 @@ export interface PreviewRequest {
 	styles?: ReadonlyMap<string, EntryData> | undefined;
 	/** For a client with a link: the saved draft as visitors will see it, without marks for the editor. */
 	isShared?: boolean;
+	/** Pictures of an old site that an import entry has, by their stand-in name. Only for its preview. */
+	remote?: ReadonlyMap<string, string> | undefined;
 }
 /** Set only while the site answers someone who may see the working copy. */
 const requests = new AsyncLocalStorage<PreviewRequest>();
@@ -70,6 +72,9 @@ export const editedIn = (area: Edit['area'], handle?: string): Edit | undefined 
 		?.edits.find((one) => one.area === area && (handle === undefined || one.handle === handle));
 
 export const styledIn = (): PreviewRequest['styles'] => requests.getStore()?.styles;
+
+/** Pictures of an old site that the preview of an import entry shows, by stand-in name. */
+export const remoteIn = (): PreviewRequest['remote'] => requests.getStore()?.remote;
 
 /** What the preview shows instead of a page, see `demos.ts`. */
 export const demoIn = (): PreviewRequest['demo'] => requests.getStore()?.demo;

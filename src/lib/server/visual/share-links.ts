@@ -7,7 +7,8 @@ import {
 } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { promisify } from 'node:util';
-import type { EntryRef } from '../content/entry-files.ts';
+import type { EntryRef } from '../content/entry-types.ts';
+import { rowAs, rowsAs } from '../storage/rows.ts';
 
 const DAY = 24 * 60 * 60 * 1000;
 const MINUTE = 60 * 1000;
@@ -91,9 +92,8 @@ export function createShareLinks(database: DatabaseSync) {
 	const guesses = new Map<string, number[]>();
 
 	return {
-		// SQLite types a row as a record of values; the table has the columns of `Row`.
 		list: ({ collection, key, locale }: EntryRef): ShareLink[] =>
-			(active.all(collection, key, locale, now()) as unknown as Row[]).map(view),
+			rowsAs<Row>(active.all(collection, key, locale, now())).map(view),
 
 		/** The token is not kept, so the link can be shown only once. */
 		async create(
@@ -137,7 +137,7 @@ export function createShareLinks(database: DatabaseSync) {
 
 		/** Returns what the browser has to keep. `limited`: too many wrong passwords lately. */
 		async unlock(id: string, password: string | undefined) {
-			const row = byId.get(id, now()) as Row | undefined;
+			const row = rowAs<Row>(byId.get(id, now()));
 			if (!row) return 'missing';
 			if (row.password === null) return { pass: passOf(row) };
 			if (password === undefined) return 'locked';
@@ -152,7 +152,7 @@ export function createShareLinks(database: DatabaseSync) {
 
 		/** The link that this browser has opened. Checked at every request. */
 		opened(id: string, pass: string | undefined): ShareLink | undefined {
-			const row = pass === undefined ? undefined : (byId.get(id, now()) as Row | undefined);
+			const row = pass === undefined ? undefined : rowAs<Row>(byId.get(id, now()));
 			if (!row) return undefined;
 			const [given, right] = [Buffer.from(pass!), Buffer.from(passOf(row))];
 			return given.length === right.length && timingSafeEqual(given, right) ? view(row) : undefined;

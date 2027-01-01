@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import type { AdminData } from '../../server/handle.ts';
+	import Caption from './Caption.svelte';
 
 	interface Props {
 		/** Address of another picture, or null for the logo of Snaga. Without it the saved one. */
@@ -16,6 +17,6 @@
 {:else}
 	<span class="inline-flex items-baseline gap-2">
 		<span class="font-display text-xl font-semibold tracking-[-0.04em]">Snaga</span>
-		<span class="font-mono text-xs text-muted-foreground">CMS</span>
+		<Caption verbatim as="span">CMS</Caption>
 	</span>
 {/if}

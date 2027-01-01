@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { setImmediate as nextTurn } from 'node:timers/promises';
-import type { Project } from '../content/entry-files.ts';
+import type { Project } from '../content/entry-types.ts';
 import { listLiveEntries, stampOf, type LiveEntry } from '../content/live-entries.ts';
 import { createLimit } from '../forms/public-forms.ts';
 import { errorLog } from '../log.ts';

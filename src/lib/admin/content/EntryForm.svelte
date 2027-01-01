@@ -9,15 +9,14 @@
 	import { page } from '$app/state';
 	import ArrowUpRight from '@lucide/svelte/icons/arrow-up-right';
 	import { onDestroy, onMount, tick, untrack } from 'svelte';
-	import { toast } from 'svelte-sonner';
 	import { adminPath, thingOf } from '../../admin-path.ts';
 	import { SEO_TAB } from '../../field-types.ts';
 	import type { Gaze } from '../../preview/messages.ts';
-	import type { EntryView, PageSeo } from '../../server/content/content-types.ts';
-	import type { PreviewAddress } from '../../server/visual/preview.ts';
-	import type { ReviewView } from '../../server/content/review-types.ts';
+	import type { EntryView } from '../../server/content/content-types.ts';
 	import { api } from '../api.ts';
 	import { localeName } from './draft-form.svelte.ts';
+	import { PageAnswers } from './page-answers.svelte.ts';
+	import { ReviewRequest } from './review-request.svelte.ts';
 	import { EditorView } from '../visual/editor-view.svelte.ts';
 	import { isDemo } from '../demo.ts';
 	import { getEditorView, setEditorView } from '../utilities/preferences.ts';
@@ -51,7 +50,6 @@
 	import ReviewPanel from './ReviewPanel.svelte';
 	import ShareLink from '../visual/ShareLink.svelte';
 	import SharedAlerts from '../visual/SharedAlerts.svelte';
-	import type { PreviewTarget } from '../visual/SitePreview.svelte';
 	import UndoClash from '../visual/UndoClash.svelte';
 	import StructureDialogs from '../visual/StructureDialogs.svelte';
 	import MenuItem from '../ui/MenuItem.svelte';
@@ -82,9 +80,7 @@
 		},
 	);
 	onDestroy(form.close);
-	const { stored, newer, saving, dirty } = $derived(form);
-	/** The shared copy is at hand, so an action takes the edits of everyone. */
-	const online = $derived(form.ready && form.link === 'open');
+	const { stored, online, newer, saving, dirty } = $derived(form);
 
 	const title = $derived(
 		[form.values.title, form.origin?.title].find(
@@ -94,46 +90,12 @@
 	// A link from the list of uses of a file names the field.
 	onMount(() => void form.focusField(page.url.searchParams.get('field') ?? undefined));
 
-	let review = $state.raw(initially(() => view.review));
-	let requesting = $state(false);
-	let refreshing = $state(false);
-	const outdated = $derived(review !== undefined && review.version !== stored.seen.draft);
-	/** The reviewer is still there, so a newer draft goes to the same person. */
-	const canRefresh = $derived(review?.status === 'pending' && review.reviewerCanDecide);
-	const canRequest = $derived.by(() => {
-		if (!online || newer || saving || refreshing || !(dirty || stored.draft)) return false;
-		if (!review || dirty || outdated) return true;
-		return review.status === 'changes' || !(review.status === 'approved' || canRefresh);
-	});
-
-	const requestLabel = $derived(canRefresh && canRequest ? 'Update request' : 'Request review');
-
-	async function requestReview() {
-		if (dirty && !(await form.save())) return;
-		if (canRefresh) await refreshReview();
-		else requesting = true;
-	}
-
-	/** Sends the saved draft to the same reviewer. The earlier decision ends. */
-	async function refreshReview() {
-		if (!review || refreshing) return;
-		refreshing = true;
-		const result = await api('POST', `${path}/refresh-review`, {
-			locale,
-			seen: stored.seen,
-			id: review.id,
-		});
-		refreshing = false;
-		if (result.ok) {
-			review = result.data.review;
-			toast.success('Review updated', { description: `${review.reviewer} sees the new version.` });
-			return;
-		}
-		if ((result.details as { error?: string } | undefined)?.error === 'review-changed') {
-			review = (result.details as { review?: ReviewView }).review;
-		}
-		toast.error('The review was not updated', { description: result.message });
-	}
+	const review = new ReviewRequest(
+		form,
+		initially(() => path),
+		locale,
+		initially(() => view.review),
+	);
 
 	let publishing = $state(false);
 	const canPublish = $derived(online && !newer && (dirty || stored.draft !== undefined));
@@ -278,7 +240,7 @@
 		void goto(`?${new URLSearchParams({ locale: next, field: handle })}`);
 	}
 	/** The page is asked for again when a shared style on it changes. */
-	const shared = new SharedStyles(user, () => void locate());
+	const shared = new SharedStyles(user, () => void answers.locate());
 	onDestroy(shared.close);
 	$effect(() => {
 		if (isVisual && may.design) untrack(() => void shared.load());
@@ -299,35 +261,20 @@
 		// The fields are in this very form.
 		entryHref: () => undefined,
 	});
-	let target = $state.raw<PreviewTarget>();
-	let shownCopy = -1;
-	/** Any edit can change the address, so it is asked for together with every refresh. */
-	async function locate(copy = form.synced) {
-		const query = new URLSearchParams({ locale });
-		const result = await api('GET', `${path}/preview?${query}`);
-		if (copy < shownCopy) return;
-		shownCopy = copy;
-		if (result.ok) target = result.data;
-		// Without a connection the page stays as it is, and the next answer refreshes it.
-		else target ??= 'unavailable';
-	}
+	const answers = new PageAnswers(
+		form,
+		initially(() => path),
+		locale,
+	);
+	const { target, seo } = $derived(answers);
 	$effect(() => {
-		const copy = form.synced;
-		if (seesPage || menuOpen) untrack(() => void locate(copy));
+		void form.synced;
+		if (seesPage || menuOpen) untrack(() => void answers.locate());
 	});
 
-	let seo = $state.raw<PageSeo>();
-	let shownSeo = -1;
-	/** Without a text of its own the page follows its other fields and the settings of the site. */
-	async function describe(copy: number) {
-		const result = await api('GET', `${path}/seo?${new URLSearchParams({ locale })}`);
-		if (!result.ok || copy < shownSeo) return;
-		shownSeo = copy;
-		seo = result.data;
-	}
 	$effect(() => {
-		const copy = form.synced;
-		if (form.tab === SEO_TAB) untrack(() => void describe(copy));
+		void form.synced;
+		if (form.tab === SEO_TAB) untrack(() => void answers.describe());
 	});
 
 	/** What is left of this translation. For the origin, the list of the languages. */
@@ -364,10 +311,7 @@
 		gaze = next;
 		form.present({ width });
 	}}
-	onretry={() => {
-		target = undefined;
-		void locate();
-	}}
+	onretry={answers.retry}
 	main={{ onfocusin: onfocus, onfocusout: () => form.focus(undefined) }}
 >
 	{#snippet header()}
@@ -420,7 +364,7 @@
 						</span>
 					</Button>
 				{:else if may.edit}
-					<Button onclick={requestReview} disabled={!canRequest}>{requestLabel}</Button>
+					<Button onclick={review.request} disabled={!review.canRequest}>{review.label}</Button>
 				{/if}
 				{#if may.edit || may.remove || mayUnpublish}
 					<ActionsMenu label="More actions" variant="outline" id="more-actions" contentClass="w-56">
@@ -481,7 +425,10 @@
 	{#snippet badges()}
 		<div class="flex flex-wrap gap-2">
 			{#if stored.state}
-				{#if review?.status === 'pending'}<StatusBadge status={stored.state} inReview />{/if}
+				{#if review.current?.status === 'pending'}<StatusBadge
+						status={stored.state}
+						inReview
+					/>{/if}
 				<StatusBadge status={stored.state} />
 			{/if}
 		</div>
@@ -501,16 +448,16 @@
 	{#snippet aside()}
 		{#if checking}{@render checks()}{/if}
 		<DraftPanels {form}>
-			{#if review}
+			{#if review.current}
 				<ReviewPanel
-					{review}
+					review={review.current}
 					{path}
 					{locale}
 					fields={blueprint}
 					{stored}
 					names={form.names}
 					onreview={(next) => {
-						review = next;
+						review.current = next;
 						// The panel with the pressed button is gone.
 						if (!next) document.getElementById('publishing')?.focus();
 					}}
@@ -548,10 +495,10 @@
 				<Button
 					variant="outline"
 					class="mt-3 w-full"
-					onclick={requestReview}
-					disabled={!canRequest}
+					onclick={review.request}
+					disabled={!review.canRequest}
 				>
-					{requestLabel}
+					{review.label}
 				</Button>
 			{/if}
 			<Caption as="h3" tracked class="mt-6 outline-none" id="localization" tabindex={-1}>
@@ -657,25 +604,25 @@
 		labelOf={form.labelOf}
 		fields={blueprint}
 		{stored}
-		{review}
+		review={review.current}
 		onrefresh={form.refresh}
 		onpublished={(done) => {
-			if (done.includes(locale)) review = undefined;
+			if (done.includes(locale)) review.current = undefined;
 			void refreshLocales();
 		}}
-		onrefreshreview={refreshReview}
+		onrefreshreview={review.refresh}
 		onissue={(handle) => void goToIssue(handle)}
 		onerrors={(found) => (form.errors = found)}
 	/>
 {/if}
-{#if requesting}
+{#if review.choosing}
 	<RequestReview
-		bind:open={requesting}
+		bind:open={review.choosing}
 		{path}
 		{locale}
 		{title}
 		{stored}
-		onreview={(next) => (review = next)}
+		onreview={(next) => (review.current = next)}
 	/>
 {/if}
 <ChangeEntries

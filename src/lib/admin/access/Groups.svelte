@@ -81,7 +81,7 @@
 					<RowLink href="/admin/roles/groups/{row.handle}" class="font-medium">
 						{row.name}
 					</RowLink>
-					<p class="font-mono text-xs text-muted-foreground">{row.handle}</p>
+					<Caption verbatim>{row.handle}</Caption>
 				</td>
 				<td>{row.users}</td>
 				<td class="text-muted-foreground">{row.roles.join(', ') || '—'}</td>

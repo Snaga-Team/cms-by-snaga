@@ -14,9 +14,8 @@ import {
 	listShownEntries,
 	serialize,
 	titleOf,
-	type EntryData,
-	type EntryRef,
 } from '../content/entry-files.ts';
+import type { EntryData, EntryRef } from '../content/entry-types.ts';
 import { readPublic, readYaml, readYamlCached, writeAll, type FileEdit } from '../storage/files.ts';
 import {
 	GLOBAL_SETS,

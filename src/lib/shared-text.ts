@@ -3,7 +3,7 @@ import type { Field } from './server/blueprints/blueprint-schema.ts';
 import {
 	isRichText,
 	richTextProblem,
-	textOf,
+	isBlankText,
 	type RichText,
 	type RichTextNode,
 } from './rich-text.ts';
@@ -166,7 +166,7 @@ export class SharedText {
 		if (this.kind === 'plain') return this.doc.getText(NAME).toString() || undefined;
 		const content = fromShared(this.doc.getXmlFragment(NAME)).map(cleanNode);
 		const value: RichText = { type: 'doc', content };
-		return textOf(value) === '' ? undefined : value;
+		return isBlankText(value) ? undefined : value;
 	}
 	/** `base` itself while nobody changed it: a file edited by hand may say the same differently. */
 	valueOver(base: unknown): unknown {

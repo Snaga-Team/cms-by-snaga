@@ -1,17 +1,13 @@
 import { createHash } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
-import { can, canSection, type Access } from '../access/access.ts';
+import { can, canSection } from '../access/access.ts';
+import type { Access } from '../access/access-types.ts';
 import { isEmpty } from '../blueprints/field-checks.ts';
 import { listCollections } from '../storage/collections.ts';
 import { checkComplete } from '../content/publishing.ts';
-import {
-	listShownEntries,
-	originOf,
-	type EntryData,
-	type Project,
-} from '../content/entry-files.ts';
+import { listShownEntries, originOf } from '../content/entry-files.ts';
+import type { EntryData, Project, Versions } from '../content/entry-types.ts';
 import { listLiveEntries } from '../content/live-entries.ts';
-import type { Versions } from '../content/entry-types.ts';
 import { dataOf, listVersions, liveOf, shownIn, type GlobalSet, type SetKind } from './globals.ts';
 import { nameOf, readTermPages } from '../taxonomies/taxonomies.ts';
 import { originOnly } from '../content/translations.ts';

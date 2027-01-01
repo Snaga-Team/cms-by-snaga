@@ -2,7 +2,8 @@ import { randomBytes } from 'node:crypto';
 import { stringify } from 'yaml';
 import { z } from 'zod';
 import { assetIdPattern } from '../../asset-types.ts';
-import { assetSchema, openStore, versionsFolder, type Asset } from './assets.ts';
+import { openStore, versionsFolder } from './assets.ts';
+import { assetSchema, type Asset } from './asset-schemas.ts';
 import type { Disk } from './disks.ts';
 import { errorLog } from '../log.ts';
 

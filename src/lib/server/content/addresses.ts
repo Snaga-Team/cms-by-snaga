@@ -2,21 +2,12 @@ import { PAGES } from '../../admin-path.ts';
 import { addressOn } from '../../sites.ts';
 import { readBlueprint } from '../blueprints/blueprint-read.ts';
 import { listCollections, routeAddress, toPath, type Collection } from '../storage/collections.ts';
-import { readYamlCached } from '../storage/files.ts';
+import { readOrSkip, readYamlCached } from '../storage/files.ts';
 import { readTermPages } from '../taxonomies/taxonomies.ts';
 import { originOnly } from './translations.ts';
 import { ancestorsOf, type Tree } from './tree.ts';
-import {
-	type Entry,
-	type EntryData,
-	type EntryRef,
-	HOME,
-	type Project,
-	listEntries,
-	readTree,
-	sameRef,
-	titleOf,
-} from './entry-files.ts';
+import { HOME, listEntries, readTree, sameRef, titleOf } from './entry-files.ts';
+import type { Entry, EntryData, EntryRef, Project } from './entry-types.ts';
 import { AddressTakenError } from './entry-errors.ts';
 
 /** A translation without a slug of its own has the one of the origin. */
@@ -108,19 +99,33 @@ interface AddressEffect {
 	cutOff: { page: Entry; above: Entry | undefined } | undefined;
 }
 
-/** Looks at the whole site: a page can take nested ones along, and they can meet any entry. */
+/** Instead of all files of the site, for a change of one entry that is only looked at. */
+export interface KnownPlaces {
+	/** All that the change can move: `listNearEntries`. */
+	entries: Entry[];
+	/** Live entries at an address, without `entries`. */
+	holdersOf: (address: string) => Promise<readonly EntryRef[]>;
+}
+
+/**
+ * Looks at the whole site: a page can take nested ones along, and they can meet any entry. Stops at
+ * a file that cannot be read, but not with `known`.
+ */
 export async function checkAddresses(
 	project: Project,
 	{ tree, entry: changed, deleted }: AddressChange,
+	known?: KnownPlaces,
 ): Promise<AddressEffect> {
 	const { root } = project;
+	const read = known ? readOrSkip : readYamlCached;
 	const moved: MovedEntry[] = [];
 	const holders = new Map<string, EntryRef[]>();
 	let cutOff: AddressEffect['cutOff'];
 	for (const collection of await listCollections(root)) {
 		if (!collection.route) continue;
 		const { handle } = collection;
-		const before = await listEntries(root, handle);
+		if (known && handle !== changed?.ref.collection) continue;
+		const before = known?.entries ?? (await listEntries(root, handle));
 		const after = before.filter(
 			(entry) => deleted?.collection !== handle || entry.key !== deleted.key,
 		);
@@ -131,24 +136,26 @@ export async function checkAddresses(
 			const file = live && { data: live, version: '', modified: 0 };
 			after.splice(at < 0 ? after.length : at, 1, file ? { ...rest, live: file } : rest);
 		}
-		const old = await readAddresses(project, collection, undefined, before);
-		const next = await readAddresses(project, collection, tree, after);
-		const known = new Map(before.map((entry) => [`${entry.key}.${entry.locale}`, entry]));
+		const old = await readAddresses(project, collection, undefined, before, read);
+		const next = await readAddresses(project, collection, tree, after, read);
+		const earlier = new Map(before.map((entry) => [`${entry.key}.${entry.locale}`, entry]));
 		for (const entry of after) {
 			if (!entry.live) continue;
 			const { key, locale } = entry;
 			const ref = { collection: handle, key, locale };
 			const address = next.live(ref, entry.live.data.slug);
-			const was = known.get(`${key}.${locale}`)?.live;
+			const was = earlier.get(`${key}.${locale}`)?.live;
 			const isChanged = changed !== undefined && sameRef(changed.ref, ref);
 			const previous = was && old.live(ref, was.data.slug);
 			if (address === undefined) {
 				// A page that had no address before is not the business of this change.
 				if (handle !== PAGES || !(isChanged || previous)) continue;
-				const above = ancestorsOf(tree ?? (await readTree(root, readYamlCached)).tree, key)
+				const line = ancestorsOf(tree ?? (await readTree(root, read)).tree, key)
 					.reverse()
-					.map((k) => after.find((page) => page.key === k && page.locale === locale))
-					.find((page) => !page?.live);
+					.map((k) => after.find((page) => page.key === k && page.locale === locale));
+				const above = line.find((page) => !page?.live);
+				// The page above has an address, but its file cannot be read.
+				if (line.every((page) => page?.live) && line.some((page) => page?.broken)) continue;
 				cutOff ??= { page: entry, above };
 				continue;
 			}
@@ -158,7 +165,8 @@ export async function checkAddresses(
 	}
 	const terms = await readTermPages(root, project.config);
 	let taken: AddressTakenError | undefined;
-	for (const [address, refs] of holders) {
+	for (const [address, own] of holders) {
+		const refs = known ? [...own, ...(await known.holdersOf(address))] : own;
 		// The one that does not move was there first.
 		const mover = refs.find((ref) => moved.some((m) => sameRef(m, ref)));
 		if (taken || !mover) continue;
@@ -178,3 +186,7 @@ export const cutOffMessage = (
 	above
 		? `Publish “${titleOf(above)}” (${locale.toUpperCase()}) first: “${titleOf(page)}” is under it`
 		: `A page above “${titleOf(page)}” has no ${locale.toUpperCase()} version yet`;
+
+/** Whether a reason is one of `cutOffMessage`: the page waits for the one above it. */
+export const isCutOffMessage = (message: string): boolean =>
+	/^(Publish “.*” \([A-Z-]+\) first: |A page above “)/.test(message);

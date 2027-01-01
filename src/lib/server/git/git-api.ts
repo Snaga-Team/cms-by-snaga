@@ -2,7 +2,8 @@ import type { ApiContext } from '../api-context.ts';
 import { json } from '@sveltejs/kit';
 import { z } from 'zod';
 import { PAGES } from '../../admin-path.ts';
-import { can, canSection, canSettings, canTeam, type Access } from '../access/access.ts';
+import { can, canSection, canSettings, canTeam } from '../access/access.ts';
+import type { Access } from '../access/access-types.ts';
 import { TREE_PATH } from '../content/entry-files.ts';
 import {
 	commitFiles,

@@ -12,7 +12,7 @@ import {
 } from '../../translated-page.ts';
 import { isEmpty } from '../blueprints/field-checks.ts';
 import { type Blueprint, type Field } from '../blueprints/blueprint-schema.ts';
-import type { EntryData } from './entry-files.ts';
+import type { EntryData } from './entry-types.ts';
 
 /**
  * Kept by the CMS in the file of a translation: for each translated field, the value of the origin

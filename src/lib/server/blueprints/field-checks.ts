@@ -1,6 +1,12 @@
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
-import { assetIdPattern, assetProblem, assetUses, type AssetUse } from '../../asset-types.ts';
+import {
+	assetIdPattern,
+	assetProblem,
+	assetUses,
+	isImage,
+	type AssetUse,
+} from '../../asset-types.ts';
 import {
 	compositionErrors,
 	compositionProblem,
@@ -27,6 +33,8 @@ import { formIdPattern } from '../../form-fields.ts';
 import { matchesPattern } from './pattern.ts';
 import {
 	extraFeatures,
+	imagesIn,
+	isBlankText,
 	isRichText,
 	richTextFeatures,
 	richTextProblem,
@@ -34,10 +42,10 @@ import {
 } from '../../rich-text.ts';
 import { formInside, isStructure, isValues, startValue, valuesInside } from '../../structure.ts';
 import { termIdPattern, termIds, type TermUse } from '../../taxonomy.ts';
-import type { Asset } from '../assets/assets.ts';
+import type { Asset } from '../assets/asset-schemas.ts';
 import type { Term } from '../taxonomies/taxonomies.ts';
 import { styleErrors } from '../styles/styles.ts';
-import type { FieldError } from './blueprint-types.ts';
+import type { FieldError } from '../../field-types.ts';
 import {
 	type Blueprint,
 	type Field,
@@ -54,7 +62,7 @@ export const isEmpty = (value: unknown): boolean =>
 	(typeof value === 'string' && value.trim() === '') ||
 	(Array.isArray(value) && value.length === 0) ||
 	(isRichText(value)
-		? textOf(value) === ''
+		? isBlankText(value)
 		: // A group with nothing in it. A row of a repeater counts even when it is empty.
 			isValues(value) && Object.values(value).every(isEmpty));
 
@@ -285,6 +293,10 @@ function ruleError(field: Field, value: unknown, mentioned: Mentioned): string |
 			const extra = extraFeatures(value, field.allow ?? richTextFeatures);
 			if (extra.length > 0) {
 				return `${label} has formatting that is not allowed here: ${extra.join(', ').replaceAll('_', ' ')}`;
+			}
+			for (const { asset } of imagesIn(value)) {
+				const file = mentioned.files.get(asset);
+				if (file && !isImage(file.type)) return `${label}: ${file.name} is not an image`;
 			}
 			return lengthError(label, textOf(value), field);
 		}

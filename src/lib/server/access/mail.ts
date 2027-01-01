@@ -113,6 +113,18 @@ export const reviewRequestMail = (
 	footer: `You get this because you can publish in ${entry.collection}.`,
 });
 
+/** One for the whole import, not one for each entry. */
+export const importReviewMail = (
+	{ requester, amount, collection }: { requester: string; amount: number; collection: string },
+	link: string,
+): Mail => ({
+	subject: `${amount} imported entries are ready for review`,
+	heading: `${amount} imported entries are ready for review`,
+	text: `${requester} imported entries into ${collection} and sent them for your review.`,
+	action: { label: 'Open entries', href: link },
+	footer: `You get this because you can publish in ${collection}.`,
+});
+
 /** Says that there is one, not what is in it: mailboxes are no place for personal data. */
 export const submissionMail = (
 	{ form, page, submitted }: { form: string; page: string; submitted: string },

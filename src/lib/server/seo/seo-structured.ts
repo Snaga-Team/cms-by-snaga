@@ -5,7 +5,7 @@ import { findSchema, siteSchemas, type PropertyKind } from '../../schema-config.
 import { siteSchemaNames } from '../../schema-names.ts';
 import type { Field } from '../blueprints/blueprint-schema.ts';
 import type { LiveValues } from '../content/live-entries.ts';
-import type { Project } from '../content/entry-files.ts';
+import type { Project } from '../content/entry-types.ts';
 import { findGlobal, GLOBAL_SETS } from '../globals/globals.ts';
 import { addressOfFile } from '../assets/public-assets.ts';
 import { findLink } from '../content/public-relations.ts';

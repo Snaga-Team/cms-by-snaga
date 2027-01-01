@@ -4,13 +4,13 @@ import { z } from 'zod';
 import { assetIdPattern, assetUses } from '../../asset-types.ts';
 import { imagePreviews, isIndexSetting } from '../../indexing.ts';
 import { isSiteSchema } from '../../schema-names.ts';
-import { canSection, canSeo, type Access } from '../access/access.ts';
+import { canSection, canSeo } from '../access/access.ts';
+import type { Access, AccountSource } from '../access/access-types.ts';
 import { toRow } from '../assets/asset-answers.ts';
 import { findAssets } from '../assets/assets.ts';
-import type { Auth } from '../access/auth.ts';
 import { assetIdsIn } from '../blueprints/references-in.ts';
 import { InvalidFieldsError } from '../content/entry-errors.ts';
-import { type Project } from '../content/entry-files.ts';
+import type { Project } from '../content/entry-types.ts';
 import { FileChangedError } from '../storage/files.ts';
 import { NotEditorError, useLease } from '../templates/leases.ts';
 import {
@@ -19,10 +19,10 @@ import {
 	listRedirects,
 	RedirectChangedError,
 	RedirectNotFoundError,
-	redirectStatuses,
 	saveRedirect,
 	versionOf,
 } from './redirects.ts';
+import { redirectStatuses } from './redirect-schemas.ts';
 import type { RedirectView } from './redirects-types.ts';
 import {
 	applySeo,
@@ -43,21 +43,14 @@ import {
 } from './seo-defaults-api.ts';
 import { showSchemaSources, showSiteSchema } from './schema-sources.ts';
 import { showPreview } from './seo-preview.ts';
-import {
-	DEFAULT_TITLE,
-	readSeo,
-	seoTexts,
-	serializeSeo,
-	socialImageSchema,
-	xCards,
-	type SeoText,
-} from './seo-settings.ts';
+import { DEFAULT_TITLE, readSeo, serializeSeo, socialImageSchema } from './seo-settings.ts';
+import { seoTexts, xCards, type SeoText } from './seo-options.ts';
 import { describePages } from './seo.ts';
 import { listVariables } from './seo-variables.ts';
 import type { SeoOwner } from './seo-types.ts';
 import { isIndexingLocked, ownerId, showRobots, visibilityOf } from './site-index.ts';
 import { outdatedTexts, textsOf } from '../taxonomies/taxonomies.ts';
-import { leaseSchema, showLease } from '../templates/templates-api.ts';
+import { leaseSchema, showLease } from '../templates/lease-answers.ts';
 import { apiError, diskError, forbidden, notFound, readBody } from '../responses.ts';
 import type {
 	PageChoice,
@@ -170,7 +163,7 @@ export async function handleSeoApi({
 	path,
 	query,
 }: Pick<ApiContext, 'project' | 'access' | 'userId' | 'request' | 'path' | 'query'> & {
-	auth: Pick<Auth, 'account'>;
+	auth: AccountSource;
 }): Promise<Response> {
 	if (!canSeo(access, 'view')) return notFound();
 	if (path === 'seo/redirects') return handleRedirectsApi(project, access, request);
@@ -270,7 +263,7 @@ async function handleRedirectsApi(project: Project, access: Access, request: Req
 
 async function readSettings(
 	project: Project,
-	people: Pick<Auth, 'account'>,
+	people: AccountSource,
 	access: Access,
 	siteUrl: string,
 ): Promise<SeoSettingsView> {
@@ -347,7 +340,7 @@ async function readSettings(
 
 async function handleSettingsApi(
 	project: Project,
-	people: Pick<Auth, 'account'>,
+	people: AccountSource,
 	access: Access,
 	userId: string,
 	request: Request,

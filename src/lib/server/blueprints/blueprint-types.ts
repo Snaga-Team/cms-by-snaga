@@ -4,11 +4,10 @@ import type {
 	OwnerArea,
 	RawFieldset,
 } from '../../blueprint-draft.ts';
-import type { Tab } from '../../field-types.ts';
+import type { Tab, FieldError } from '../../field-types.ts';
 import type { Field } from './blueprint-schema.ts';
-import type { TermName } from '../content/content-types.ts';
+import type { TermName, FormName, RelatedChoices } from '../content/related-types.ts';
 import type { Consumer, FieldsetUse } from './fieldsets-types.ts';
-import type { FormName, RelatedChoices } from '../content/related-types.ts';
 import type { SchemaChange, UnusedValues } from './schema-changes-types.ts';
 
 export interface BlueprintRow {
@@ -110,13 +109,4 @@ export interface BlueprintCheck extends RelatedChoices {
 	/** What would stop publishing `values`. */
 	valueErrors: FieldError[];
 	choices: Record<string, TermName[]> | undefined;
-}
-
-export interface FieldError {
-	handle: string;
-	message: string;
-	/** For an element of a page: its property, which `handle` does not name. */
-	prop?: string;
-	/** The mistake is in where the value comes from. */
-	isBinding?: boolean;
 }

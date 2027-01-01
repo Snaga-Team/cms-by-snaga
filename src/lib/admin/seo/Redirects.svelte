@@ -27,9 +27,10 @@
 		active: 'Active',
 		disabled: 'Disabled',
 		missing: 'No destination',
+		waiting: 'Waiting for publish',
 		occupied: 'Address in use',
 	};
-	const sources = { manual: 'Manual', automatic: 'Automatic' };
+	const sources = { manual: 'Manual', automatic: 'Automatic', import: 'Import' };
 	const optionsOf = (labels: Record<string, string>) =>
 		Object.entries(labels).map(([value, label]) => ({ value, label }));
 

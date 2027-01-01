@@ -10,31 +10,49 @@ interface Options {
 	onend: () => void;
 }
 
+/** Returns what shows it again. The site may change its other styles meanwhile. */
+function hide({ style }: HTMLElement): () => void {
+	const [value, priority] = [
+		style.getPropertyValue('display'),
+		style.getPropertyPriority('display'),
+	];
+	style.setProperty('display', 'none', 'important');
+	return () => style.setProperty('display', value, priority);
+}
+
 /**
  * Typing right on the page. What the site has rendered waits aside, still connected to the site, so
  * a refresh during the typing changes it there and not under the cursor.
+ *
+ * A formatted text comes from `{@html}`, which can write into the element itself. Its editor would
+ * take that for typing, so it stands in a copy of the element, and the element waits hidden.
  */
 export class Writing {
+	/** Where the person types. */
 	readonly place: HTMLElement;
 	readonly isRich: boolean;
 	readonly #options: Options;
 	readonly #rendered = document.createDocumentFragment();
 	readonly #attributes: [string, string][];
 	readonly #ending = new AbortController();
+	#showAgain: (() => void) | undefined;
 	#changed = false;
 
 	constructor(options: Options) {
 		const { place, isRich } = options;
-		this.place = place;
+		this.place = isRich ? (place.cloneNode(false) as HTMLElement) : place;
 		this.isRich = isRich;
 		this.#options = options;
 		this.#attributes = [...place.attributes].map(({ name, value }) => [name, value]);
-		const text = place.textContent ?? '';
-		this.#rendered.append(...place.childNodes);
 		if (isRich) {
-			place.setAttribute(WRITING_MARK, '');
+			this.place.setAttribute(WRITING_MARK, '');
+			this.#showAgain = hide(place);
+			// Before it, so that it is the first one between the marks of the element.
+			place.before(this.place);
 			return;
 		}
+		const text = place.textContent ?? '';
+		this.#rendered.append(...place.childNodes);
 		place.textContent = text;
 		place.setAttribute('contenteditable', 'plaintext-only');
 		// Otherwise a browser types special spaces instead of the usual ones.
@@ -72,6 +90,12 @@ export class Writing {
 	}
 	/** Gives the place back to the site, with everything that has come meanwhile. */
 	restore() {
+		if (this.#showAgain) {
+			this.place.remove();
+			this.#showAgain();
+			this.#showAgain = undefined;
+			return;
+		}
 		if (!this.#rendered.hasChildNodes()) return;
 		this.#reset();
 		this.place.replaceChildren(this.#rendered);

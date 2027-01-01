@@ -2,7 +2,8 @@ import { createHash } from 'node:crypto';
 import { json } from '@sveltejs/kit';
 import { z } from 'zod';
 import { addressOf, answerText, labelsOf, mainOf } from '../../submission-text.ts';
-import { canSection, canSubmissions, type Access } from '../access/access.ts';
+import { canSection, canSubmissions } from '../access/access.ts';
+import type { Access } from '../access/access-types.ts';
 import { startOfPeriod } from '../dashboard/periods.ts';
 import { findDates } from '../settings/branding.ts';
 import { deliver, recipientsOf } from './deliveries.ts';
@@ -10,6 +11,7 @@ import { listDeletedForms, listForms, type Form } from './forms.ts';
 import type { Mailer } from '../access/mail.ts';
 import { apiError, forbidden, notFound, readBody } from '../responses.ts';
 import { toCsv } from './submissions-csv.ts';
+import { csvResponse } from '../csv.ts';
 import type { Delivery, Submission, Submissions } from './submissions.ts';
 import type {
 	DeliveryState,
@@ -163,13 +165,7 @@ export async function handleSubmissionsApi(
 				'Some submissions were deleted meanwhile. Export them again.',
 			);
 		}
-		return new Response(toCsv(form.fields, labels, submissions), {
-			headers: {
-				'content-type': 'text/csv; charset=utf-8',
-				'content-disposition': `attachment; filename="${form.handle}-submissions.csv"`,
-				'cache-control': 'no-store',
-			},
-		});
+		return csvResponse(`${form.handle}-submissions.csv`, toCsv(form.fields, labels, submissions));
 	}
 
 	const submission = store.get(form.id, id);

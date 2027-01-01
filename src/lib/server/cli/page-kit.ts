@@ -4,7 +4,7 @@ import { ROOT } from '../../styles.ts';
 import { listContainers, readLibrary } from '../assets/assets.ts';
 import { DiskError } from '../assets/s3.ts';
 import type { Field } from '../blueprints/blueprint-schema.ts';
-import type { Project } from '../content/entry-files.ts';
+import type { Project } from '../content/entry-types.ts';
 import { listSets } from '../globals/globals.ts';
 import { readShared } from '../styles/shared-styles.ts';
 import { SECTIONS_KIND } from '../templates/templates.ts';

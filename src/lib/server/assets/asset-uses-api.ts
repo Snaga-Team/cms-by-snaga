@@ -2,7 +2,8 @@ import { readFile } from 'node:fs/promises';
 import { json } from '@sveltejs/kit';
 import { z } from 'zod';
 import { assetIdPattern, assetTypes, isFont } from '../../asset-types.ts';
-import { canSection, type Access } from '../access/access.ts';
+import { canSection } from '../access/access.ts';
+import type { Access } from '../access/access-types.ts';
 import {
 	AssetNotFoundError,
 	deleteAsset,
@@ -14,10 +15,11 @@ import {
 } from './asset-changes.ts';
 import { handleAssetImageApi, isImageAction } from './asset-images-api.ts';
 import { toRow, uploadError } from './asset-answers.ts';
-import { findAssets, listContainers, localOriginal, type Asset, type Container } from './assets.ts';
+import { findAssets, listContainers, localOriginal } from './assets.ts';
+import type { Asset, Container } from './asset-schemas.ts';
 import { DamagedFileError, hashPattern } from './images.ts';
 import { swapReference } from '../blueprints/references-in.ts';
-import type { EntryData, Project } from '../content/entry-files.ts';
+import type { EntryData, Project } from '../content/entry-types.ts';
 import { inWriteQueue } from '../storage/files.ts';
 import { DoesNotFitError, findReferences, rewriteReferences, toAsset } from './references.ts';
 import { diskError, forbidden, notFound, readBody } from '../responses.ts';

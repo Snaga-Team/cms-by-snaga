@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { SEO, SETTINGS, THEME } from '../../admin-path.ts';
-import { can, canSection, canSeo, type Access } from '../access/access.ts';
+import { can, canSection, canSeo } from '../access/access.ts';
+import type { Access } from '../access/access-types.ts';
 import { readBlueprint } from '../blueprints/blueprint-read.ts';
 import { listCollections } from '../storage/collections.ts';
 import { NotAllowedError } from '../content/deleted-api.ts';

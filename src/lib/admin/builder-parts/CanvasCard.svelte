@@ -1,6 +1,7 @@
 <script lang="ts">
 	import GripVertical from '@lucide/svelte/icons/grip-vertical';
 	import type { Component, Snippet } from 'svelte';
+	import Caption from '../ui/Caption.svelte';
 	import RowButton from '../ui/RowButton.svelte';
 
 	/** A field in the canvas of a builder, with the handle that moves it. */
@@ -121,9 +122,9 @@
 		<Icon class="size-4 shrink-0" aria-hidden="true" />
 		<span class="min-w-0 flex-1">
 			<span class="block truncate font-medium">{title}</span>
-			<span class="block truncate font-mono text-xs text-muted-foreground">
+			<Caption verbatim as="span" class="block truncate">
 				{handle || 'no handle'}
-			</span>
+			</Caption>
 		</span>
 		<span
 			class="flex shrink-0 items-center gap-2 text-muted-foreground *:[svg]:size-4"

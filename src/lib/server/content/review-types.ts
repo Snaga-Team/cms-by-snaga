@@ -1,4 +1,4 @@
-import type { EntryData } from './entry-files.ts';
+import type { EntryData } from './entry-types.ts';
 import type { ReviewStatus } from './reviews-types.ts';
 
 export interface ReviewView {

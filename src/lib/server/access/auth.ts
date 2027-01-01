@@ -1,3 +1,4 @@
+import type { Session } from './access-types.ts';
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { chmod, mkdir } from 'node:fs/promises';
 import { dirname } from 'node:path';
@@ -46,28 +47,6 @@ const SESSION_PATHS = new Set(['/two-factor/disable', '/passkey/generate-registe
 
 const digest = (text: string) => createHash('sha256').update(text).digest();
 
-export interface User {
-	id: string;
-	name: string;
-	email: string;
-	roles: string[];
-}
-
-export interface Session {
-	id: string;
-	user: User;
-	/** Set when the session was prolonged: the browser needs the new expiry date. */
-	setCookie: string[];
-}
-
-export interface Account extends User {
-	disabled: boolean;
-	lastLogin: string | undefined;
-}
-
-/** `last-admin`: refused, because nobody could manage the project afterwards. */
-export type AccountChange = 'done' | 'missing' | 'last-admin';
-
 export type Auth = Awaited<ReturnType<typeof createAuth>>;
 
 /**
@@ -83,7 +62,8 @@ export async function createAuth(
 	sso?: SsoSignInSettings,
 ) {
 	await mkdir(dirname(file), { recursive: true, mode: 0o700 });
-	const database = new DatabaseSync(file);
+	// `cms import` can write at the same time.
+	const database = new DatabaseSync(file, { timeout: 5000 });
 	await chmod(file, 0o600);
 
 	const auth = createBetterAuth({

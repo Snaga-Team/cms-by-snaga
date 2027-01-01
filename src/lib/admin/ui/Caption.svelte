@@ -5,11 +5,17 @@
 		/** Letters stand further apart. */
 		tracked?: boolean;
 		tone?: keyof typeof tones;
+		/** Letters stay as they are written: a handle, a path, an email. */
+		verbatim?: boolean;
 	}
 
 	/** For what cannot be a `Caption`: a button, a link, a row of cells. */
-	export const captionClass = ({ tracked = false, tone = 'muted' }: CaptionStyle = {}) =>
-		['font-mono text-xs uppercase', tracked && 'tracking-wide', tones[tone]]
+	export const captionClass = ({
+		tracked = false,
+		tone = 'muted',
+		verbatim = false,
+	}: CaptionStyle = {}) =>
+		['font-mono text-xs', !verbatim && 'uppercase', tracked && 'tracking-wide', tones[tone]]
 			.filter(Boolean)
 			.join(' ');
 </script>
@@ -25,9 +31,9 @@
 			scope?: 'rowgroup';
 		};
 
-	let { as = 'p', tracked, tone, class: className, children, ...rest }: Props = $props();
+	let { as = 'p', tracked, tone, verbatim, class: className, children, ...rest }: Props = $props();
 </script>
 
-<svelte:element this={as} {...rest} class={[captionClass({ tracked, tone }), className]}>
+<svelte:element this={as} {...rest} class={[captionClass({ tracked, tone, verbatim }), className]}>
 	{@render children?.()}
 </svelte:element>

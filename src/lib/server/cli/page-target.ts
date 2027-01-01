@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { PAGES } from '../../admin-path.ts';
 import type { Field } from '../blueprints/blueprint-schema.ts';
 import { readBlueprint } from '../blueprints/blueprint-read.ts';
-import type { Access } from '../access/access.ts';
+import type { Access } from '../access/access-types.ts';
 import { createEntry, saveDraft } from '../content/drafts.ts';
 import {
 	entryPath,
@@ -12,10 +12,8 @@ import {
 	originOf,
 	parseEntryFileName,
 	TREE_PATH,
-	type EntryData,
-	type Project,
 } from '../content/entry-files.ts';
-import type { SeenVersions, Versions } from '../content/entry-types.ts';
+import type { EntryData, Project, SeenVersions, Versions } from '../content/entry-types.ts';
 import { publishEntry } from '../content/publishing.ts';
 import { readSet, valuesPath } from '../globals/globals.ts';
 import { listCollections } from '../storage/collections.ts';

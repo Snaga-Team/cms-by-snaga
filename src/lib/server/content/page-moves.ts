@@ -2,14 +2,8 @@ import { PAGES } from '../../admin-path.ts';
 import { inWriteQueue } from '../storage/files.ts';
 import { placePage } from './tree.ts';
 import { EntryNotFoundError, PageError, TreeChangedError } from './entry-errors.ts';
-import {
-	type EntryRef,
-	HOME,
-	type Project,
-	listEntries,
-	readTree,
-	writeTree,
-} from './entry-files.ts';
+import { HOME, listEntries, readTree, writeTree } from './entry-files.ts';
+import type { EntryRef, Project } from './entry-types.ts';
 import { checkAddresses, cutOffMessage } from './addresses.ts';
 
 interface Move {

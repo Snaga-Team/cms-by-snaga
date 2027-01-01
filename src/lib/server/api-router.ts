@@ -3,7 +3,6 @@ import { readAccess } from './access/access.ts';
 import { handleAllEntriesApi } from './dashboard/all-entries.ts';
 import { setupSchema } from './access/accounts.ts';
 import { AUTH_PATH } from './access/auth-settings.ts';
-import type { Auth } from './access/auth.ts';
 import {
 	DEMO_BODY,
 	DEMO_OPENED,
@@ -20,11 +19,9 @@ import { handleBlueprintsApi } from './blueprints/blueprints-api.ts';
 import { handleContentApi } from './content/content-api.ts';
 import { handleEntryChoicesApi } from './content/entry-choices-api.ts';
 import { handleDashboardApi } from './dashboard/dashboard-api.ts';
-import type { Project } from './content/entry-files.ts';
-import type { Mailer } from './access/mail.ts';
 import { handleFormsApi } from './forms/forms-api.ts';
+import { handleImportApi, isImportUpload } from './import/import-api.ts';
 import { handleGitApi } from './git/git-api.ts';
-import type { GitSettings } from './git/git.ts';
 import { GLOBALS_API, handleSetsApi } from './globals/globals-api.ts';
 import { MENUS_API } from './navigation/menus-api.ts';
 import { handleGroupsApi } from './access/groups-api.ts';
@@ -51,7 +48,6 @@ import { handleStylesApi } from './styles/styles-api.ts';
 import { handleTaxonomiesApi } from './taxonomies/taxonomies-api.ts';
 import { handleInviteApi, handleProfileApi, handleUsersApi } from './access/users-api.ts';
 import { handlePreferencesApi } from './utilities/preferences.ts';
-import { type Updates } from './utilities/updates.ts';
 import { handleUtilitiesApi } from './utilities/utilities-api.ts';
 import { describeError, errorLog, note } from './log.ts';
 import type { ApiContext } from './api-context.ts';
@@ -65,6 +61,12 @@ const ssoSchema = z.strictObject({ next: z.string() });
 const MAX_BODY = 512 * 1024;
 const demoLimit = createLimit();
 
+/** A request to the API before it is known who sends it. */
+interface ApiRequest extends Pick<ApiContext, 'auth' | 'project' | 'mailer' | 'git' | 'updates'> {
+	event: RequestEvent;
+	/** Decoded, as routes match it. */
+	pathname: string;
+}
 type ApiHandler = (context: ApiContext) => Promise<Response>;
 
 const templates: ApiHandler = (context) => handleLayoutsApi(TEMPLATES_API, context);
@@ -107,17 +109,18 @@ const AREAS = new Map<string, ApiHandler>([
 	['dashboard', handleDashboardApi],
 	['entries', handleAllEntriesApi],
 	['search', handleSearchApi],
+	['import', handleImportApi],
 ]);
 
-async function handleApi(
-	event: RequestEvent,
-	auth: Auth,
-	project: Project,
-	pathname: string,
-	mailer: Mailer | undefined,
-	git: GitSettings | undefined,
-	updates: Updates,
-): Promise<Response> {
+async function handleApi({
+	event,
+	auth,
+	project,
+	pathname,
+	mailer,
+	git,
+	updates,
+}: ApiRequest): Promise<Response> {
 	const { url } = event;
 	let { request } = event;
 	const changes = request.method !== 'GET' && request.method !== 'HEAD';
@@ -139,7 +142,7 @@ async function handleApi(
 		return apiError(403, 'cross-site', 'Cross-site requests are not allowed');
 	}
 	// The limit of the server has to let files through, so the rest is limited here.
-	if (changes && !isUpload(request.method, path)) {
+	if (changes && !isUpload(request.method, path) && !isImportUpload(request.method, path)) {
 		const limited = await limitBody(request, isDemo ? DEMO_BODY : MAX_BODY);
 		if (!limited) return apiError(413, 'too-large', 'The request is too large');
 		request = limited;
@@ -203,43 +206,33 @@ async function handleApi(
 }
 
 /** Answers `/admin/api/`: errors become answers, and nothing of it is cached. */
-export async function answerApi(
-	event: RequestEvent,
-	auth: Auth,
-	project: Project,
-	pathname: string,
-	mailer: Mailer | undefined,
-	git: GitSettings | undefined,
-	updates: Updates,
-): Promise<Response> {
+export async function answerApi(asked: ApiRequest): Promise<Response> {
 	// Files are a part of entries too, so any answer can need another disk.
-	const response = await handleApi(event, auth, project, pathname, mailer, git, updates).catch(
-		(error: unknown) => {
-			if (error instanceof DiskError) return diskError(error);
-			if (error instanceof RedirectsNotSavedError) {
-				logError(error);
-				return apiError(
-					500,
-					'redirects',
-					'The change is made, but redirects from the old addresses were not saved. Add them in SEO → Redirects.',
-				);
-			}
-			if (error instanceof InvalidFileError) {
-				logBrokenFile(error);
-				// Its name can belong to an entry that is closed to this person.
-				return apiError(
-					500,
-					'broken-file',
-					'A file of the site cannot be read. Its name is in Utilities → Application logs.',
-				);
-			}
-			// SvelteKit writes it to the output of the server.
-			if (!isHttpError(error) && !isRedirect(error)) {
-				note('error', 'Server', describeError(error));
-			}
-			throw error;
-		},
-	);
+	const response = await handleApi(asked).catch((error: unknown) => {
+		if (error instanceof DiskError) return diskError(error);
+		if (error instanceof RedirectsNotSavedError) {
+			logError(error);
+			return apiError(
+				500,
+				'redirects',
+				'The change is made, but redirects from the old addresses were not saved. Add them in SEO → Redirects.',
+			);
+		}
+		if (error instanceof InvalidFileError) {
+			logBrokenFile(error);
+			// Its name can belong to an entry that is closed to this person.
+			return apiError(
+				500,
+				'broken-file',
+				'A file of the site cannot be read. Its name is in Utilities → Application logs.',
+			);
+		}
+		// SvelteKit writes it to the output of the server.
+		if (!isHttpError(error) && !isRedirect(error)) {
+			note('error', 'Server', describeError(error));
+		}
+		throw error;
+	});
 	if (!response.headers.has('cache-control')) response.headers.set('cache-control', 'no-store');
 	return response;
 }

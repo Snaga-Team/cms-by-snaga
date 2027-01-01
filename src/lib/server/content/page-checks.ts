@@ -3,6 +3,7 @@ import { labelFrom } from '../../blueprint-draft.ts';
 import { isSample } from '../../components.ts';
 import { bindingsOf } from '../../bindings.ts';
 import {
+	ANCHOR,
 	elementsIn,
 	isComposition,
 	isSearchList,
@@ -12,18 +13,20 @@ import {
 	SEARCH,
 } from '../../composition.ts';
 import { statesOf } from '../../conditions.ts';
-import { seoHandles, socialHandles } from '../../field-types.ts';
+import { seoHandles, socialHandles, type FieldError } from '../../field-types.ts';
 import { indexHandles } from '../../indexing.ts';
 import { formInside, isStructure, valuesInside } from '../../structure.ts';
-import { findAssets, type Asset } from '../assets/assets.ts';
+import { findAssets } from '../assets/assets.ts';
+import type { Asset } from '../assets/asset-schemas.ts';
 import { listCollections } from '../storage/collections.ts';
 import { collectionHandles, linkIn } from '../../relations.ts';
 import { termIds } from '../../taxonomy.ts';
 import { findTerms } from '../taxonomies/taxonomies.ts';
 import { assetIdsIn, termIdsIn } from '../blueprints/references-in.ts';
+import { imagesIn } from '../../rich-text.ts';
 import { type Field } from '../blueprints/blueprint-schema.ts';
-import type { FieldError } from '../blueprints/blueprint-types.ts';
-import { originOf, type EntryRef, type Project } from './entry-files.ts';
+import { originOf } from './entry-files.ts';
+import type { EntryRef, Project } from './entry-types.ts';
 import { readSettings } from '../settings/project-settings.ts';
 import { findOn, listsOn, pagedOf, TEMPLATE_SCOPE } from '../visual/list-pages.ts';
 import { listLiveEntries } from './live-entries.ts';
@@ -106,6 +109,31 @@ async function findSearchWarnings(
 	return issues;
 }
 
+/** A link leads to the first element with its ID, so the others are never opened. */
+async function findAnchorWarnings(
+	project: Project,
+	entry: EntryRef & { data: Values },
+): Promise<PageIssue[]> {
+	const seen = new Set<unknown>();
+	return (await findOn(project, entry, ANCHOR)).flatMap(({ node, path }): PageIssue[] => {
+		const id = node.props?.id;
+		if (!id || own(bindingsOf(node), 'id')) return [];
+		if (!seen.has(id)) {
+			seen.add(id);
+			return [];
+		}
+		const where = path === TEMPLATE_SCOPE ? ' in the template' : '';
+		return [
+			{
+				check: 'structure',
+				kind: 'warning',
+				path: path.endsWith(`.${node.id}`) ? `${path}.id` : path,
+				message: `Anchor${where}: another anchor on this page has the ID ${id} too, so links open only the first one`,
+			},
+		];
+	});
+}
+
 /** What is worth a look and stops nothing: data the site no longer shows, and pictures without alt. */
 export async function findWarnings(
 	project: Project,
@@ -125,8 +153,8 @@ export async function findWarnings(
 			if (states.get(field.handle)?.hidden) continue;
 			const path = `${start}${field.handle}`;
 			const label = `${place}${field.label}`;
-			if (field.type === 'assets') {
-				for (const { asset, alt } of assetUses(value)) {
+			if (field.type === 'assets' || field.type === 'rich_text') {
+				for (const { asset, alt } of field.type === 'assets' ? assetUses(value) : imagesIn(value)) {
 					const file = files.get(asset);
 					if (alt?.trim() || !lacksAlt(file)) continue;
 					issues.push({
@@ -199,6 +227,7 @@ export async function findWarnings(
 		});
 	}
 	issues.push(...(await findSearchWarnings(project, { ...ref, data }, lists)));
+	issues.push(...(await findAnchorWarnings(project, { ...ref, data })));
 	const [, ...others] = pagedOf(lists);
 	for (const { path } of others) {
 		issues.push({

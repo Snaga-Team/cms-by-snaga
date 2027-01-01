@@ -20,3 +20,11 @@
 		},
 	}}
 />
+
+<style>
+	/* A page of full height has its main button at the bottom: a message stands above it. */
+	:global(:root:has([data-full-height]) [data-sonner-toaster]) {
+		--offset-bottom: calc(var(--spacing) * 22) !important;
+		--mobile-offset-bottom: calc(var(--spacing) * 22) !important;
+	}
+</style>

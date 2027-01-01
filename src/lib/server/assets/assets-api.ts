@@ -17,14 +17,12 @@ import { disksOf } from './disks.ts';
 import {
 	ContainerGoneError,
 	createFolder,
-	folderNameSchema,
 	listContainers,
 	openVariant,
 	readLibrary,
 	uploadAsset,
-	type Asset,
-	type Container,
 } from './assets.ts';
+import { folderNameSchema, type Asset, type Container } from './asset-schemas.ts';
 import { handleAssetDetailsApi, handleFolderApi, moveFiles } from './asset-details-api.ts';
 import { handleAssetApi, handleDeletedAssetsApi } from './asset-uses-api.ts';
 import { InvalidFieldsError } from '../content/entry-errors.ts';

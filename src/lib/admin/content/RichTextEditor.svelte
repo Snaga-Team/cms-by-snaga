@@ -4,6 +4,7 @@
 	import Heading2 from '@lucide/svelte/icons/heading-2';
 	import Heading3 from '@lucide/svelte/icons/heading-3';
 	import Heading4 from '@lucide/svelte/icons/heading-4';
+	import ImageIcon from '@lucide/svelte/icons/image';
 	import Italic from '@lucide/svelte/icons/italic';
 	import Link from '@lucide/svelte/icons/link';
 	import List from '@lucide/svelte/icons/list';
@@ -13,12 +14,16 @@
 	import { Editor } from '@tiptap/core';
 	import Collaboration from '@tiptap/extension-collaboration';
 	import StarterKit from '@tiptap/starter-kit';
+	import { NodeSelection } from '@tiptap/pm/state';
+	import { insertPoint } from '@tiptap/pm/transform';
 	import { ySyncPluginKey } from '@tiptap/y-tiptap';
-	import { tick, untrack, type Component } from 'svelte';
+	import { tick, untrack, type Component, type ComponentProps } from 'svelte';
+	import { ANY_CONTAINER, assetTypes, isImage, type AssetType } from '../../asset-types.ts';
 	import { isMenuUrl } from '../../menu.ts';
 	import {
 		extraFeatures,
 		HEADING_LEVELS,
+		imageOf,
 		isRichText,
 		richTextFeatures,
 		richTextProblem,
@@ -31,6 +36,11 @@
 	import { isEmpty } from '../../is-empty.ts';
 	import { cleanNode } from '../../shared-text.ts';
 	import type { SharedEditing } from './draft-form.svelte.ts';
+	import type AssetsField from '../assets/AssetsField.svelte';
+	import ChooseAssets from '../assets/ChooseAssets.svelte';
+	import RichTextImage from './RichTextImage.svelte';
+	import { imageNode } from './rich-text-image.ts';
+	import { stubNode } from './rich-text-stub.ts';
 	import Button from '../ui/Button.svelte';
 	import Input from '../ui/Input.svelte';
 
@@ -42,10 +52,15 @@
 		/** The text lives there, and `value` only follows it. */
 		shared?: SharedEditing | undefined;
 		control: { id: string; 'aria-describedby': string | undefined; 'aria-invalid'?: true };
+		/** For the pictures in the text. */
+		library: Pick<
+			ComponentProps<typeof AssetsField>,
+			'files' | 'locale' | 'originLocale' | 'seesLibrary' | 'onfiles'
+		>;
 		/** An element of the site that becomes the editor. Here is only the toolbar then. */
 		mount?: HTMLElement | undefined;
 	}
-	let { field, value = $bindable(), readonly, shared, control, mount }: Props = $props();
+	let { field, value = $bindable(), readonly, shared, control, library, mount }: Props = $props();
 
 	const problem = $derived(isEmpty(value) ? undefined : richTextProblem(value));
 	const allowed = $derived(field.allow ?? richTextFeatures);
@@ -66,6 +81,12 @@
 		};
 		return isEmpty(text) ? undefined : text;
 	};
+	const drawn = new Set<() => void>();
+	$effect(() => {
+		void library.files;
+		for (const draw of drawn) draw();
+	});
+
 	const empty: RichText = { type: 'doc', content: [{ type: 'paragraph' }] };
 	const contentOf = (stored: unknown) => (isRichText(stored) && !isEmpty(stored) ? stored : empty);
 
@@ -106,6 +127,16 @@
 						trailingNode: false,
 						...(together && { undoRedo: false as const }),
 					}),
+					stubNode(),
+					...(has('image')
+						? [
+								imageNode({
+									fileOf: (id) => library.files[id],
+									isOnPage: mount !== undefined,
+									drawn,
+								}),
+							]
+						: []),
 					...(together
 						? [
 								Collaboration.configure({
@@ -220,9 +251,64 @@
 			isOn: (from) => from.isActive('codeBlock'),
 			run: (from) => from.chain().focus().toggleCodeBlock().run(),
 		},
+		{
+			feature: 'image',
+			label: 'Image',
+			icon: ImageIcon,
+			isOn: (from) => from.isActive('image'),
+			run: () => (choosing = true),
+		},
 	];
-	const shown = $derived(tools.filter(({ feature }) => features.split(',').includes(feature)));
+	const shown = $derived(
+		tools.filter(
+			({ feature }) =>
+				features.split(',').includes(feature) && (feature !== 'image' || library.seesLibrary),
+		),
+	);
 	const isOn = (tool: Tool) => step >= 0 && editor !== undefined && tool.isOn(editor);
+
+	// ——— Pictures ———
+
+	let choosing = $state(false);
+	/** The picture that is selected in the text. */
+	const image = $derived.by(() => {
+		if (step < 0 || !editor) return undefined;
+		const { selection } = editor.state;
+		return selection instanceof NodeSelection
+			? imageOf(selection.node.toJSON() as RichTextNode)
+			: undefined;
+	});
+	/** The picture stays selected. */
+	function setInImage(values: Partial<Record<'asset' | 'alt' | 'caption', string>>) {
+		editor?.commands.command(({ tr }) => {
+			for (const [name, text] of Object.entries(values)) {
+				tr.setNodeAttribute(tr.selection.from, name, text || null);
+			}
+			return true;
+		});
+	}
+	/** After what is selected: a picture never replaces a text. */
+	function insertImage(asset: string) {
+		if (!editor) return;
+		// The words belong to the picture that was there.
+		if (image) return setInImage({ asset, alt: image.asset === asset ? (image.alt ?? '') : '' });
+		const { doc, selection, schema } = editor.state;
+		const isInEmpty = selection.empty && selection.$to.parent.content.size === 0;
+		const at =
+			(isInEmpty ? undefined : insertPoint(doc, selection.to, schema.nodes.image!)) ?? selection.to;
+		editor
+			.chain()
+			.insertContentAt(at, { type: 'image', attrs: { asset } })
+			.command(({ tr }) => {
+				let place: number | undefined;
+				tr.doc.descendants((node, pos) => {
+					if (place === undefined && pos >= at - 1 && node.attrs.asset === asset) place = pos;
+				});
+				if (place !== undefined) tr.setSelection(NodeSelection.create(tr.doc, place));
+				return true;
+			})
+			.run();
+	}
 
 	let href = $state<string>();
 	let linkError = $state('');
@@ -313,11 +399,54 @@
 				{/if}
 			</div>
 		{/if}
+		{#if image && editor}
+			<RichTextImage
+				id="{control.id}-image"
+				{image}
+				file={image && library.files[image.asset]}
+				locale={library.locale}
+				originLocale={library.originLocale}
+				{readonly}
+				onset={(name, text) => setInImage({ [name]: text })}
+				onchange={library.seesLibrary && features.split(',').includes('image')
+					? () => (choosing = true)
+					: undefined}
+				onremove={() => editor?.chain().focus().deleteSelection().run()}
+				onleave={() => editor?.commands.focus()}
+			/>
+		{/if}
 		{#if !mount}
 			<div
 				bind:this={place}
-				class="[&_a]:text-primary-text [&_a]:underline [&_blockquote]:border-l-2 [&_blockquote]:pl-3 [&_code]:font-mono [&_h2]:text-xl [&_h2]:font-semibold [&_h3]:text-lg [&_h3]:font-semibold [&_h4]:text-base [&_h4]:font-semibold [&_ol]:list-decimal [&_ol]:pl-6 [&_pre]:bg-secondary [&_pre]:p-3 [&_pre]:font-mono [&_pre]:text-xs [&_pre]:whitespace-pre-wrap [&_ul]:list-disc [&_ul]:pl-6 [&_.ProseMirror>*+*]:mt-3"
+				class="[&_a]:text-primary-text [&_a]:underline [&_blockquote]:border-l-2 [&_blockquote]:pl-3 [&_code]:font-mono [&_h2]:text-xl [&_h2]:font-semibold [&_h3]:text-lg [&_h3]:font-semibold [&_h4]:text-base [&_h4]:font-semibold [&_ol]:list-decimal [&_ol]:pl-6 [&_pre]:bg-secondary [&_pre]:p-3 [&_pre]:font-mono [&_pre]:text-xs [&_pre]:whitespace-pre-wrap [&_ul]:list-disc [&_ul]:pl-6 [&_figcaption]:text-xs [&_figcaption]:text-muted-foreground [&_.ProseMirror>*+*]:mt-3"
 			></div>
 		{/if}
+	</div>
+{/if}
+
+{#if choosing}
+	<!-- Escape closes the dialog, and not what is around the editor. -->
+	<div class="contents" role="presentation" onkeydown={(event) => event.stopPropagation()}>
+		<ChooseAssets
+			bind:open={choosing}
+			field={{
+				handle: field.handle,
+				label: field.label,
+				type: 'assets',
+				container: ANY_CONTAINER,
+				folder: '',
+				types: (Object.keys(assetTypes) as AssetType[]).filter(isImage),
+				max: 1,
+				required: false,
+				localizable: true,
+			}}
+			title="Choose image"
+			chosen={image ? [image.asset] : []}
+			files={library.files}
+			onchoose={(rows, [asset]) => {
+				library.onfiles(rows);
+				if (asset) insertImage(asset);
+			}}
+		/>
 	</div>
 {/if}

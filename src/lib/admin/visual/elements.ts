@@ -1,3 +1,4 @@
+import Anchor from '@lucide/svelte/icons/anchor';
 import AppWindow from '@lucide/svelte/icons/app-window';
 import Blocks from '@lucide/svelte/icons/blocks';
 import Box from '@lucide/svelte/icons/box';
@@ -29,6 +30,7 @@ import SquarePlay from '@lucide/svelte/icons/square-play';
 import Text from '@lucide/svelte/icons/text-align-start';
 import Type from '@lucide/svelte/icons/type';
 import {
+	ANCHOR,
 	COLLECTION_LIST,
 	SEARCH,
 	elementAt,
@@ -76,6 +78,7 @@ const icons: Record<string, typeof Box> = {
 	link_block: Link,
 	divider: Minus,
 	spacer: MoveVertical,
+	[ANCHOR]: Anchor,
 	image: Image,
 	video: SquarePlay,
 	icon: Shapes,

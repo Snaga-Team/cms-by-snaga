@@ -35,11 +35,11 @@ import {
 	type VariableGroup,
 } from '../../theme.ts';
 import type { Field } from '../blueprints/blueprint-schema.ts';
-import type { FieldError } from '../blueprints/blueprint-types.ts';
+import type { FieldError } from '../../field-types.ts';
 import { componentsOf } from '../visual/components.ts';
 import { InvalidFieldsError } from '../content/entry-errors.ts';
-import { loadVersions, type EntryData } from '../content/entry-files.ts';
-import type { Versions } from '../content/entry-types.ts';
+import { loadVersions } from '../content/entry-files.ts';
+import type { EntryData, Versions } from '../content/entry-types.ts';
 import { listFiles, readOrSkip, readPublic, readYaml, readYamlCached } from '../storage/files.ts';
 import { oncePerVisit } from '../one-visit.ts';
 import { styledIn } from '../visual/preview-request.ts';

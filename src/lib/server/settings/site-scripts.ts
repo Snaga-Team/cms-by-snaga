@@ -12,7 +12,7 @@ import {
 	type SiteScripts,
 } from '../../scripts.ts';
 import { findLiveEntries } from '../content/live-entries.ts';
-import { type Project } from '../content/entry-files.ts';
+import type { Project } from '../content/entry-types.ts';
 import { readYaml, readYamlCached } from '../storage/files.ts';
 import { hasNoScripts } from '../visual/preview-request.ts';
 import { readSettings } from './project-settings.ts';

@@ -20,9 +20,11 @@ import { encodeUpdate } from '../../shared-text.ts';
 import { isBreakpoint, isState, type Breakpoint, type State } from '../../styles.ts';
 import { isStyleHandle } from '../../theme.ts';
 import * as Y from 'yjs';
-import { can, type Access } from '../access/access.ts';
+import { can } from '../access/access.ts';
+import type { Access } from '../access/access-types.ts';
 import type { EntryVersions } from '../content/content-types.ts';
-import { originOf, type Entry, type EntryRef, type Project } from '../content/entry-files.ts';
+import { originOf } from '../content/entry-files.ts';
+import type { Entry, EntryRef, Project } from '../content/entry-types.ts';
 import { apiError, notFound, readBody } from '../responses.ts';
 import {
 	CopyChangedError,

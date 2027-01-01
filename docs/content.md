@@ -72,7 +72,8 @@ Leave to the CMS:
 - `data/`: accounts, sessions, submissions, history, prepared pictures. It is not in Git. Never edit, copy or commit it;
 - everything in `.deleted` and `.versions` folders, files that begin with a dot;
 - `author`, `translated_from`, `users` fields;
-- entries in `seo/redirects.yaml` with `source: automatic`.
+- entries in `seo/redirects.yaml` with `source: automatic` or `source: import`;
+- `imports/`: what each import created. The CMS needs it to skip the same rows next time and to undo the import.
 
 The CMS writes keys in a fixed order (`title`, `slug`, the rest by name) and drops comments of an entry file on the next save. Do not keep notes in comments there.
 
@@ -132,9 +133,10 @@ body:
 - Blocks: `paragraph`, `heading` (`attrs.level` 2, 3 or 4), `bulletList`, `orderedList`, `listItem`, `blockquote`, `codeBlock`. Inline: `text`, `hardBreak`.
 - `listItem` and `blockquote` hold blocks, so put a `paragraph` inside. `text` always has a `text` that is not empty.
 - Marks: `bold`, `italic`, `strike`, `code`, `link` (`attrs.href`: `https://…`, `/path`, `#part`, `mailto:`, `tel:`).
-- No images, tables or HTML. Unknown nodes: `Body has formatting that this version does not know`. For richer pages use the Visual Editor, see [compositions.md](compositions.md).
+- A picture is a block of type `image`, never inside a `paragraph`, `heading` or `codeBlock`: `{ type: image, attrs: { asset: a1b2c3d4e5f6, alt: Our office, caption: Zagreb } }`. `asset` is the id of an image in Assets. `alt` and `caption` can be left out, and then `alt` comes from the file.
+- No tables or HTML. Unknown nodes: `Body has formatting that this version does not know`. For richer pages use the Visual Editor, see [compositions.md](compositions.md).
 
-On the site: `{@html data.body}` with `body: cms.richText(entry, 'body')` from `load`. It is safe HTML without classes.
+On the site: `{@html data.body}` with `body: cms.richText(entry, 'body')` from `load`. It is safe HTML without classes. A picture is `<figure><img><figcaption>`, already in the right sizes: give `figure` its margins in your CSS. The site leaves out a picture whose file is gone.
 
 ## Deleted entries
 

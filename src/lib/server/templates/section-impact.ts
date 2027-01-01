@@ -1,18 +1,13 @@
 import { sectionsIn, type CompositionNode } from '../../composition.ts';
 import { inherit, originOnly } from '../content/translations.ts';
-import { can, type Access } from '../access/access.ts';
+import { can } from '../access/access.ts';
+import type { Access } from '../access/access-types.ts';
 import { readBlueprint } from '../blueprints/blueprint-read.ts';
-import type { FieldError } from '../blueprints/blueprint-types.ts';
+import type { FieldError } from '../../field-types.ts';
 import { listCollections } from '../storage/collections.ts';
 import { checkComplete } from '../content/publishing.ts';
-import {
-	listEntries,
-	originOf,
-	titleOf,
-	type EntryData,
-	type EntryRef,
-	type Project,
-} from '../content/entry-files.ts';
+import { listEntries, originOf, titleOf } from '../content/entry-files.ts';
+import type { EntryData, EntryRef, Project } from '../content/entry-types.ts';
 import { listLiveEntries } from '../content/live-entries.ts';
 import { readAddresses } from '../content/addresses.ts';
 import { listSets, type GlobalSet } from '../globals/globals.ts';

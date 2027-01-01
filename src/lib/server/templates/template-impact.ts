@@ -1,9 +1,11 @@
 import { createHash } from 'node:crypto';
-import { can, type Access } from '../access/access.ts';
+import { can } from '../access/access.ts';
+import type { Access } from '../access/access-types.ts';
 import { listCollections } from '../storage/collections.ts';
 import { checkComplete } from '../content/publishing.ts';
 import { listLiveEntries } from '../content/live-entries.ts';
-import { originOf, type Project } from '../content/entry-files.ts';
+import { originOf } from '../content/entry-files.ts';
+import type { Project } from '../content/entry-types.ts';
 import type { AffectedPage } from '../globals/global-impact-types.ts';
 import type { GlobalSet } from '../globals/globals.ts';
 import { sharedStyleErrors } from '../styles/shared-styles.ts';

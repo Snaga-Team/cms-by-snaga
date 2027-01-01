@@ -1,12 +1,13 @@
 import { PAGES } from '../../admin-path.ts';
 import type { JsonLd } from '../../json-ld.ts';
-import type { Access } from '../access/access.ts';
+import type { Access, AccountSource } from '../access/access-types.ts';
 import { toRow } from '../assets/asset-answers.ts';
-import type { Auth } from '../access/auth.ts';
 import type { SeoDefaults } from '../storage/collections.ts';
-import { HOME, type Project } from '../content/entry-files.ts';
+import { HOME } from '../content/entry-files.ts';
+import type { Project } from '../content/entry-types.ts';
 import { listSeoPages, type PageTexts } from './seo-changes.ts';
-import type { SeoSettings, XCard } from './seo-settings.ts';
+import type { SeoSettings } from './seo-settings.ts';
+import type { XCard } from './seo-options.ts';
 import { describePages, type SchemaGap } from './seo.ts';
 import type { SeoSubject } from './seo-owners.ts';
 import type { SeoOwner } from './seo-types.ts';
@@ -71,7 +72,7 @@ const isHome = ({ subject }: { subject: SeoSubject }) =>
 /** With settings that nobody has saved yet. Undefined for a page that the person may not see. */
 export async function showPreview(
 	project: Project,
-	people: Pick<Auth, 'account'>,
+	people: AccountSource,
 	access: Access,
 	{ address, locale }: { address?: string | undefined; locale: string },
 	settings: SeoSettings,

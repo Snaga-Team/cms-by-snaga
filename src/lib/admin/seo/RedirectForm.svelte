@@ -1,5 +1,5 @@
 <script lang="ts" module>
-	import type { RedirectStatus } from '../../server/seo/redirects.ts';
+	import type { RedirectStatus } from '../../server/seo/redirect-schemas.ts';
 
 	export const types: Record<RedirectStatus, string> = {
 		301: '301 · Permanent',

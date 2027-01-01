@@ -39,6 +39,15 @@ export interface Waiting {
 	cells: Box[];
 }
 
+/** An Anchor. There is nothing to see of it on the page itself. */
+export interface AnchorPlace {
+	path: string;
+	/** Empty until the person has given it. */
+	id: string;
+	/** From the top of the window. */
+	y: number;
+}
+
 /** From the page to the editor. */
 export type FromPage =
 	/** `ok`: the page is there, not an error in its place. */
@@ -57,6 +66,8 @@ export type FromPage =
 			marked: { path: string; box: Box }[];
 			/** On the canvas: containers with nothing in them yet. */
 			empty: Waiting[];
+			/** Those in the window, from the top. */
+			anchors: AnchorPlace[];
 			isMeasuring: boolean;
 	  }
 	/** Where the person looks and points, for the others. Apart from `view`: nothing is drawn by it. */

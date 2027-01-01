@@ -13,7 +13,7 @@
 		listTypes,
 	} from '../../asset-types.ts';
 	import type { AssetList } from '../../server/assets/assets-types.ts';
-	import type { Container } from '../../server/assets/assets.ts';
+	import type { Container } from '../../server/assets/asset-schemas.ts';
 	import { api } from '../api.ts';
 	import { count } from '../format.ts';
 	import Button from '../ui/Button.svelte';

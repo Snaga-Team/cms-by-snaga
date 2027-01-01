@@ -2,7 +2,7 @@
 	const names = [
 		...['section', 'container', 'div', 'row', 'column', 'grid'],
 		...['heading', 'paragraph', 'text', 'rich_text', 'list', 'blockquote'],
-		...['button', 'link', 'link_block', 'divider', 'spacer'],
+		...['button', 'link', 'link_block', 'divider', 'spacer', 'anchor'],
 		...['image', 'video', 'icon', 'svg', 'rectangle', 'ellipse'],
 		...['form', 'collection_list', 'search'],
 	];
@@ -146,6 +146,8 @@
 	<hr class={name} />
 {:else if component === 'spacer'}
 	<div class={name} style={px('height')} aria-hidden="true"></div>
+{:else if component === 'anchor'}
+	<div class={name} id={text('id') || undefined}></div>
 {:else if component === 'image' && props.image}
 	<img {...props.image as SiteImage} class={name} sizes="100vw" />
 {:else if component === 'video'}
@@ -278,6 +280,20 @@
 			display: grid;
 			grid-template-columns: repeat(2, minmax(0, 1fr));
 			gap: 1rem;
+		}
+		/* It takes no room: no cell, no share of a row, and in a column not even a gap. */
+		:where(.snaga-row, .snaga-grid) > :where(.snaga-anchor) {
+			position: absolute;
+		}
+		:where(.snaga-section, .snaga-container, .snaga-div, .snaga-link-block) {
+			--snaga-row-gap: 0px;
+		}
+		:where(.snaga-column) {
+			--snaga-row-gap: 1rem;
+		}
+		:where(.snaga-section, .snaga-container, .snaga-div, .snaga-link-block, .snaga-column)
+			> :where(.snaga-anchor) {
+			margin-block-end: calc(-1 * var(--snaga-row-gap));
 		}
 		:where(.snaga-paragraph, .snaga-blockquote p) {
 			white-space: pre-line;

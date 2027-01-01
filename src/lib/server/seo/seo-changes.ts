@@ -1,20 +1,19 @@
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 import { assetUses, isImage, type AssetType, type AssetUse } from '../../asset-types.ts';
-import { socialImages, socialTexts } from '../../field-types.ts';
+import { socialImages, socialTexts, type FieldError } from '../../field-types.ts';
 import { NO_DEFAULT, visibilitySettings, type ImagePreview } from '../../indexing.ts';
 import { siteSchemas } from '../../schema-config.ts';
 import { siteSchemaNames } from '../../schema-names.ts';
 import type { Texts } from '../../taxonomy.ts';
-import { can, canSection, type Access } from '../access/access.ts';
+import { can, canSection } from '../access/access.ts';
+import type { Access, AccountSource } from '../access/access-types.ts';
 import { findAssets } from '../assets/assets.ts';
-import type { Auth } from '../access/auth.ts';
 import { readBlueprint, readTaxonomyFields } from '../blueprints/blueprint-read.ts';
-import type { FieldError } from '../blueprints/blueprint-types.ts';
 import { listCollections, type SeoDefaults } from '../storage/collections.ts';
 import { InvalidFieldsError, invalid } from '../content/entry-errors.ts';
 import { listLiveEntries } from '../content/live-entries.ts';
-import { type Project } from '../content/entry-files.ts';
+import type { Project } from '../content/entry-types.ts';
 import { hashOf, inWriteQueue, readYaml, writeAll } from '../storage/files.ts';
 import { requireEditor } from '../templates/leases.ts';
 import { showTerm } from '../taxonomies/public-terms.ts';
@@ -27,13 +26,11 @@ import {
 	ownerPath,
 	readSeo,
 	seoPath,
-	seoTexts,
 	serializeOwner,
 	serializeSeo,
 	type SeoSettings,
-	type SeoText,
-	type XCard,
 } from './seo-settings.ts';
+import { seoTexts, type SeoText, type XCard } from './seo-options.ts';
 import { checkMap, checkSchema } from './schema-sources.ts';
 import { flattenSchemas } from './structured-data.ts';
 import type { SchemaMap } from './structured-data-types.ts';
@@ -424,7 +421,7 @@ async function siteNotes(project: Project, before: SeoSettings, after: SeoSettin
 /** Writes at once when no published page changes. Otherwise the person has to see it first. */
 export function saveSeo(
 	project: Project,
-	people: Pick<Auth, 'account'>,
+	people: AccountSource,
 	access: Access,
 	userId: string,
 	changes: SeoChanges,
@@ -605,7 +602,7 @@ export const ownerVersion = async (root: string, owner: SeoOwner) =>
 /** The same review as for the site. The settings of the site are not touched. */
 export function saveDefaults(
 	project: Project,
-	people: Pick<Auth, 'account'>,
+	people: AccountSource,
 	access: Access,
 	{ kind, handle }: SeoOwner,
 	changes: DefaultsChanges,

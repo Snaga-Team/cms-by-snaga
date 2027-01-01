@@ -9,15 +9,18 @@
 		BODY,
 		compositionProblem,
 		elementsIn,
+		labelOfComponent,
 		labelOfNode,
 		leftoversOf,
+		type CompositionNode,
 		missingText,
 		own,
 		SHARED,
 	} from '../../composition.ts';
 	import { statesOf } from '../../conditions.ts';
 	import { isEmpty } from '../../is-empty.ts';
-	import { plainNameOf, summaryOf, type EditorField } from './elements.ts';
+	import ElementIcon from './ElementIcon.svelte';
+	import { lookOf, plainNameOf, summaryOf, type EditorField } from './elements.ts';
 	import { count } from '../format.ts';
 	import Alert from '../ui/Alert.svelte';
 	import Button from '../ui/Button.svelte';
@@ -42,7 +45,9 @@
 	/** Its elements belong to the origin. */
 	const isInherited = $derived(form.isLocked(field));
 	const groups = $derived.by(() => {
-		const found = elementsIn(problem ? [] : ((value as never) ?? [])).flatMap(({ node }) => {
+		const found = elementsIn(
+			problem ? [] : ((value as CompositionNode[] | undefined) ?? []),
+		).flatMap(({ node }) => {
 			const info = own(field.components, node.component);
 			const lost = info && leftoversOf(info, node);
 			const extras = lost ? [...Object.keys(lost.props), ...lost.slots.map(([slot]) => slot)] : [];
@@ -61,6 +66,8 @@
 				lost: lost && { ...lost.props, ...Object.fromEntries(lost.slots) },
 				errors,
 				label: labelOfNode(field.components, node),
+				look: lookOf(field.components, node.component),
+				type: labelOfComponent(field.components, node.component),
 				summary: summaryOf(field, node, form.names),
 				linked: shown.flatMap(({ handle, label }) => {
 					const source = own(bound, handle);
@@ -128,7 +135,7 @@
 		<Caption tracked>
 			Page content / {count(groups.length, 'component')}
 		</Caption>
-		{#each groups as { path, node, info, label, summary, linked, fields, states, errors, extras, lost } (path)}
+		{#each groups as { path, node, info, label, look, type, summary, linked, fields, states, errors, extras, lost } (path)}
 			{const isOpen = $derived(form.opened.has(path))}
 			<section
 				id="field-{path}"
@@ -149,9 +156,13 @@
 							{:else}
 								<ChevronRight class="size-4 shrink-0" aria-hidden="true" />
 							{/if}
-							<span class="shrink-0 font-semibold">{label}</span>
+							<!-- An element with a name of its own shows its type here. -->
+							<span class="shrink-0 text-muted-foreground" title={type} aria-hidden="true">
+								<ElementIcon {look} class="size-4" />
+							</span>
+							<span class="truncate font-semibold" title={label}>{label}</span>
 							{#if !isOpen}
-								<span class="truncate text-muted-foreground">{summary}</span>
+								<span class="flex-1 basis-0 truncate text-muted-foreground">{summary}</span>
 							{/if}
 						</button>
 						<PeopleAt {path} isDeep />

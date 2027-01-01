@@ -3,6 +3,8 @@ import { APP_NAME } from './access/auth-settings.ts';
 import { createDashboards } from './dashboard/dashboard.ts';
 import { createGroups } from './access/groups.ts';
 import { createInvitations } from './access/invitations.ts';
+import { createImports } from './import/imports.ts';
+import { createWpImports } from './import/wordpress/wordpress-imports.ts';
 import { createLog } from './log.ts';
 import { createNotifications } from './content/notifications.ts';
 import { createPreferences } from './utilities/preferences.ts';
@@ -30,6 +32,8 @@ export function createStores(database: DatabaseSync, origin: string | undefined)
 	const sessions = createSessions(database);
 	const preferences = createPreferences(database);
 	const dashboards = createDashboards(database);
+	const imports = createImports(database);
+	const wpImports = createWpImports(database);
 	const log = createLog(database);
 	return {
 		invitations,
@@ -43,6 +47,8 @@ export function createStores(database: DatabaseSync, origin: string | undefined)
 		sessions,
 		preferences,
 		dashboards,
+		imports,
+		wpImports,
 		log,
 	};
 }

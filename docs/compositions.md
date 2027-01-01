@@ -94,11 +94,14 @@ link:
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `divider`              | —                                                                                                                                                                                                 |
 | `spacer`               | `height`\*: 1–4000                                                                                                                                                                                |
+| `anchor` | `id`\*: a place for links such as `/pricing#faq`. No spaces and no `#`, and only once on a page. Visitors see nothing |
 | `rectangle`, `ellipse` | `width`\*, `height`\*: 1–4000, `color`                                                                                                                                                            |
 | `form`                 | `form`\*: `[{ form: "7c1e5a09b3d2" }]`, the `id` from its file and not the handle, `submit`: text of the button, `success`: `message` or `page`, `message`, `page`: a link. See [forms](forms.md) |
 | `shared_section`       | `section`, `variant`. See [templates](templates.md#shared-sections)                                                                                                                               |
 | `body`                 | Only in a template                                                                                                                                                                                |
 | `page_body`            | The look of the page itself, see [below](#look-of-the-page)                                                                                                                                       |
+
+An `anchor` stands before the element that the link opens. It is an empty `<div>` and moves nothing in a `section`, `container`, `div` or `column`. In a `row` or a `grid` it leads to the start of that container. Inside a card of a Collection List give its `id` a [source](bindings.md), or all cards have the same one.
 
 **Defaults are not applied to files.** The editor writes them when it adds an element; the site does not. A `spacer` without `height` is 0px high. Write every value you need.
 

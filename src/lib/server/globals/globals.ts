@@ -1,18 +1,18 @@
 import { join } from 'node:path';
 import { z } from 'zod';
-import type { Access } from '../access/access.ts';
+import type { Access } from '../access/access-types.ts';
 import type { Area } from '../content/deleted-folders.ts';
 import { readGlobalBlueprint } from '../blueprints/blueprint-read.ts';
 import { type Blueprint } from '../blueprints/blueprint-schema.ts';
-import type { FieldError } from '../blueprints/blueprint-types.ts';
-import { loadVersions, originOf, type EntryData, type Project } from '../content/entry-files.ts';
+import type { FieldError } from '../../field-types.ts';
+import { loadVersions, originOf } from '../content/entry-files.ts';
+import type { EntryData, Project, Versions } from '../content/entry-types.ts';
 import { showLive, type LiveValues } from '../content/live-entries.ts';
-import type { Versions } from '../content/entry-types.ts';
 import { listFiles, readPublic, readYaml, readYamlCached } from '../storage/files.ts';
 import { hiddenLocales } from '../settings/hidden-locales.ts';
 import { editedIn } from '../visual/preview-request.ts';
 import { originOnly } from '../content/translations.ts';
-import type { SetChange } from './globals-types.ts';
+import type { SetChange } from './global-impact-types.ts';
 
 /**
  * Something that many pages share: a global set or a menu. It is one folder, `<area>/<handle>`: one

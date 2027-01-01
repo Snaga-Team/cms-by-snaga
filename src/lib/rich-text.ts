@@ -1,3 +1,4 @@
+import { assetIdPattern } from './asset-types.ts';
 import { isMenuUrl } from './menu.ts';
 
 /** What a field of type `rich_text` can allow. Paragraphs and line breaks are always there. */
@@ -11,6 +12,7 @@ export const richTextFeatures = [
 	'ordered_list',
 	'quote',
 	'code',
+	'image',
 ] as const;
 export type RichTextFeature = (typeof richTextFeatures)[number];
 export const HEADING_LEVELS = [2, 3, 4] as const;
@@ -46,6 +48,9 @@ const nodes: Record<string, RichTextFeature | null> = {
 	listItem: null,
 	blockquote: 'quote',
 	codeBlock: 'code',
+	image: 'image',
+	// A block of an import that the CMS cannot show. Nothing with one is published.
+	stub: null,
 };
 const marks: Record<string, RichTextFeature> = {
 	bold: 'bold',
@@ -54,13 +59,81 @@ const marks: Record<string, RichTextFeature> = {
 	link: 'link',
 	code: 'code',
 };
+/** They hold only text, so a picture stands between them. */
+const lines = new Set(['paragraph', 'heading', 'codeBlock']);
 const MAX_DEPTH = 20;
+
+/** A picture between paragraphs: a block of type `image` with these attributes. */
+export interface RichTextImage {
+	/** Id of a file in Assets. */
+	asset: string;
+	/** Only for this place. Without it the file has a text of its own. */
+	alt?: string;
+	caption?: string;
+}
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
 	typeof value === 'object' && value !== null && !Array.isArray(value);
 
 export const isRichText = (value: unknown): value is RichText =>
 	isObject(value) && value.type === 'doc' && Array.isArray(value.content);
+
+/** Undefined for another node and for a broken one. */
+export function imageOf({ type, attrs }: RichTextNode): RichTextImage | undefined {
+	if (type !== 'image' || !isObject(attrs)) return undefined;
+	const { asset, alt, caption } = attrs;
+	const isText = (value: unknown) =>
+		value === undefined || value === null || typeof value === 'string';
+	if (typeof asset !== 'string' || !assetIdPattern.test(asset)) return undefined;
+	if (!isText(alt) || !isText(caption)) return undefined;
+	return {
+		asset,
+		...(alt ? { alt: alt as string } : {}),
+		...(caption ? { caption: caption as string } : {}),
+	};
+}
+
+/** Pictures in the text, in their order. */
+export function imagesIn(value: unknown): RichTextImage[] {
+	const visit = (node: RichTextNode): RichTextImage[] =>
+		isObject(node)
+			? [
+					imageOf(node) ?? [],
+					(Array.isArray(node.content) ? node.content : []).flatMap(visit),
+				].flat()
+			: [];
+	return isRichText(value) ? value.content.flatMap(visit) : [];
+}
+
+/** A block of an old site that did not move: its name and its source, to show and to remove. */
+export interface RichTextStub {
+	name: string;
+	source: string;
+}
+
+/** Undefined for another node and for a broken one. */
+export function stubOf({ type, attrs }: RichTextNode): RichTextStub | undefined {
+	if (type !== 'stub' || !isObject(attrs)) return undefined;
+	const { name, source } = attrs;
+	if (typeof name !== 'string' || typeof source !== 'string') return undefined;
+	return { name, source };
+}
+
+/** Stubs in the text, in their order. */
+export function stubsIn(value: unknown): RichTextStub[] {
+	const visit = (node: RichTextNode): RichTextStub[] =>
+		isObject(node)
+			? [
+					stubOf(node as RichTextNode) ?? [],
+					(Array.isArray(node.content) ? node.content : []).flatMap(visit),
+				].flat()
+			: [];
+	return isRichText(value) ? value.content.flatMap(visit) : [];
+}
+
+/** Neither words, pictures nor stubs. */
+export const isBlankText = (value: RichText) =>
+	textOf(value) === '' && imagesIn(value).length === 0 && stubsIn(value).length === 0;
 
 /** Why the value cannot be stored. Undefined when it is well formed. */
 export function richTextProblem(value: unknown): string | undefined {
@@ -73,9 +146,16 @@ export function richTextProblem(value: unknown): string | undefined {
 		if (node.type === 'text' && typeof node.text !== 'string') return false;
 		const level = isObject(node.attrs) ? node.attrs.level : undefined;
 		if (node.type === 'heading' && !HEADING_LEVELS.some((known) => known === level)) return false;
+		if (node.type === 'image' && (!imageOf(node as unknown as RichTextNode) || node.content)) {
+			return false;
+		}
+		if (node.type === 'stub' && (!stubOf(node as unknown as RichTextNode) || node.content)) {
+			return false;
+		}
 		const own = node.marks ?? [];
 		const inside = node.content ?? [];
 		if (!Array.isArray(own) || !Array.isArray(inside)) return false;
+		if (lines.has(node.type) && inside.some((child) => child?.type === 'image')) return false;
 		return (
 			own.every((mark) => {
 				if (!isObject(mark) || typeof mark.type !== 'string') return false;
@@ -103,12 +183,17 @@ export function extraFeatures(value: RichText, allowed: readonly RichTextFeature
 	return [...found].filter((feature) => !allowed.includes(feature));
 }
 
-/** The words alone, for lists, searches and limits. */
-export function textOf(value: unknown): string {
+/** The words alone, for lists, searches and limits. Of a picture it is the caption. */
+export function textOf(
+	value: unknown,
+	wordsOf: (image: RichTextImage) => string = ({ caption = '' }) => caption,
+): string {
 	if (!isRichText(value)) return '';
 	const visit = (node: RichTextNode): string => {
 		if (node.type === 'text') return node.text ?? '';
 		if (node.type === 'hardBreak') return '\n';
+		const image = imageOf(node);
+		if (image) return wordsOf(image);
 		const inside = (node.content ?? []).map(visit);
 		return inside.join(node.content?.some(({ type }) => type === 'text') ? '' : '\n');
 	};
@@ -141,8 +226,44 @@ const tags: Record<string, string> = {
 	code: 'code',
 };
 
-/** Safe HTML for `{@html}`. What is unknown is left out, its text stays. */
-export function richTextToHtml(value: unknown): string {
+/** Attributes of `<img>`. */
+export type ShownImage = Record<'src' | 'srcset' | 'alt', string> &
+	Record<'width' | 'height', number>;
+/** Undefined for a file that is gone: the site leaves it out. */
+export type ShowImage = (image: RichTextImage) => ShownImage | undefined;
+
+/** The place on the page is not known here, so the browser measures it, and no rule of the site is needed. */
+function imageHtml(image: RichTextImage, show: ShowImage | undefined): string {
+	const shown = show?.(image);
+	if (!shown) return '';
+	const { src, srcset, width, height, alt } = shown;
+	const attributes = Object.entries({
+		src,
+		srcset,
+		sizes: 'auto, 100vw',
+		width,
+		height,
+		alt,
+		loading: 'lazy',
+		decoding: 'async',
+		style: 'max-width: 100%; height: auto',
+	}).map(([name, value]) => `${name}="${escape(String(value))}"`);
+	const caption = image.caption ? `<figcaption>${escape(image.caption)}</figcaption>` : '';
+	return `<figure><img ${attributes.join(' ')}>${caption}</figure>`;
+}
+
+/** Colors come from the text around it: the site has its own. */
+const STUB_STYLE = 'border: 1px dashed; padding: 0.75em 1em; opacity: 0.75';
+
+/**
+ * Safe HTML for `{@html}`. What is unknown is left out, its text stays. `showStubs` is only for
+ * people who prepare the entry: they see where a block of the old site did not move.
+ */
+export function richTextToHtml(
+	value: unknown,
+	show?: ShowImage,
+	{ showStubs = false } = {},
+): string {
 	if (!isRichText(value)) return '';
 	const wrap = (tag: string | undefined, inside: string) =>
 		tag ? `<${tag}>${inside}</${tag}>` : inside;
@@ -161,6 +282,13 @@ export function richTextToHtml(value: unknown): string {
 			);
 		}
 		if (node.type === 'hardBreak') return '<br>';
+		const image = imageOf(node);
+		if (image) return imageHtml(image, show);
+		// Nothing of it goes to the site: such an entry is not published.
+		if (node.type === 'stub') {
+			const name = escape(String(node.attrs?.name ?? ''));
+			return showStubs ? `<div style="${STUB_STYLE}">Not transferred: ${name}</div>` : '';
+		}
 		const inside = (Array.isArray(node.content) ? node.content : []).map(visit).join('');
 		if (node.type === 'codeBlock') return `<pre><code>${inside}</code></pre>`;
 		if (node.type === 'heading') {

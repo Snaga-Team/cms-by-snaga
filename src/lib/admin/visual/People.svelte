@@ -17,6 +17,7 @@
 	import Button from '../ui/Button.svelte';
 	import Caption from '../ui/Caption.svelte';
 	import Face from '../ui/Face.svelte';
+	import PopoverPanel from '../ui/PopoverPanel.svelte';
 	import Switch from '../ui/Switch.svelte';
 	import SessionActivity from './SessionActivity.svelte';
 
@@ -28,7 +29,6 @@
 		onjump: (locale: string, path: string) => void;
 	}
 	let { form, presence, onjump }: Props = $props();
-	const id = $props.id();
 
 	let open = $state(false);
 	let isActivity = $state(false);
@@ -103,155 +103,142 @@
 	</li>
 {/snippet}
 
-<Popover.Root
+<PopoverPanel
 	bind:open
+	bind:content
+	align="end"
 	onOpenChange={(next) => {
 		if (next) isActivity = false;
 	}}
+	onCloseAutoFocus={(event) => {
+		// The focus is on its way to what was asked for.
+		if (hasJumped) event.preventDefault();
+		hasJumped = false;
+	}}
 >
-	<Popover.Trigger>
-		{#snippet child({ props })}
-			<button
-				{...props}
-				aria-label={faces.length > 0
-					? `Also here: ${faces.map(({ name }) => name).join(', ')}`
-					: 'People on this page'}
-				title={faces.length > 0 ? undefined : 'People on this page'}
-				class={[
-					'flex h-8 shrink-0 cursor-pointer items-center gap-1 px-1 hover:bg-secondary data-[state=open]:bg-secondary',
-					faces.length === 0 && 'max-sm:hidden',
-				]}
-			>
-				{#each faces.slice(0, 3) as person (person.id)}<Face {person} />{:else}
-					<Users class="mx-1 size-4 text-muted-foreground" aria-hidden="true" />
-				{/each}
-				{#if faces.length > 3}
-					<span class="text-xs text-muted-foreground">+{faces.length - 3}</span>
-				{/if}
-			</button>
-		{/snippet}
-	</Popover.Trigger>
-	<Popover.Portal>
-		<Popover.Content
-			bind:ref={content}
-			align="end"
-			sideOffset={4}
-			aria-labelledby="{id}-title"
-			class="z-50 w-80 border bg-popover text-popover-foreground outline-none"
-			onCloseAutoFocus={(event) => {
-				// The focus is on its way to what was asked for.
-				if (hasJumped) event.preventDefault();
-				hasJumped = false;
-			}}
+	{#snippet trigger(props)}
+		<button
+			{...props}
+			aria-label={faces.length > 0
+				? `Also here: ${faces.map(({ name }) => name).join(', ')}`
+				: 'People on this page'}
+			title={faces.length > 0 ? undefined : 'People on this page'}
+			class={[
+				'flex h-8 shrink-0 cursor-pointer items-center gap-1 px-1 hover:bg-secondary data-[state=open]:bg-secondary',
+				faces.length === 0 && 'max-sm:hidden',
+			]}
 		>
-			<div class="flex h-13 items-center gap-2 border-b px-4">
-				{#if isActivity}
+			{#each faces.slice(0, 3) as person (person.id)}<Face {person} />{:else}
+				<Users class="mx-1 size-4 text-muted-foreground" aria-hidden="true" />
+			{/each}
+			{#if faces.length > 3}
+				<span class="text-xs text-muted-foreground">+{faces.length - 3}</span>
+			{/if}
+		</button>
+	{/snippet}
+	{#snippet heading(id)}
+		<div class="flex h-13 items-center gap-2 border-b px-4">
+			{#if isActivity}
+				<Button
+					variant="ghost"
+					size="icon-sm"
+					class="-ml-2"
+					aria-label="Back to people"
+					data-focus="back"
+					onclick={() => {
+						isActivity = false;
+						void focus('activity');
+					}}
+				>
+					<ArrowLeft aria-hidden="true" />
+				</Button>
+			{/if}
+			<h2 {id} class="text-base font-bold">
+				{isActivity ? 'Session activity' : 'People on this page'}
+			</h2>
+			{#if !form.mayEdit && form.ready}<Badge class="bg-secondary!">Read-only</Badge>{/if}
+			<Popover.Close>
+				{#snippet child({ props })}
 					<Button
+						{...props}
 						variant="ghost"
 						size="icon-sm"
-						class="-ml-2"
-						aria-label="Back to people"
-						data-focus="back"
+						class="-mr-2 ml-auto"
+						aria-label="Close"
+					>
+						<X aria-hidden="true" />
+					</Button>
+				{/snippet}
+			</Popover.Close>
+		</div>
+	{/snippet}
+	{#if isActivity}
+		<SessionActivity
+			{form}
+			onjump={(locale, path) => {
+				hasJumped = true;
+				jump(locale, path);
+			}}
+		/>
+	{:else}
+		<div class="max-h-[calc(var(--screen)-8rem)] overflow-y-auto">
+			{#if following}
+				<div class="flex flex-col gap-3 border-b p-4">
+					<div class="flex gap-2 bg-info-subtle p-2.5 text-info-subtle-foreground" role="status">
+						<Info class="size-5 shrink-0" aria-hidden="true" />
+						<p class="min-w-0">
+							<span class="font-medium">Following {firstNameOf(following.name)}</span>
+							{#if presence.followed}<br />{placeOf(presence.followed)}{/if}
+						</p>
+					</div>
+					<Button
+						variant="outline"
+						data-focus="stop"
 						onclick={() => {
-							isActivity = false;
+							presence.stop();
 							void focus('activity');
 						}}
 					>
-						<ArrowLeft aria-hidden="true" />
+						Stop following
 					</Button>
-				{/if}
-				<h2 id="{id}-title" class="text-base font-bold">
-					{isActivity ? 'Session activity' : 'People on this page'}
-				</h2>
-				{#if !form.mayEdit && form.ready}<Badge class="bg-secondary!">Read-only</Badge>{/if}
-				<Popover.Close>
-					{#snippet child({ props })}
-						<Button
-							{...props}
-							variant="ghost"
-							size="icon-sm"
-							class="-mr-2 ml-auto"
-							aria-label="Close"
-						>
-							<X aria-hidden="true" />
-						</Button>
-					{/snippet}
-				</Popover.Close>
-			</div>
-			{#if isActivity}
-				<SessionActivity
-					{form}
-					onjump={(locale, path) => {
-						hasJumped = true;
-						jump(locale, path);
-					}}
-				/>
-			{:else}
-				<div class="max-h-[calc(var(--screen)-8rem)] overflow-y-auto">
-					{#if following}
-						<div class="flex flex-col gap-3 border-b p-4">
-							<div
-								class="flex gap-2 bg-info-subtle p-2.5 text-info-subtle-foreground"
-								role="status"
-							>
-								<Info class="size-5 shrink-0" aria-hidden="true" />
-								<p class="min-w-0">
-									<span class="font-medium">Following {firstNameOf(following.name)}</span>
-									{#if presence.followed}<br />{placeOf(presence.followed)}{/if}
-								</p>
-							</div>
-							<Button
-								variant="outline"
-								data-focus="stop"
-								onclick={() => {
-									presence.stop();
-									void focus('activity');
-								}}
-							>
-								Stop following
-							</Button>
-						</div>
-					{/if}
-					{#if people.length > 0}
-						<ul>
-							{#each people as person (person.client)}{@render row(person)}{/each}
-						</ul>
-						<div class="flex flex-col gap-3 border-b p-4">
-							{#each [['cursors', 'Show cursors'], ['selections', 'Remote selections'], ['names', 'Show names']] as const as [name, label] (name)}
-								<label class="flex items-center justify-between gap-4">
-									{label}
-									<Switch
-										bind:checked={
-											() => presence.settings[name], (on) => presence.set({ [name]: on })
-										}
-									/>
-								</label>
-							{/each}
-						</div>
-					{:else}
-						<p class="border-b p-4 text-muted-foreground">Nobody else is here now.</p>
-					{/if}
-					<div class="flex flex-col gap-2 p-3">
-						<Button
-							variant="ghost"
-							class="justify-start! px-1!"
-							data-focus="activity"
-							onclick={() => {
-								isActivity = true;
-								void focus('back');
-							}}
-						>
-							<Clock aria-hidden="true" />
-							View session activity
-						</Button>
-						{#if !form.mayEdit && people.length > 0}
-							<p class="px-1 text-muted-foreground">
-								Following another user keeps your existing access level.
-							</p>
-						{/if}
-					</div>
 				</div>
 			{/if}
-		</Popover.Content>
-	</Popover.Portal>
-</Popover.Root>
+			{#if people.length > 0}
+				<ul>
+					{#each people as person (person.client)}{@render row(person)}{/each}
+				</ul>
+				<div class="flex flex-col gap-3 border-b p-4">
+					{#each [['cursors', 'Show cursors'], ['selections', 'Remote selections'], ['names', 'Show names']] as const as [name, label] (name)}
+						<label class="flex items-center justify-between gap-4">
+							{label}
+							<Switch
+								bind:checked={() => presence.settings[name], (on) => presence.set({ [name]: on })}
+							/>
+						</label>
+					{/each}
+				</div>
+			{:else}
+				<p class="border-b p-4 text-muted-foreground">Nobody else is here now.</p>
+			{/if}
+			<div class="flex flex-col gap-2 p-3">
+				<Button
+					variant="ghost"
+					class="justify-start! px-1!"
+					data-focus="activity"
+					onclick={() => {
+						isActivity = true;
+						void focus('back');
+					}}
+				>
+					<Clock aria-hidden="true" />
+					View session activity
+				</Button>
+				{#if !form.mayEdit && people.length > 0}
+					<p class="px-1 text-muted-foreground">
+						Following another user keeps your existing access level.
+					</p>
+				{/if}
+			</div>
+		</div>
+	{/if}
+</PopoverPanel>

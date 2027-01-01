@@ -2,15 +2,16 @@ import { assetUses } from '../../asset-types.ts';
 import { CLOSED, robotsContent } from '../../indexing.ts';
 import { PAGE_PARAM } from '../../list-pages.ts';
 import type { JsonLd } from '../../json-ld.ts';
-import type { Auth } from '../access/auth.ts';
+import type { AccountSource } from '../access/access-types.ts';
 import type { SeoDefaults } from '../storage/collections.ts';
-import type { Project } from '../content/entry-files.ts';
+import type { Project } from '../content/entry-types.ts';
 import { readPublic } from '../storage/files.ts';
 import { findIcon, type SiteSocialImage } from '../assets/public-assets.ts';
 import { createCards } from './seo-cards.ts';
 import { createLookups } from './seo-lookups.ts';
 import type { SeoSubject } from './seo-owners.ts';
-import { readSeo, type SeoSettings, type XCard } from './seo-settings.ts';
+import { readSeo, type SeoSettings } from './seo-settings.ts';
+import type { XCard } from './seo-options.ts';
 import { createStructured } from './seo-structured.ts';
 import { createTexts } from './seo-texts.ts';
 import type { SeoOwner } from './seo-types.ts';
@@ -65,7 +66,7 @@ export interface SchemaGap {
  */
 export function describePages(
 	project: Project,
-	people: Pick<Auth, 'account'>,
+	people: AccountSource,
 	settings: SeoSettings,
 	edited?: { owner: SeoOwner; defaults: SeoDefaults },
 ) {
@@ -157,7 +158,7 @@ export function describePages(
 
 export async function findMetadata(
 	project: Project,
-	people: Pick<Auth, 'account'>,
+	people: AccountSource,
 	page: SeoSubject,
 	siteUrl?: string,
 	listPage?: ListPage,

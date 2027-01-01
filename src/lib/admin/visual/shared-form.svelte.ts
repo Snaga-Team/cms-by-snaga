@@ -153,6 +153,8 @@ export class SharedForm extends DraftForm<DraftAddress> {
 	get link() {
 		return this.#connection.link;
 	}
+	/** The shared copy is at hand, so an action takes the edits of everyone. */
+	readonly online = $derived(this.ready && this.link === 'open');
 	/** The entry was deleted, or it is closed to this person now. */
 	get gone() {
 		return this.#connection.gone;

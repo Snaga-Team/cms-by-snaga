@@ -1,11 +1,12 @@
 import { PAGES } from '../../admin-path.ts';
 import { entryIds, linkIn, urlProblem, userIds } from '../../relations.ts';
 import { valueAt } from '../../structure.ts';
-import type { Auth } from '../access/auth.ts';
+import type { AccountSource } from '../access/access-types.ts';
 import { readBlueprint } from '../blueprints/blueprint-read.ts';
 import { listCollections } from '../storage/collections.ts';
 import { listLiveEntries, showLive, type LiveEntry, type LiveValues } from './live-entries.ts';
-import { loadEntry, sameRef, type Project } from './entry-files.ts';
+import { loadEntry, sameRef } from './entry-files.ts';
+import type { Project } from './entry-types.ts';
 import { readPublic } from '../storage/files.ts';
 import { addressOfFile } from '../assets/public-assets.ts';
 import { findTermsIn } from '../taxonomies/public-terms.ts';
@@ -103,7 +104,7 @@ async function targetOf(
 }
 
 /** Names of the people in a field. An account that is gone is left out. */
-export const findPeople = (accounts: Pick<Auth, 'account'>, entry: LiveValues, field: string) =>
+export const findPeople = (accounts: AccountSource, entry: LiveValues, field: string) =>
 	userIds(valueOf(entry, field)).flatMap((id) => {
 		const account = accounts.account(id);
 		return account ? [{ name: account.name }] : [];

@@ -1,5 +1,4 @@
-import type { FieldError } from '../blueprints/blueprint-types.ts';
-import type { SetChange } from './globals-types.ts';
+import type { FieldError } from '../../field-types.ts';
 
 /** A live page that can show the global set or the menu. */
 export interface AffectedPage {
@@ -29,4 +28,12 @@ export interface ApplyImpact extends Impact {
 	/** Other locales whose drafts stay drafts. */
 	otherDrafts: string[];
 	errors: FieldError[];
+}
+
+/** One thing that the site shows differently after a change. */
+export interface SetChange {
+	handle: string;
+	label: string;
+	before: unknown;
+	after: unknown;
 }

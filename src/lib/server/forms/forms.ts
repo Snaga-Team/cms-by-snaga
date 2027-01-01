@@ -19,10 +19,10 @@ import {
 	type FormSettings,
 } from '../../form-fields.ts';
 import type { Cleanup } from '../cleanup.ts';
-import type { Project } from '../content/entry-files.ts';
+import type { Project } from '../content/entry-types.ts';
 import { checkFields, isEmpty } from '../blueprints/field-checks.ts';
 import { fieldSchema, type Field } from '../blueprints/blueprint-schema.ts';
-import type { FieldError } from '../blueprints/blueprint-types.ts';
+import type { FieldError } from '../../field-types.ts';
 import { KeyTakenError } from '../content/deleted.ts';
 import {
 	cleanFolders,

@@ -67,7 +67,7 @@
 							{#if one.description}
 								<p class="line-clamp-2 text-muted-foreground">{one.description}</p>
 							{:else}
-								<p class="font-mono text-xs text-muted-foreground">{one.handle}</p>
+								<Caption verbatim>{one.handle}</Caption>
 							{/if}
 						</div>
 					</Card>

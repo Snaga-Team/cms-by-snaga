@@ -1,7 +1,8 @@
 import { json } from '@sveltejs/kit';
 import { z } from 'zod';
 import { plainEdit } from '../../image-edit.ts';
-import { canSection, type Access } from '../access/access.ts';
+import { canSection } from '../access/access.ts';
+import type { Access } from '../access/access-types.ts';
 import {
 	checkEdit,
 	copyAsset,
@@ -12,7 +13,8 @@ import {
 import { changeError, review } from './asset-answers.ts';
 import { listVersions } from './asset-versions.ts';
 import { toRow, uploadError } from './asset-answers.ts';
-import { readLibrary, requireOriginal, type Asset, type Container } from './assets.ts';
+import { readLibrary, requireOriginal } from './assets.ts';
+import type { Asset, Container } from './asset-schemas.ts';
 import { editSchema, lookOf, renderEdit } from './images.ts';
 import { forbidden, notFound, readBody } from '../responses.ts';
 import type { People } from '../content/review-api.ts';

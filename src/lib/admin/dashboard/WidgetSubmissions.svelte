@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { SubmissionsData } from '../../server/dashboard/dashboard-types.ts';
 	import { count } from '../format.ts';
+	import Caption, { captionClass } from '../ui/Caption.svelte';
 
 	let { data }: { data: SubmissionsData } = $props();
 
@@ -35,7 +36,7 @@
 <p class="font-medium">{[count(data.total, 'submission'), change].filter(Boolean).join(' · ')}</p>
 <ol class="mt-3 flex items-end gap-2" aria-label="Submissions by day">
 	{#each days as { day, total, parts } (day)}
-		<li class="min-w-0 flex-1 text-center font-mono text-xs text-muted-foreground">
+		<li class={['min-w-0 flex-1 text-center', captionClass({ verbatim: true })]}>
 			<span class="sr-only">{nameOf(day, 'long')}: {total}</span>
 			<div aria-hidden="true">
 				<span>{total}</span>
@@ -57,7 +58,7 @@
 			<a href={hrefOf(handle)} class="flex h-7 items-center gap-2 font-medium hover:bg-secondary">
 				<span class={['size-2 shrink-0', colors[index]]} aria-hidden="true"></span>
 				<span class="min-w-0 flex-1 truncate">{title}</span>
-				<span class="font-mono text-xs text-muted-foreground">{total}</span>
+				<Caption verbatim as="span">{total}</Caption>
 			</a>
 		</li>
 	{/each}
@@ -66,9 +67,9 @@
 			<a href="/admin/forms" class="flex h-7 items-center gap-2 font-medium hover:bg-secondary">
 				<span class={['size-2 shrink-0', colors[NAMED]]} aria-hidden="true"></span>
 				<span class="min-w-0 flex-1 truncate">{count(others.length, 'other form')}</span>
-				<span class="font-mono text-xs text-muted-foreground">
+				<Caption verbatim as="span">
 					{sum(others.map(({ total }) => total))}
-				</span>
+				</Caption>
 			</a>
 		</li>
 	{/if}

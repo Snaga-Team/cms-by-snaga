@@ -82,7 +82,7 @@
 					<RowLink href="/admin/roles/{row.handle}" class="font-medium">
 						{row.title}
 					</RowLink>
-					<p class="font-mono text-xs text-muted-foreground">{row.handle}</p>
+					<Caption verbatim>{row.handle}</Caption>
 				</td>
 				{#if columns === 6}<td>{row.users}</td>{/if}
 				<td class="text-muted-foreground">{row.builtIn ? 'Full' : 'Custom'}</td>

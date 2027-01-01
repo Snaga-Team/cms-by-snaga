@@ -11,7 +11,7 @@ import { notFound } from '../responses.ts';
 import { handleSharesApi } from '../visual/share-api.ts';
 import type { People } from './review-api.ts';
 import { layoutChoices } from '../templates/templates.ts';
-import type { LayoutChoices } from '../templates/templates-types.ts';
+import type { LayoutChoices } from './related-types.ts';
 import { handleCollections, handleSettings } from './collection-settings-api.ts';
 import {
 	isVisible,
